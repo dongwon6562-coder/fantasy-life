@@ -20,7 +20,7 @@ const END = +(process.argv[4] ?? 45);
 mkdirSync(out, { recursive: true });
 const fams = ['farmer', 'merchant', 'fallen_knight', 'capital_artisan', 'slum_orphan', 'port_folk', 'march_guard', 'sexton', 'dwarf_smith'];
 // 한 길을 붙드는 사람: 이 앞머리의 행동이 보이면 넷 중 셋은 그걸 고른다
-const PERSONAS = { worker: /^(seek_job|work)$/, farm: /^(farm_|nature_)/, cook: /^(cuisine_|inn_)/, apo: /^(apo_|herbs$)/, builder: /^builder_/, mine: /^mine_/, hunter: /^(hunter_|wilds_)/, cloth: /^cloth_/, adventurer: /^(gather_party|party_|quest$|delve$|dv_|gear$)/, merchant: /^(trade_|open_shop|shop_manage)/, harbor: /^harbor_/, brew: /^brew_/, watch: /^(work$|watch_)/, bounty: /^bh_/, home: /^(house_|estate_|household_|housing$)/ };
+const PERSONAS = { worker: /^(seek_job|work)$/, farm: /^(farm_|nature_)/, cook: /^(cuisine_|inn_)/, apo: /^(apo_|herbs$)/, builder: /^builder_/, mine: /^mine_/, hunter: /^(hunter_|wilds_)/, cloth: /^cloth_/, adventurer: /^(gather_party|party_|quest$|delve$|dv_|gear$)/, merchant: /^(trade_|open_shop|shop_manage)/, harbor: /^harbor_/, brew: /^brew_/, watch: /^(work$|watch_)/, bounty: /^bh_/, forest: /^fo_/, home: /^(house_|estate_|household_|housing$)/ };
 const PK = Object.keys(PERSONAS);
 const BAD = (x) => x.crime || /^(heist|spy|revolt|herd_rustle|secret_night)/.test(x.id) || (x.id === 'travel' && !process.env.AP_TRAVEL);
 const textCount = new Map(), actShown = new Map(), actPicked = new Map(), money = [];

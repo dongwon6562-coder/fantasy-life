@@ -43,12 +43,13 @@ import { PLATES24 } from './vignettePlates24.js';
 import { PLATES25 } from './vignettePlates25.js';
 import { PLATES26, plate49 } from './vignettePlates26.js';
 import { PLATES27, plate50 } from './vignettePlates27.js';
+import { PLATES28, plate52 } from './vignettePlates28.js';
 import { inkFinish } from './vignetteFinish.js';
 import { regionOfSite } from './mapTrail.js';
 import { paintFinish } from './scenePaint.js';
 import { noteMotion } from './sceneMotion.js';
 
-const PLATES = { ...PLATES1, ...PLATES2, ...PLATES3, ...PLATES4, ...PLATES5, ...PLATES6, ...PLATES7, ...PLATES8, ...PLATES9, ...PLATES10, ...PLATES11, ...PLATES12, ...PLATES13, ...PLATES14, ...PLATES15, ...PLATES16, ...PLATES17, ...PLATES18, ...PLATES19, ...PLATES20, ...PLATES21, ...PLATES22, ...PLATES23, ...PLATES24, ...PLATES25, ...PLATES26, ...PLATES27 };
+const PLATES = { ...PLATES1, ...PLATES2, ...PLATES3, ...PLATES4, ...PLATES5, ...PLATES6, ...PLATES7, ...PLATES8, ...PLATES9, ...PLATES10, ...PLATES11, ...PLATES12, ...PLATES13, ...PLATES14, ...PLATES15, ...PLATES16, ...PLATES17, ...PLATES18, ...PLATES19, ...PLATES20, ...PLATES21, ...PLATES22, ...PLATES23, ...PLATES24, ...PLATES25, ...PLATES26, ...PLATES27, ...PLATES28 };
 
 const hasDom = typeof document !== 'undefined';
 const safe = (fn, d = null) => { try { return fn(); } catch { return d; } };
@@ -476,6 +477,7 @@ export function vignetteFor(g, { title = '', text = '', outcome = false } = {}) 
     pick = BY_ID[id] ?? BY_SCENE[id] ?? (kind === 'crisis_turn' ? crisisPlate(title, text) : null) ?? (kind ? BY_SCENE[kind] : null) ?? null;
     if (/^(watch|wt|pi|sx)_/.test(kind ?? id)) pick ??= plate49(kind ?? id, `${title} ${text}`);
     if (/^(bh|bounty|wi|witch|cn|council)_/.test(kind ?? id)) pick ??= plate50(kind ?? id, `${title} ${text}`);
+    pick ??= plate52(kind ?? id, `${title} ${text}`);
     pick ??= plate31(kind ?? id, `${title} ${text}`) ?? plate32(kind ?? id, `${title} ${text}`) ?? plate33(kind ?? id, `${title} ${text}`) ?? plate34(kind ?? id, `${title} ${text}`) ?? plate35(kind ?? id, `${title} ${text}`) ?? plate36(kind ?? id, `${title} ${text}`) ?? plate37(kind ?? id, `${title} ${text}`) ?? plate39(kind ?? id, `${title} ${text}`) ?? plate40(kind ?? id, `${title} ${text}`) ?? plate41(kind ?? id, `${title} ${text}`) ?? plate42(kind ?? id, `${title} ${text}`) ?? plate43(kind ?? id, `${title} ${text}`) ?? plate44(kind ?? id, `${title} ${text}`) ?? plate45(kind ?? id, `${title} ${text}`) ?? plate47(kind ?? id, `${title} ${text}`) ?? plate49(kind ?? id, `${title} ${text}`) ?? plate50(kind ?? id, `${title} ${text}`);
     if (kind === 'sea_event') pick = /폭풍|풍랑/.test(title) ? 'voyage:storm' : /해적|검은 돛/.test(title) ? 'voyage:pirate' : /뱀|괴물|촉수/.test(title + text) ? 'voyage:serpent' : 'voyage';
     if (kind === 'voc_path' || kind === 'voc_event') { const sc = g.life.scene; pick = VOC_ART[sc.path ?? sc.ev] ?? JOB_ART[g.life?.job?.id] ?? null; }
