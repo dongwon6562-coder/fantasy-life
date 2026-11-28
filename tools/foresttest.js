@@ -8,6 +8,7 @@ import { ACTIONS } from '../src/actions.js';
 import { forestInfo, forestLine, forestState, forestMonth, startFire } from '../src/forest/index.js';
 import { WOOD_IDS } from '../src/forest/state.js';
 import { makeRng } from '../src/rng.js';
+import { plate52, FOREST28, SIEGE28, FILIAL28 } from '../src/art/vignettePlates28.js';
 
 let bad = 0;
 const fail = (...a) => { bad++; console.log('FAIL', ...a); };
@@ -217,6 +218,14 @@ const runAct = (g, id) => { const a = act(id); if (!a.available(g)) return null;
 }
 
 for (const k of ['fo_kiln', 'fo_poacher', 'fo_feller', 'fo_fire', 'fo_caught', 'fo_taboo']) if (!seen[k]) fail('never saw', k);
+// 11) 그림: 숲 장면마다 52단계 판이 있고, 공성·부모 모시기는 낱말로라도 판을 고른다
+{
+  const T = { forest: FOREST28, siege: SIEGE28, filial: FILIAL28 };
+  const ok = (art) => { const [p, v] = String(art).split(':'); return !!T[p]?.[v]; };
+  for (const k of Object.keys(seen)) if (!ok(plate52(k))) fail('no plate', k, plate52(k));
+  for (const [k, w] of [['sg_x', '성 안 배급 줄'], ['sg_y', '투석기를 세웠다'], ['siege_z', ''], ['filial_a', '멀리서 편지'], ['fl_b', '형제가 누가 모실지'], ['fi_c', '']]) if (!ok(plate52(k, w))) fail('no plate', k);
+  if (plate52('bh_board') !== null) fail('plate52 took other prefix');
+}
 console.log('장면', JSON.stringify(seen));
 console.log(bad ? `foresttest: ${bad} problems` : `foresttest OK (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
 process.exit(bad ? 1 : 0);
