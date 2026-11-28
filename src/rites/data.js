@@ -170,6 +170,7 @@ CUSTOMS.serenia = {
   ...CUSTOMS.leonia,
   name: { when: '탑의 종이 울리는 날', text: '세레니아에서는 아이가 나면 마탑 사람이 와서 아이 손바닥에 마석을 올려 본다. 빛이 나면 이름 앞에 탑 이름을 붙이는 집도 있다. 대개는 아무 빛도 나지 않는다.', ways: ['keep', 'star', 'elder'] },
   wed: '세레니아 혼례에서는 하객들이 작은 빛을 하나씩 띄운다. 빛을 못 띄우는 사람은 촛불을 든다. 대부분이 촛불을 든다.',
+  funeral: '세레니아에서는 죽은 이가 쓰던 책과 공책을 관 위에 올려 두었다가, 묻기 전에 탑 서고로 보낸다. 글을 남기지 못한 사람에게는 이웃들이 한 줄씩 적어 준다.',
 };
 export const CULTURE_NAME = { leonia: '레오니아', holy: '성국', valhart: '발하르트', free: '자유도시', march: '변경', sea: '섬', elf: '엘프', dwarf: '드워프', beast: '수인', demon: '마족', serenia: '세레니아' };
 
