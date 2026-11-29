@@ -114,6 +114,7 @@ function tryShow(g, s, { force = false } = {}) {
   s.choices = choices;
   life.scene = s;
   g.pendingEvent = { id: SCENE_ID, title, text: fixParents(g, text), choices: choices.map((c) => fixParents(g, c.label)) };
+  if (def.extra) { try { Object.assign(g.pendingEvent, def.extra(g, s) ?? {}); } catch (e) { if (SCENE_STRICT.on) throw e; } } // 화면에 얹을 덧붙임 (예: 돌아온 일의 '그때 그 일' 꼬리표)
   return 'ok';
 }
 

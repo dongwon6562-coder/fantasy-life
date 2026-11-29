@@ -51,7 +51,7 @@ function adult(seed) {
     for (let k = 0; ; k++) {
       const g = newGame({ name: '하넬', sex: 'm', familyId: 'farmer', mode: 'free', seed: 8501 + k * 977 });
       while (playerAge(g) < 18 && !g.over) month(g, ['rest']);
-      if (!g.over) { BASE = JSON.stringify(g); break; }
+      if (!g.over && !C(g).wear) { BASE = JSON.stringify(g); break; } // 상복을 입은 삶(부모를 막 잃음)은 '아무것도 없는' 바탕이 아니다
     }
   }
   const g = JSON.parse(BASE);

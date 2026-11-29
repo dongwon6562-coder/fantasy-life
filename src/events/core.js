@@ -21,6 +21,8 @@ import { fixParents } from '../narrative/parents.js';
 export const EVENTS = [];
 // 사건 하나를 고르고 난 뒤 창이 비었을 때 부르는 것들 (밀린 장면을 이어 띄우기 등)
 export const AFTER_RESOLVE = [];
+// 고른 것을 지켜보는 고리 (53단계 도우미2 src/echo/): f(game, { pe, index, label, phase: 'pre'|'post', out })
+export const CHOICE_HOOKS = [];
 
 // ---------- 장소 ----------
 // 사람마다 place가 있다(없으면 에른). 사건에 나오는 사람은 지금 내가 있는 곳의 사람이다.
@@ -137,7 +139,10 @@ export function resolveEvent(game, rng, index) {
   if (!e) { game.pendingEvent = null; return null; }
   const real = pe.choiceIdx ? pe.choiceIdx[index] ?? pe.choiceIdx[0] : index;
   const c = e.choices[real] ?? e.choices[0];
+  const label = pe.choices?.[index] ?? '';
+  for (const f of CHOICE_HOOKS) { try { f(game, { pe, index, label, phase: 'pre' }); } catch (err) { console.error(err); } }
   const out = fixParents(game, c.run(game, rng, pe.ctx ?? {}) ?? '');
+  for (const f of CHOICE_HOOKS) { try { f(game, { pe, index, label, phase: 'post', out }); } catch (err) { console.error(err); } }
   if (e.once && !e.noFlag) setFlag(game, onceKey(e));
   // 선택지가 곧바로 다음 장면을 세웠으면(결투의 다음 합, 시험의 다음 관문) 그대로 둔다
   if (game.pendingEvent === pe) game.pendingEvent = null;
