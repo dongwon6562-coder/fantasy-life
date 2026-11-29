@@ -936,6 +936,24 @@ function advance(times = 1, untilEvent = false) {
   autosaveSoon(game);
 }
 
+// 54단계 헤드: 할 일 칸·할 일·찾아갈 사람을 누를 때마다 화면 전체(풍경 그림·카드 수십 장)를 다시 그리던 것을, 계획 카드 하나만 바꿔 끼운다.
+// 한 달에 열 번 넘게 통째로 다시 그려 버려지는 화면 조각이 쌓였다(오래 하면 폰 메모리). 스크롤 자리도 그대로 남는다.
+function rePlan() {
+  const el = document.querySelector('.card.plan');
+  if (!game || game.over || game.pendingEvent || ui.outcome || ui.view !== 'month' || !el) { renderGame(); return; }
+  let html = '';
+  try { html = renderPlan(game, ui); } catch (e) { console.error(e); renderGame(); return; }
+  const box = document.createElement('div'); box.innerHTML = html;
+  const fresh = box.querySelector('.card.plan');
+  if (!fresh) { renderGame(); return; }
+  el.replaceWith(fresh);
+  bindPlan(game, ui, rePlan);
+  const go = $('#go');
+  if (go) go.onclick = () => advance(1);
+  const s3 = $('#skip3');
+  if (s3) s3.onclick = () => advance(3);
+}
+
 function bindGame() {
   const rerender = () => renderGame();
   const go = $('#go');
@@ -950,7 +968,7 @@ function bindGame() {
   if (a3) a3.onclick = () => advance(3);
   const al = $('#arc-last');
   if (al) al.onclick = () => { const t = document.querySelector('[data-tpl="last"]'); if (t) t.click(); else { const p = document.querySelector('.card.plan'); p?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
-  bindPlan(game, ui, rerender);
+  bindPlan(game, ui, rePlan);
   bindPeople(game, ui, rerender);
   bindPolitics(ui, rerender);
   bindWorld(game, ui, rerender);
