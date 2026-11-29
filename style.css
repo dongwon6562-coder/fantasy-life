@@ -2736,3 +2736,44 @@ html.motion .event.rv h2 { animation: ink-in .7s ease-out both; }
 .fi-parent.bad { border-color: rgba(192, 98, 79, .45); }
 .fi-wish { margin: 4px 0 0; padding-left: 10px; border-left: 2px solid var(--brass-dim); font-family: var(--f-display); font-style: italic; font-size: 14px; color: #e8dcc0; line-height: 1.6; }
 .fi-share.me > span { color: var(--brass); }
+
+/* ==========================================================================
+   53단계: 권할 일·새로 생긴 일
+   ========================================================================== */
+.act-group.act-rec { border: 1px solid rgba(201, 162, 90, .45); border-radius: var(--r-lg, 14px); padding: 12px; gap: 8px;
+  background: var(--grain), linear-gradient(180deg, rgba(201, 162, 90, .12), rgba(0, 0, 0, .12)); box-shadow: inset 0 1px 0 rgba(255, 228, 176, .08); }
+.act-group.act-rec h4 { font-size: var(--fs-md, 16px); }
+.act-group.act-rec > .note { margin: -2px 0 2px; font-size: 12.5px; }
+.act .nm .new-tag, .act .nm .why-tag { display: inline-block; vertical-align: 2px; margin-left: 6px; font-style: normal; font-family: var(--f-body); font-weight: 600; font-size: 10.5px; line-height: 1; padding: 3px 6px; border-radius: 999px; white-space: nowrap; }
+.new-tag { font-style: normal; font-weight: 700; font-size: 10.5px; padding: 2px 6px; border-radius: 999px; color: #1b150e; background: linear-gradient(180deg, #9fd08a, #6ea65a); }
+.act .nm .why-tag { color: var(--brass); border: 1px solid rgba(201, 162, 90, .45); background: rgba(0, 0, 0, .2); font-weight: 500; }
+.act .nm .new-tag + .why-tag { display: none; }
+.act.is-new { border-color: rgba(143, 176, 122, .55); }
+details.act-group > summary .note .new-tag { margin-left: 4px; vertical-align: 1px; }
+/* 53단계: 고비 띠(이번 달 맨 위)와 "그때 그 일" 꼬리표 */
+.main > .arc-band { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 14px; border-radius: var(--r-lg, 14px); border: 1px solid rgba(201, 162, 90, .3); background: var(--grain), linear-gradient(180deg, rgba(201, 162, 90, .08), rgba(0, 0, 0, .15)); }
+.arc-band .arc-ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--brass); border: 1px solid rgba(201, 162, 90, .45); background: rgba(0, 0, 0, .25); }
+.arc-band .arc-txt { display: grid; gap: 3px; min-width: 0; }
+.arc-band .arc-eye { font-size: 11.5px; letter-spacing: .12em; color: var(--brass); }
+.arc-band b { font-family: var(--f-display); font-size: 19px; line-height: 1.3; color: #f1e3c3; }
+.arc-band p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink); }
+.arc-stakes { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; color: #e8d2b0; display: grid; gap: 2px; }
+.main > .arc-band.crisis { border-color: rgba(192, 98, 79, .65); background: var(--grain), linear-gradient(100deg, rgba(150, 50, 35, .34), rgba(60, 22, 16, .2) 60%, rgba(0, 0, 0, .15)); box-shadow: inset 3px 0 0 #c0624f, 0 8px 20px -10px rgba(0, 0, 0, .6); }
+.arc-band.crisis .arc-ic { color: #f0b39f; border-color: rgba(192, 98, 79, .7); background: rgba(120, 36, 24, .45); }
+.arc-band.crisis .arc-eye { color: #f0a08b; }
+html.motion .main > .arc-band.crisis .arc-ic { animation: arc-pulse 2.4s ease-in-out infinite; }
+@keyframes arc-pulse { 50% { box-shadow: 0 0 0 5px rgba(192, 98, 79, .18); } }
+.main > .arc-band.after { border-color: rgba(143, 176, 122, .45); }
+.arc-band.after .arc-ic { color: var(--good); border-color: rgba(143, 176, 122, .5); }
+.main > .arc-band.calm { padding: 10px 12px; border-style: dashed; background: rgba(0, 0, 0, .12); }
+.arc-band.calm .arc-ic { width: 32px; height: 32px; }
+.arc-band.calm p { color: var(--muted); font-size: 13.5px; }
+.arc-go { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.arc-go button { min-height: 38px; }
+.ev-echo { display: grid; gap: 4px; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(63, 107, 42, .45); background: rgba(150, 190, 120, .16); }
+.ev-echo.reckon { border-color: rgba(138, 46, 30, .5); background: rgba(190, 90, 70, .13); }
+.ev-echo .echo-tag { justify-self: start; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; padding: 2px 9px; border-radius: 999px; color: #fff6e6; background: #4f7a3a; }
+.ev-echo.reckon .echo-tag { background: #8a2e1e; }
+.event .ev-echo p { margin: 0; font-size: 14px; line-height: 1.6; font-style: italic; color: #3a2a1c; }
+.ec-list li.bad time { color: #e3917f; }
+.ec-list li.good time { color: var(--good); }
