@@ -37,7 +37,7 @@ const base = (g) => playerAge(g) >= 16 && alive(g);
 const free = (g) => !traveling(g) && !isJailed(g) && !g.bondage?.slave && !g.army?.campaign && !g.army?.captive;
 const ready = (g) => base(g) && free(g);
 const jo = (w, pair) => J(w, pair).slice(String(w).length);
-const say = (g) => (text, big = false) => { (g.worldNews ??= []).push(text); pnews(g, text); if (big) g.realm?.log?.push({ y: g.date.year, m: g.date.month, text: text.split('.')[0] }); };
+const say = (g) => (text, big = false) => { (g.worldNews ??= []).push(big ? { text, big } : text); pnews(g, text); if (big) g.realm?.log?.push({ y: g.date.year, m: g.date.month, text: text.split('.')[0] }); };
 const record = (g) => (text) => g.realm?.log?.push({ y: g.date.year, m: g.date.month, text });
 
 /* ---------- 말 ---------- */

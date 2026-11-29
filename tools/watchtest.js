@@ -111,7 +111,8 @@ for (const k of SC) if (!seen[k]) fail('never saw', k);
   const g = guard(4960); month(g);
   const s = watchState(g); s.merit = 40; s.promoAt = 0;
   let got = false;
-  for (let m = 0; m < 4 && !got; m++) { month(g); got = !!g.pendingEvent && /조장 자리/.test(g.pendingEvent.title); }
+  // 53단계(도우미3): 문 두드리는 장면이 먼저 뜨는 달이 생겨 기다리는 달만 넷에서 여덟로
+  for (let m = 0; m < 8 && !got; m++) { month(g); got = !!g.pendingEvent && /조장 자리/.test(g.pendingEvent.title); }
   if (!got) fail('promotion scene never came');
 }
 

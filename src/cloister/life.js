@@ -237,6 +237,7 @@ defineScene('cloister_oblate', {
   choices: () => [{ label: '말없이 고개를 끄덕인다', key: 'go' }, { label: '어머니 치마를 붙잡고 운다', key: 'cry' }, { label: '밤에 헛간으로 숨는다', key: 'hide' }],
   resolve(g, rng, s, key) {
     const id = houseAt(here(g)), h = HOUSES[id];
+    if (!h) return '그 이야기는 다시 나오지 않았다. 집을 옮기고 나니 수도원은 너무 멀었다.'; // 53단계(도우미3): 장면 사이 고장이 바뀌면 바칠 수도원이 없다
     if (key === 'go' || (key === 'cry' && rng.chance(0.5))) {
       C(g).vow = { house: id, since: mi(g), stage: 'oblate', role: null, roleAt: 0, oblate: true, merit: 0, away: 0 };
       C(g).houses[id].monks += 1; note(g, `${h.name}에 바쳐졌다.`); logC(g, `어린 나이에 ${h.name}에 바쳐졌다.`);

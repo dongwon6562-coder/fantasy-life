@@ -14,6 +14,7 @@ export function stageMonth(g) {
   const v = C(g).vow;
   if (!v) return;
   const hs = C(g).houses[v.house];
+  if (!hs) { C(g).vow = null; return; }
   if (hs.abbot === '빈자리' && !sceneQueued(g, 'cloister_election')) { hs.abbot = hs.rival ?? abbotName(ownRng(g, 5), !!HOUSES[v.house].nuns); hs.age = 55; }
   if (inHouse(g)) v.away = 0; else if (!C(g).hermit) v.away = (v.away ?? 0) + 1;
   if (v.away > 6 && v.stage !== 'oblate') { leaveVows(g, 'away'); logC(g, '담 밖에서 너무 오래 지내 서원이 흐려졌다.'); return; }

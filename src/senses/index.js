@@ -124,7 +124,7 @@ export function weaveMonth(g, results, rng = ownRng(g)) {
   const touched = [];
   // 1) 처음 해 보는 일
   for (const r of results) {
-    if (!r?.text || typeof r.text !== 'string' || r.text.startsWith('사정이 바뀌어')) continue;
+    if (!r?.text || typeof r.text !== 'string' || (r.skip || r.text.startsWith('사정이 바뀌어'))) continue;
     const act = actionByName(r.name);
     if (!act) continue;
     const fi = FIRSTS.find((x) => x.acts.includes(act.id));
@@ -143,7 +143,7 @@ export function weaveMonth(g, results, rng = ownRng(g)) {
   const usedNow = new Set();
   for (const r of order) {
     if (budget <= 0) break;
-    if (!r?.text || typeof r.text !== 'string' || r.first || r.text.startsWith('사정이 바뀌어')) continue;
+    if (!r?.text || typeof r.text !== 'string' || r.first || (r.skip || r.text.startsWith('사정이 바뀌어'))) continue;
     const act = actionByName(r.name);
     const kind = kindOf(g, act, f);
     if (!kind) continue;
@@ -198,22 +198,26 @@ export function sensesInfo(g) {
 }
 
 // 갇혀 있으면 바깥 하늘 대신 감방 안에서 느끼는 것
+// 53단계 도우미3: 칸마다 한 줄뿐이라 오래 갇히면 달마다 같은 줄이 떴다. 여럿 두고 달마다 돌린다
 const JAIL_NOW = {
-  wet: '벽 틈으로 빗물이 스며 바닥 짚이 축축하다. 바깥 날씨는 소리로만 안다.',
-  cold: '돌벽에서 냉기가 배어 나온다. 얇은 담요 한 장으로 밤을 버틴다.',
-  hot: '감방 안 공기가 무겁고 눅눅하다. 높은 창살 틈으로 한 뼘 햇빛이 지나간다.',
-  any: '높은 창살 틈으로 하늘이 손바닥만큼 보인다. 날짜는 벽에 그은 금으로 센다.',
+  wet: ['벽 틈으로 빗물이 스며 바닥 짚이 축축하다. 바깥 날씨는 소리로만 안다.', '천장에서 물방울이 떨어진다. 그릇을 받쳐 두고 그 소리로 밤을 센다.', '눅눅한 짚에서 곰팡이 냄새가 올라온다. 바깥은 비가 오는 모양이다.'],
+  cold: ['돌벽에서 냉기가 배어 나온다. 얇은 담요 한 장으로 밤을 버틴다.', '숨이 하얗게 보인다. 죄수들이 한구석에 몸을 붙이고 잔다.', '물그릇에 살얼음이 끼었다. 손가락이 곱아 숟가락을 놓친다.', '간수들이 화롯불 곁에서 떠드는 소리가 철문 너머로 들린다. 그 불기는 여기까지 오지 않는다.'],
+  hot: ['감방 안 공기가 무겁고 눅눅하다. 높은 창살 틈으로 한 뼘 햇빛이 지나간다.', '파리가 끓는다. 물 한 바가지가 하루 내내 생각난다.', '더위에 다들 늘어져 말이 없다. 땀에 젖은 짚이 등에 들러붙는다.'],
+  any: ['높은 창살 틈으로 하늘이 손바닥만큼 보인다. 날짜는 벽에 그은 금으로 센다.', '복도 끝 횃불이 흔들릴 때마다 철창 그림자가 벽 위를 기어간다.', '아침 죽 그릇이 철문 밑으로 밀려 들어온다. 그 소리로 하루가 시작된다.', '옆 감방에서 누가 낮게 노래를 부른다. 가락만 남고 가사는 다 잊은 노래다.', '간수의 열쇠 꾸러미 소리가 가까워졌다 멀어진다. 다들 숨을 죽였다가 다시 쉰다.'],
 };
+// 줄이 여럿이면 달마다 돌려 고른다 (주사위를 쓰지 않는다)
+const turn = (x, g) => (Array.isArray(x) ? x[((g.date?.year ?? 0) * 12 + (g.date?.month ?? 0)) % x.length] : x);
 
 /** 지금 이 달의 감각 한 줄(지금 시제): 계절·날씨·때와 몸 상태. 화면 '오늘의 장면'에 붙인다. 없으면 null. */
 export function sceneLine(g) {
   if (!g?.player || g.over) return null;
   let f;
   try { f = feelOf(g); } catch { return null; }
-  if (f.jailed) return JAIL_NOW[f.weather === 'rain' || f.weather === 'storm' ? 'wet' : f.season === '겨울' ? 'cold' : f.season === '여름' ? 'hot' : 'any'];
+  if (f.jailed) return turn(JAIL_NOW[f.weather === 'rain' || f.weather === 'storm' ? 'wet' : f.season === '겨울' ? 'cold' : f.season === '여름' ? 'hot' : 'any'], g);
   const sky = NOW_SKY[f.weather] ?? NOW_SKY.cloudy;
   let line = sky[f.tod] ?? sky.any;
-  if (line && typeof line === 'object') line = line[f.season];
+  if (line && typeof line === 'object' && !Array.isArray(line)) line = line[f.season];
+  line = turn(line, g);
   if (!line) return null;
   const parts = [line];
   const part = (f.hurtName.match(/다리|허벅지|발목|무릎|팔|손목|손|어깨/) ?? [''])[0];
