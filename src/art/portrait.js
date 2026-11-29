@@ -118,6 +118,14 @@ function genesOf(game, p, depth = 0) {
   return g;
 }
 
+// 53단계: 생김새 값을 가운데에서 바깥으로 밀어 사람마다 확실히 다르게 (물려받은 값 위에서 하므로 닮음은 그대로)
+const VIVID = ['wide', 'long', 'jaw', 'chin', 'cheek', 'noseW', 'noseLen', 'brow', 'eyeSize', 'eyeGap', 'mouth', 'lips', 'ears'];
+function vivid(g) {
+  const o = { ...g };
+  for (const k of VIVID) o[k] = clamp(0.5 + (g[k] - 0.5) * 1.4);
+  return o;
+}
+
 function stageOf(ageY) {
   if (ageY < 3) return 'baby';
   if (ageY < 13) return 'child';
@@ -128,6 +136,15 @@ function stageOf(ageY) {
 }
 
 const cache = new Map();
+
+/* 53단계: 큰 초상의 작은 움직임 (숨, 눈 깜빡임). 글자 꾸밈 한 장만 문서에 얹는다. 움직임을 줄이라는 설정이면 멈춘다 */
+if (typeof document !== 'undefined' && document.head && !document.getElementById('fl-portrait-motion')) {
+  const st = document.createElement('style'); st.id = 'fl-portrait-motion';
+  st.textContent = `@keyframes pm-br{0%,100%{transform:translateY(0)}50%{transform:translateY(-.9px)}}@keyframes pm-bl{0%,93.5%,100%{opacity:0}95%,97.5%{opacity:1}}
+.portrait .pm-br{animation:pm-br 4.6s steps(8) infinite alternate}.portrait .pm-bl{opacity:0;animation:pm-bl 5s linear infinite}
+@media (prefers-reduced-motion:reduce){.portrait .pm-br,.portrait .pm-bl{animation:none}}`;
+  document.head.appendChild(st);
+}
 
 /**
  * 인물 초상 SVG 문자열.
@@ -142,7 +159,7 @@ export function portrait(game, p, opt = {}) {
   const stage = stageOf(age);
   const life = opt.plain ? { job: p.job, tier: 2, scars: opt.scars ?? p.scars ?? [], nicks: 0, patch: 0, wounds: {}, weather: 0, hard: 0, key: `plain|${p.job}|${(opt.scars ?? []).join(',')}` } : lifeOf(game, p, age, stage, opt.scars);
   const scars = life.scars;
-  const mood = opt.mood ?? moodOf(game, p, stage, life.job);
+  const mood = opt.mood ?? (stage === 'baby' ? null : eventMood(game, p)) ?? moodOf(game, p, stage, life.job);
   const detail = size >= 72;
   const bust = !!opt.bust;
   const H = bust ? 128 : 100;
@@ -153,7 +170,7 @@ export function portrait(game, p, opt = {}) {
   if (!body) {
     body = drawFace(game, p, age, stage, scars, opt.ring, mood, detail, life, bust, era);
     // 작은 초상은 소수 한 자리면 충분하다 (목록에 수십 개가 한꺼번에 뜬다)
-    if (!detail) body = body.replace(/(\d\.\d)\d+/g, '$1').replace(/\s*\n\s*/g, ' ');
+    if (!detail) body = body.replace(/(\d\.\d)\d+/g, '$1').replace(/\s*\n\s*/g, ' ').replace(/> </g, '><').replace(/(\d)\.0(?=[ ",)])/g, '$1');
     if (cache.size > 600) cache.clear();
     cache.set(ck, body);
   }
@@ -214,8 +231,56 @@ const MOODS = {
   sick: { smile: -0.55, lid: 0.38, bags: 1, browIn: -0.7, pale: 1 },
   grief: { smile: -1.25, lid: 0.32, bags: 0.8, browIn: -2.5, redEye: 1, wet: 1, sad: 1 },
   fierce: { smile: -0.6, lid: 0.28, browIn: 2.9, furrow: 1.5, flare: 1, lowLid: 0.42, sneer: 1 },
-  proud: { smile: 0.1, lid: 0.4, browIn: -0.2, smirk: 1.6, chinUp: 1, browUp: 1 },
+  proud: { smile: 0.1, lid: 0.4, browIn: -0.2, smirk: 0.7, chinUp: 1, browUp: 1 },
+  // 53단계: 사건 글 분위기를 따르는 얼굴. 기쁨(이가 보이게 웃음) · 두려움(커진 눈, 벌어진 입) · 화(이를 드러냄) · 지침(고개가 떨어짐)
+  joy: { smile: 1.9, lid: 0.1, browIn: -0.7, cheek: 1, lowLid: 0.34, open: 0.3, teeth: 1 },
+  fear: { smile: -0.8, wide: 1, browIn: -2.6, browLift: 1.5, open: 0.16, pale: 1, furrow: 0.6, back: 1, lines: 1, sad: 0.5 },
+  anger: { smile: -1.15, lid: 0.24, browIn: 3.4, furrow: 1.8, flare: 1, lowLid: 0.5, sneer: 1, lean: 1, tight: 1 },
+  weary: { smile: -0.65, lid: 0.72, bags: 1.15, browIn: -0.9, droop: 1.3 },
 };
+MOODS.tired.droop = 0.7; MOODS.grief.droop = 1; MOODS.sick.droop = 0.6;
+
+/* 53단계: 사건 글에서 그 사람의 기분을 읽는다. 이름이 나오는 문장만 본다 (남의 기분을 덮어쓰지 않게) */
+const TEXT_MOODS = [
+  ['anger', /화를 내|화가 나|노려|소리쳤|소리친|고함|분노|이를 갈|으르렁|멱살|성난|격분|호통|쏘아붙|욕설|욕을 퍼|칼을 뽑|주먹을/],
+  ['fear', /떨며|떨었|떨리는|벌벌|겁에|겁먹|두려|무서|질린|질려|애원|살려 달|빌었|숨을 죽|새파랗|창백|뒷걸음/],
+  ['grief', /울었|울며|울고|울음|눈물|흐느|통곡|오열|슬픔|슬퍼|목이 메|상복/],
+  ['joy', /활짝|껄껄|기뻐|기쁨|환하게|웃음을 터|환호|얼싸안|신이 나|함박/],
+  ['warm', /웃으며|웃었|미소|반가|반겼|고마워|고맙다|다정|축하/],
+  ['weary', /지친|지쳐|피곤|초췌|수척|힘없이|녹초|기진/],
+  ['sick', /앓|기침|열에 들|병색|신음/],
+  ['cold', /차갑게|싸늘|냉랭|코웃음|비웃|외면|쌀쌀/],
+  ['stressed', /한숨|근심|걱정|초조|망설|머뭇/],
+];
+export function moodFromText(text, name) {
+  const t = String(text ?? '');
+  if (!t) return null;
+  const parts = name ? (t.match(/[^.!?\n]+[.!?\n]*/g) ?? []).filter((x) => x.includes(name)) : [t];
+  for (const part of parts) for (const [m, re] of TEXT_MOODS) if (re.test(part)) return m;
+  // 그 사람 문장에 기분 말이 없으면 사건의 형편에서 짐작한다 (사건 창의 초상은 그 사건의 주인공이다)
+  if (name) for (const [m, re] of SCENE_MOODS) if (re.test(t)) return m;
+  return null;
+}
+const SCENE_MOODS = [
+  ['fear', /붙잡았|붙잡혔|묶었|묶였|태형|휩쓸|허우적|비명|혐의|끌려|쫓기|살려|협박|인질|칼끝|교수대|심문/],
+  ['proud', /비웃|손가락질|조롱|놀림|깔보|업신|으스대|뽐내/],
+  ['anger', /싸움이 붙|머리채|따지|멱살|욕을|원수|복수|결투를 청|도전장|빚을 갚으라|내놓으라/],
+  ['grief', /장례|무덤 앞|세상을 떠났|숨을 거두|유산을 했|사산|잃고/],
+  ['weary', /기침|주저앉|작아졌|피로가|굶|풀뿌리|연기가 오르지|야위|허리를 짚|병석|앓아|빚에 쪼들|구걸/],
+  ['joy', /개구리|놀자|잔치|축하|혼례|태어났|선물|합격|승급|상을 받|풍년|춤/],
+  ['warm', /찾아왔다|오랜만|은잎|벗에게|고백|손을 내밀|도와주|부탁|초대|청혼|눈을 뗄 수/],
+];
+const evMood = new WeakMap();
+function eventMood(game, p) {
+  const e = game?.pendingEvent;
+  if (!e || typeof e !== 'object' || !p || p.alive === false || p.isPlayer || !p.name) return null;
+  const c = e.ctx ?? {};
+  if (![c.id, c.pid, c.who, c.target].includes(p.id)) return null;
+  let m = evMood.get(e);
+  if (!m) { m = new Map(); evMood.set(e, m); }
+  if (!m.has(p.id)) m.set(p.id, moodFromText(`${e.title ?? ''}. ${e.text ?? ''}`, p.name));
+  return m.get(p.id);
+}
 
 // 51단계: 기분이 따로 없을 때도 사람마다 굳은 얼굴 버릇이 있다 (성격에서, 없으면 타고난 대로)
 const REST_OF = { kind: ['warm', 0.5], generous: ['warm', 0.4], gossip: ['warm', 0.35], content: ['warm', 0.3], cruel: ['cold', 0.5], greedy: ['cold', 0.3], reserved: ['cold', 0.3], ambitious: ['proud', 0.5], brave: ['proud', 0.3], timid: ['stressed', 0.35], lazy: ['tired', 0.4], drunkard: ['tired', 0.5], diligent: ['tired', 0.15], pious: ['warm', 0.2] };
@@ -249,7 +314,7 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
   const H = bust ? 128 : 100;
   const race = raceOf(p);
   const R = RACES[race];
-  const g = genesOf(game, p);
+  const g = vivid(genesOf(game, p));
   const key = keyOf(p);
   const r = rngFrom(hashStr('s' + key));
   const uid = 'p' + hashStr(key + race + Math.floor(age) + mood + (detail ? 'D' : 'S') + life.key + (bust ? 'B' : '') + era).toString(36) + '_'; // 48단계: 해시 끝 'nu'에 'll' 꼬리가 붙어 'null'로 읽히던 일(portraittest 거짓 경보)을 막는 칸막이
@@ -326,17 +391,29 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
   const eyeY = cy + hh * (0.03 + kid * 0.15);
   const ew = hw * (1 - old * 0.1) * (1 - plump * 0.08) * (0.172 + g.eyeSize * 0.095 + kid * 0.035 + (elf ? 0.012 : 0)); // 눈 반폭
   const eyeGap = hw * (0.375 + g.eyeGap * 0.12);
-  const browY = eyeY - hh * (0.175 + g.browArch * 0.02) - kid * 0.4 + (eyeK === 'deep' ? 0.5 * fk : 0) + (M.browIn > 1.5 ? 0.4 : 0);
+  const browY = eyeY - hh * (0.175 + g.browArch * 0.02) - (M.browLift ?? 0) * 0.95 - kid * 0.4 + (eyeK === 'deep' ? 0.5 * fk : 0) + (M.browIn > 1.5 ? 0.4 : 0);
   const noseBot = cy + hh * (0.38 + old * 0.035 + g.noseLen * 0.16 * (1 - kid) + kid * 0.04 + (dwarf ? 0.03 : 0));
   const nw = (2.0 + g.noseW * 3.1 + (dwarf ? 1.3 : 0) - (elf ? 0.4 : 0)) * (1 - kid * 0.42) * (kid > 0.3 ? 1 : male ? 1.06 : 0.94) * (M.flare ? 1.08 : 1); // 콧방울 반폭
   const my = noseBot + (chin - noseBot) * (0.4 + kid * 0.02);
   const mw = hw * (0.28 + g.mouth * 0.22) * (1 - kid * 0.3);
 
   /* ----- 몸 ----- */
-  const neckW = hw * (male ? 0.52 : 0.41) * (1 - kid * 0.12) + (dwarf ? 1.5 : 0);
+  let neckW = hw * (male ? 0.52 : 0.41) * (1 - kid * 0.12) + (dwarf ? 1.5 : 0);
   const baseY = chin + (stage === 'baby' ? 3.5 : dwarf ? 5.5 : 7.4 - kid * 1.2); // 38단계 둘째: 목을 조금 짧게
-  const sw = stage === 'baby' ? 25 : stage === 'child' ? 27 + (age - 3) * 0.5 : (male ? 39 : 33.5) + (dwarf ? 4 : 0) - (elf ? 1.5 : 0) - (stage === 'teen' ? 3 : 0);
+  let sw = stage === 'baby' ? 25 : stage === 'child' ? 27 + (age - 3) * 0.5 : (male ? 39 : 33.5) + (dwarf ? 4 : 0) - (elf ? 1.5 : 0) - (stage === 'teen' ? 3 : 0);
   const sy = baseY + (male ? 4.2 : 5) + kid * 1.5;
+  // 53단계: 몸집과 자세도 사람마다 (어깨 너비·목 굵기·키·고개 기울기)
+  const bd = rngFrom(hashStr('build' + key));
+  const grown = 1 - clamp(kid * 2.2);
+  const bSh = bd(), bNk = bd(), bSt = bd(), bTl = bd(), bDx = bd();
+  sw *= 1 + ((bSh - 0.5) * 0.24 + plump * 0.06) * grown;
+  neckW *= 1 + ((bNk - 0.5) * 0.3 + plump * 0.1) * grown;
+  const stScale = 1 + (bSt - 0.5) * (bust ? 0.18 : 0.07) * grown, stDy = (0.5 - bSt) * (bust ? 5 : 1.6) * grown;
+  const poseA = ((bTl - 0.5) * 9.5 * (1 - kid * 0.5) + (M.back ? -1.5 : 0)) * (stage === 'baby' ? 0 : 1);
+  const poseDx = (bDx - 0.5) * 1.4 * grown, poseDy = (M.droop ?? 0) * 1.5 + (M.lean ? 0.9 : 0) - (M.chinUp ? 0.9 : 0) - (M.back ? 0.7 : 0);
+  const turn = (bDx - 0.5) * 3.4 * grown * (beast ? 0.3 : 1);
+  const pv = `${cx} ${f(chin + 3)}`;
+  const headT = `translate(${f(poseDx)} ${f(poseDy)}) rotate(${f(poseA)} ${pv})`, headTinv = `rotate(${f(-poseA)} ${pv}) translate(${f(-poseDx)} ${f(-poseDy)})`;
   const r1 = r(), r2 = r(), r3 = r();
   let o = wearCloth(wearTier(outfitOf(life.job, p.sex, stage, r1, r2, r3), life.tier, life.job, p.sex, r1, r2), life.garb);
   // 51단계 둘째: 흰 머릿수건 쓴 젊은이가 멀리서 늙어 보였다 (16살 여관 요리사 딸). 젊으면 머리를 드러내고, 서른 안팎이면 물들인 수건
@@ -396,13 +473,14 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
   }
   // 조금 올려 앉혀 어깨가 보이게. 둥근 틀은 얼굴을 1.2배 크게 (휴대폰에서 이목구비가 읽히게)
   // 46단계 둘째: 반신 초상도 1.1배 가까이 (폰에서 얼굴이 더 크게)
-  P.push(`<g transform="${bust ? 'translate(50 26) scale(1.1) translate(-50 -26)' : 'translate(50 47.5) scale(1.2) translate(-50 -45)'}"><g${detail ? ` filter="url(#${uid}xg)"` : ''}><g transform="translate(0 ${f(2.5 - kid * 1.5)})">`);
+  P.push(`<g transform="${bust ? 'translate(50 26) scale(1.1) translate(-50 -26)' : 'translate(50 47.5) scale(1.2) translate(-50 -45)'}"><g${detail ? ` filter="url(#${uid}xg)"` : ''}><g transform="translate(${f(50 * (1 - stScale))} ${f(2.5 - kid * 1.5 + stDy + (bust ? 70 : 56) * (1 - stScale))}) scale(${f(stScale)})"><g${detail && p.alive !== false ? ` class="pm-br" style="animation-delay:-${f((hashStr('br' + key) % 4000) / 1000)}s"` : ''}>`);
 
   /* ----- 뒤쪽 겹 ----- */
   const HW = (x) => (detail ? hairWrap(uid, x) : x), CW = (x) => (detail ? clothWrap(uid, x) : x);
-  P.push(CW(garb.behind), hat.back, HW(hairS.back));
+  P.push(CW(garb.behind), `<g transform="${headT}">`, hat.back, HW(hairS.back));
   if (beast && p.beast !== 'hawk') P.push(beastEars(p.beast, { cx, cy, hw, hh, top }, hair, hairDark, skin, uid, 'back'));
   if (race === 'demon' || race === 'half_demon') P.push(horns(race, { cx, cy, hw, hh, top }, hashStr('horn' + key) / 4294967296, 'back'));
+  P.push('</g>');
   P.push(detail && stage !== 'baby' ? `<g id="${uid}xT">${CW(garb.torso)}</g>` + clothFolds(uid, { cx, sw, sy, baseY, H, male, key, nw: neckW }) : CW(garb.torso));
 
   /* ----- 목 ----- */
@@ -421,7 +499,7 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
       + `<ellipse cx="${f(cx - sw * 0.62)}" cy="${f(sy - 1)}" rx="${f(sw * 0.3)}" ry="3" fill="#fff0d4" opacity="0.16"/><ellipse cx="${f(cx + sw * 0.72)}" cy="${f(sy + 8)}" rx="${f(sw * 0.3)}" ry="9" fill="#0b0705" opacity="0.3"/></g>`);
     P.push(`<path d="M${f(cx - neckW * 0.75)} ${f(chin + 1)} L${f(cx - neckW * 0.8)} ${f(baseY + 2)}" stroke="${hi}" stroke-width="${f(neckW * 0.4)}" stroke-linecap="round" opacity="0.28" filter="url(#${uid}xb)"/>`);
   }
-  P.push(HW(hairS.mid));
+  P.push(`<g transform="${headT}">`, HW(hairS.mid));
 
   /* ----- 귀 ----- */
   const earAt = [];
@@ -543,6 +621,8 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
     }
   }
   if (M.furrow && stage !== 'baby') P.push(`<path d="M${f(cx - 1.3)} ${f(browY - 0.6)} q0.5 1.6 0.2 3.2 M${f(cx + 1.3)} ${f(browY - 0.6)} q-0.5 1.6 -0.2 3.2" fill="none" stroke="${sh2}" stroke-width="0.5" stroke-linecap="round" opacity="${f(0.75 * M.furrow)}"/>`);
+  if (M.lines && stage !== 'baby' && !kid) P.push(`<path d="M${f(cx - hw * 0.44)} ${f(top + hh * 0.5)} Q${cx} ${f(top + hh * 0.42)} ${f(cx + hw * 0.44)} ${f(top + hh * 0.5)} M${f(cx - hw * 0.36)} ${f(top + hh * 0.6)} Q${cx} ${f(top + hh * 0.53)} ${f(cx + hw * 0.36)} ${f(top + hh * 0.6)}" fill="none" stroke="${sh2}" stroke-width="0.5" stroke-linecap="round" opacity="0.6"/>`); // 놀라 치켜뜬 눈썹 위로 잡히는 이마 주름
+  if (M.tight && stage !== 'baby') for (const s of [-1, 1]) P.push(dab(cx + s * hw * (jawW - 0.1), cy + hh * 0.5, hw * 0.16, hh * 0.16, 'd', 0.7)); // 악문 턱
   if (M.pale) P.push(`<rect ${box} fill="#6f7a5e" opacity="0.07"/>`);
   if (beast && p.beast === 'tiger') {
     let st = '';
@@ -580,8 +660,9 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
   P.push(HW(beard.under));
 
   /* ----- 눈 ----- */
+  P.push(`<g transform="translate(${f(turn)} 0)">`); // 53단계: 이목구비를 한쪽으로 조금 밀어 고개를 살짝 돌린 듯이
   const lidDrop = clamp((M.lid ?? 0) + (old > 0.45 ? (old - 0.45) * 0.5 : 0) + ancient * 0.16 + life.hard * 0.14 + g.lid * 0.12 + (eyeK === 'hooded' ? 0.14 * fk : 0));
-  const roundE = eyeK === 'round' ? 1 + 0.12 * fk : 1;
+  const roundE = (eyeK === 'round' ? 1 + 0.12 * fk : 1) * (1 + (M.wide ?? 0) * 0.42);
   const openU = ew * (0.38 + g.eyeSize * 0.2 + kid * 0.1) * (1 - lidDrop * 0.55) * (M.smile > 0 ? 0.9 : 1) * roundE;
   const openL = ew * (0.27 + kid * 0.04) * (M.smile > 0 ? 0.78 : 1) * (1 - (M.lowLid ?? 0)) * roundE;
   const tilt = (g.eyeTilt - 0.42) * ew * 0.42 - (eyeK === 'down' ? ew * 0.17 * fk : 0) + (elf ? ew * 0.14 : 0) + (beast && (p.beast === 'cat' || p.beast === 'tiger') ? ew * 0.12 : 0);
@@ -589,6 +670,7 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
   const sclera = race === 'demon' ? '#cfc7bc' : M.redEye ? '#e6cfc4' : '#e2d8c9';
   if (M.redEye) for (const s of [-1, 1]) P.push(dab(cx + s * eyeGap, eyeY + ew * 0.2, ew * 1.45, ew * 0.95, 'r', 0.75)); // 울어서 붉어진 눈가
   const asym = (hashStr('asym' + key) / 4294967296 - 0.5) * 0.6 * (1 - kid * 0.6); // 사람 얼굴은 양쪽이 조금 다르다
+  let blinkArt = '';
   for (const s of [-1, 1]) {
     const ex = cx + s * eyeGap;
     const ix = ex - s * ew, ox = ex + s * ew;
@@ -626,6 +708,7 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
     const lash = male ? 0.75 : 1.0;
     P.push(`<path d="M${f(ix)} ${f(iy)} ${up}" fill="none" stroke="${mixHex(lineC, '#0a0504', 0.6)}" stroke-width="${f(lash * (kid ? 0.8 : 1))}" stroke-linecap="round"/>`);
     if (!male && !kid) P.push(`<path d="M${f(ox - s * ew * 0.5)} ${f(oy - openU * 0.98)} Q${f(ox - s * ew * 0.1)} ${f(oy - openU * 0.5)} ${f(ox + s * ew * 0.2)} ${f(oy - ew * 0.14)}" fill="none" stroke="#120a07" stroke-width="0.85" stroke-linecap="round"/>`);
+    if (detail && p.alive !== false) blinkArt += `<path d="${shape}" fill="${mixHex(skin, sh1, 0.45)}"/><path d="M${f(ox)} ${f(oy)} C${f(ox - s * ew * 0.5)} ${f(oy + openL * 1.5)} ${f(ix + s * ew * 0.55)} ${f(iy + openL * 1.35)} ${f(ix)} ${f(iy)}" fill="none" stroke="${mixHex(lineC, '#0a0504', 0.5)}" stroke-width="0.7" stroke-linecap="round"/>`;
     // 아랫눈꺼풀
     P.push(`<path d="M${f(ox)} ${f(oy)} C${f(ox - s * ew * 0.5)} ${f(oy + openL * 1.5)} ${f(ix + s * ew * 0.55)} ${f(iy + openL * 1.35)} ${f(ix + s * ew * 0.16)} ${f(iy + openL * 0.5)}" fill="none" stroke="${lineC}" stroke-width="0.4" opacity="0.7"/>`);
     // 눈 밑
@@ -649,6 +732,7 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
       P.push(`<path d="M${f(ex - ew)} ${f(browY + 1)} Q${f(ex)} ${f(browY - 0.4)} ${f(ex + ew)} ${f(browY + 1)}" fill="none" stroke="${hair}" stroke-width="0.5" opacity="0.4"/>`);
     }
   }
+  if (blinkArt) P.push(`<g class="pm-bl" opacity="0" style="animation-delay:-${f((hashStr('bl' + key) % 5000) / 1000)}s;animation-duration:${f(4.2 + (hashStr('bd' + key) % 3000) / 1000)}s">${blinkArt}</g>`);
 
   /* ----- 코 ----- */
   const nTop = eyeY + ew * 0.1;
@@ -705,6 +789,14 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
   if (detail && stage !== 'baby') P.push(`<path d="M${f(cx - mwS * 0.55)} ${f(my - upH * 0.95)} Q${f(cx - mwS * 0.3)} ${f(my - upH * 1.32)} ${f(cx - mwS * 0.14)} ${f(my - upH * 1.2)} Q${cx} ${f(my - upH * 0.72)} ${f(cx + mwS * 0.14)} ${f(my - upH * 1.2)}" fill="none" stroke="${hi}" stroke-width="0.4" opacity="0.4" stroke-linecap="round"/>`); // 윗입술 테두리에 걸린 빛
   P.push(`<ellipse cx="${f(cx - mwS * 0.14)}" cy="${f(my + loH * 0.66)}" rx="${f(mwS * 0.3)}" ry="${f(loH * 0.26)}" fill="${tint(lipCol, 0.4)}" opacity="${f(male ? 0.3 : 0.5)}"/>`);
   P.push(`<path d="${mouthLine}" fill="none" stroke="${mixHex(lineC, '#0a0504', 0.5)}" stroke-width="0.6" stroke-linecap="round"/>`);
+  if (M.open && stage !== 'baby') { // 53단계: 벌어진 입 (기쁨·두려움·화)
+    const op = M.open * (1.5 + g.lips * 0.8) * (1 - kid * 0.3), topC = `Q${f(cx - mwS * 0.45)} ${f(midY + 0.25)} ${cx} ${f(midY - 0.15)} Q${f(cx + mwS * 0.45)} ${f(midY + 0.25)} ${f(cR[0])} ${f(cR[1])}`;
+    const cy0 = (cL[1] + cR[1]) / 2, botY = Math.max(midY, cy0) + op * 2.5;
+    P.push(`<path d="M${f(cx - mwS * 0.78)} ${f(lerp(cy0, botY, 0.42))} Q${cx} ${f(botY + loH * 1.25)} ${f(cx + mwS * 0.78)} ${f(lerp(cy0, botY, 0.42))}" fill="none" stroke="${detail ? `url(#${uid}xq)` : lipCol}" stroke-width="${f(loH * 0.95)}" stroke-linecap="round"/>`);
+    P.push(`<path d="M${f(cL[0])} ${f(cL[1])} ${topC} Q${cx} ${f(botY + op * 0.9)} ${f(cL[0])} ${f(cL[1])}Z" fill="#2a0d0b"/>`);
+    if (M.teeth) P.push(`<path d="M${f(cL[0] + mwS * 0.14)} ${f(cL[1] + 0.1)} Q${cx} ${f(midY + 0.05)} ${f(cR[0] - mwS * 0.14)} ${f(cR[1] + 0.1)} Q${cx} ${f(lerp(midY, botY, M.teeth > 1 ? 1.25 : 0.72))} ${f(cL[0] + mwS * 0.14)} ${f(cL[1] + 0.1)}Z" fill="#e4dccb" opacity="0.94"/>${M.teeth > 1 ? `<path d="M${f(cL[0] + mwS * 0.3)} ${f(lerp(midY, botY, 0.36))} Q${cx} ${f(lerp(midY, botY, 0.5))} ${f(cR[0] - mwS * 0.3)} ${f(lerp(midY, botY, 0.36))}" fill="none" stroke="#6a5548" stroke-width="0.3"/>` : ''}`);
+    P.push(`<path d="${mouthLine}" fill="none" stroke="${mixHex(lineC, '#0a0504', 0.5)}" stroke-width="0.5" stroke-linecap="round"/>`);
+  }
   P.push(`<circle cx="${f(cL[0] - 0.2)}" cy="${f(cL[1])}" r="0.38" fill="${sh2}"/><circle cx="${f(cR[0] + 0.2)}" cy="${f(cR[1])}" r="0.38" fill="${sh2}"/>`);
   // 38단계 둘째: 슬픔은 입꼬리 아래로 처지는 골과 떨리는 턱, 노기는 한쪽 콧방울에서 입으로 깊게 패는 골
   if (M.sad && stage !== 'baby') P.push(`<path d="M${f(cL[0] - 0.3)} ${f(cL[1] + 0.6)} q-0.8 2.4 -0.4 4.2 M${f(cR[0] + 0.3)} ${f(cR[1] + 0.6)} q0.8 2.4 0.4 4.2" fill="none" stroke="${sh2}" stroke-width="0.5" stroke-linecap="round" opacity="0.55"/>${detail ? `<g fill="${sh2}" opacity="0.4"><circle cx="${f(cx - 1.2)}" cy="${f(chin - hh * 0.12)}" r="0.35"/><circle cx="${f(cx + 0.9)}" cy="${f(chin - hh * 0.1)}" r="0.3"/><circle cx="${f(cx - 0.1)}" cy="${f(chin - hh * 0.16)}" r="0.3"/></g>` : ''}`);
@@ -712,20 +804,20 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
   if (M.smile > 0 && stage !== 'baby') P.push(`<path d="M${f(cL[0] - 1)} ${f(cL[1] - 1.5)} q-1.1 1.4 -0.2 2.9 M${f(cR[0] + 1)} ${f(cR[1] - 1.5)} q1.1 1.4 0.2 2.9" fill="none" stroke="${sh2}" stroke-width="0.45" stroke-linecap="round" opacity="0.6"/>`);
   if (beast && ['wolf', 'bear', 'tiger', 'lion'].includes(p.beast) && detail && !kid) P.push(`<path d="M${f(cx - mwS * 0.55)} ${f(midY + 0.2)} l0.5 1.3 l0.6 -1.2 M${f(cx + mwS * 0.55)} ${f(midY + 0.2)} l-0.5 1.3 l-0.6 -1.2" fill="#efe8da" stroke="${lineC}" stroke-width="0.25"/>`);
   if (plump > 0.35 && (!beardKind || beardKind === 'stubble' || beardKind === 'mustache' || beardKind === 'handlebar')) P.push(`<path d="M${f(cx - hw * chinW * 1.5)} ${f(chin + 0.4)} Q${cx} ${f(chin + 2.6 + plump * 1.6)} ${f(cx + hw * chinW * 1.5)} ${f(chin + 0.4)}" fill="none" stroke="${sh2}" stroke-width="0.6" stroke-linecap="round" opacity="${f(0.25 + plump * 0.35)}"/>`); // 겹턱
-  P.push(HW(beard.over));
+  P.push('</g>', HW(beard.over));
 
   /* ----- 흉터와 삶의 흔적 ----- */
   const fm = { cx, cy, hw, hh, top, chin, eyeY, eyeGap, ew, browY, noseBot, my, mw, nw };
   if (scars.length) P.push(drawScars(scars, key, fm, skin, uid, detail));
   const marks = drawLifeMarks(life, key, fm, skin, uid, { cx, sw, sy, baseY, nw: neckW });
-  P.push(marks.skin, marks.chest, gearArt.chest, gearArt.face);
+  P.push(marks.skin, `<g transform="${headTinv}">`, marks.chest, gearArt.chest, '</g>', gearArt.face);
 
   /* ----- 앞머리·쓰개·뿔·짐승 귀 ----- */
   P.push(HW(hairS.front), grayTemples(rm), hat.front, ...earBuf, marks.over);
   if (beast && p.beast !== 'hawk') P.push(beastEars(p.beast, { cx, cy, hw, hh, top }, hair, hairDark, skin, uid, 'front'));
   if (race === 'demon' || race === 'half_demon') P.push(horns(race, { cx, cy, hw, hh, top }, hashStr('horn' + key) / 4294967296, 'front'));
   P.push(raceEdge({ ...rm, earAt: hat.coversEars && !pointy ? [] : earAt, hair }));
-  P.push('</g></g></g>');
+  P.push('</g></g></g></g></g>');
   P.push(paintOver(uid, H));
   if (detail) P.push(keyLight(uid, H));
   P.push('</g>');

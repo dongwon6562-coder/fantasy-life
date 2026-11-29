@@ -16,7 +16,21 @@ export function noteMotion(url, meta) {
 }
 export const motionMeta = (url) => META.get(url) ?? null;
 // 움직일 거리가 있는가
-export const hasMotion = (m) => !!m && (['rain', 'storm', 'snow', 'blizzard'].includes(m.weather) || (m.wins?.length ?? 0) > 0 || (m.smoke?.length ?? 0) > 0 || (m.water?.length ?? 0) > 0 || !!m.embers);
+export const hasMotion = (m) => !!m && (['rain', 'storm', 'snow', 'blizzard'].includes(m.weather) || (m.wins?.length ?? 0) > 0 || (m.smoke?.length ?? 0) > 0 || (m.water?.length ?? 0) > 0 || !!m.embers || airOf(m) !== null);
+
+// 53단계: 공기 속의 작은 것들. 낮 하늘의 새, 봄 꽃잎, 가을 낙엽, 여름밤 반딧불, 실내의 먼지, 들판을 지나는 구름 그늘
+function airOf(m) {
+  if (!m || m.kind !== 'scene') return null;
+  if (m.indoor) return { motes: true };
+  const bad = ['rain', 'storm', 'snow', 'blizzard'].includes(m.weather);
+  if (bad || m.embers) return null;
+  const mo = m.month ?? 0, a = {};
+  if (m.tod !== 'night') { a.birds = true; a.shade = m.tod === 'day'; }
+  if (mo >= 3 && mo <= 5 && m.tod !== 'night') a.petals = true;
+  if (mo >= 9 && mo <= 11) a.leaves = true;
+  if (mo >= 6 && mo <= 8 && (m.tod === 'night' || m.tod === 'dusk')) a.flies = true;
+  return a;
+}
 
 const FPS = 12;
 const allowed = () => document.documentElement.classList.contains('motion') && !document.hidden;
@@ -46,11 +60,63 @@ function makeState(m) {
   if (m.embers) for (let i = 0; i < 26; i++) st.embers.push({ x: Math.random() * W, y: H * (0.5 + Math.random() * 0.5), v: (18 + Math.random() * 30) * unit, ph: Math.random() * 6.28, life: Math.random() });
   for (const [x, y, sc] of m.smoke ?? []) for (let i = 0; i < 4; i++) st.puffs.push({ x0: x, y0: y, sc, t: i / 4 });
   for (const [x0, x1, y0, y1] of m.water ?? []) for (let i = 0; i < Math.min(18, Math.round((x1 - x0) / 50)); i++) st.glints.push({ x0, x1, y0, y1, x: x0 + Math.random() * (x1 - x0), y: y0 + Math.pow(Math.random(), 1.4) * (y1 - y0), ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.2 });
+  const air = airOf(m), hz = (m.hz ?? 0.5 * H);
+  st.air = air;
+  if (air?.birds) { st.birds = []; const flock = 2 + Math.floor(Math.random() * 3), bx = Math.random() * W, by = hz * (0.25 + Math.random() * 0.4), dir = Math.random() < 0.5 ? -1 : 1; for (let i = 0; i < flock; i++) st.birds.push({ x: bx - dir * i * (26 + Math.random() * 18) * unit, y: by + (Math.random() - 0.3) * 22 * unit * i, v: dir * (26 + Math.random() * 6) * unit, ph: Math.random() * 6.28, s: (5 + Math.random() * 2.5) * unit, wait: 0 }); }
+  if (air?.petals || air?.leaves) { st.drift = []; for (let i = 0; i < (air.leaves ? 9 : 12); i++) st.drift.push({ x: Math.random() * W, y: Math.random() * H, v: (air.leaves ? 34 : 22) * (0.6 + Math.random() * 0.8) * unit, ph: Math.random() * 6.28, r: (air.leaves ? 3.2 : 2) * (0.7 + Math.random() * 0.7) * unit, c: air.leaves ? ['#b8742a', '#9a4a22', '#c89a3a'][i % 3] : ['#f4dcdc', '#f0c8d0', '#fff2ea'][i % 3] }); }
+  if (air?.flies) { st.flies = []; for (let i = 0; i < 14; i++) st.flies.push({ x: Math.random() * W, y: hz + Math.random() * (H - hz) * 0.9, ph: Math.random() * 6.28, sp: 0.5 + Math.random() }); }
+  if (air?.motes) { st.motes = []; for (let i = 0; i < 22; i++) st.motes.push({ x: Math.random() * W, y: Math.random() * H * 0.8, ph: Math.random() * 6.28, sp: 0.3 + Math.random() * 0.6, r: (1 + Math.random() * 1.6) * unit }); }
+  if (air?.shade) st.shade = { x: -W * 0.3 + Math.random() * W, hz };
   return st;
+}
+
+function airFrame(ctx, m, st, t, dt) {
+  const W = m.w, H = m.h, unit = W / 1200;
+  if (st.shade) { // 구름 그늘이 땅 위를 천천히 지나간다
+    const sh = st.shade; sh.x += 14 * unit * dt; if (sh.x > W * 1.4) sh.x = -W * 0.5;
+    const rw = W * 0.42, rh = (H - sh.hz) * 0.5;
+    ctx.globalAlpha = 0.16; ctx.drawImage(sprite('rgba(10,16,30,1)'), sh.x - rw, sh.hz + (H - sh.hz) * 0.45 - rh, rw * 2, rh * 2); ctx.globalAlpha = 1;
+  }
+  if (st.birds) {
+    ctx.strokeStyle = m.tod === 'dusk' ? 'rgba(30,22,26,0.75)' : 'rgba(40,44,52,0.7)'; ctx.lineCap = 'round'; ctx.lineWidth = 1.3 * unit;
+    for (const b of st.birds) {
+      if (b.wait > 0) { b.wait -= dt; continue; }
+      b.x += b.v * dt; b.y += Math.sin(t * 0.6 + b.ph) * 2 * unit * dt;
+      if (b.x < -40 * unit || b.x > W + 40 * unit) { b.wait = 6 + Math.random() * 14; b.x = b.v > 0 ? -30 * unit : W + 30 * unit; }
+      const fl = Math.sin(t * 7 + b.ph) * b.s * 0.55;
+      ctx.beginPath(); ctx.moveTo(b.x - b.s, b.y - fl); ctx.quadraticCurveTo(b.x - b.s * 0.4, b.y - fl * 0.2 - b.s * 0.2, b.x, b.y); ctx.quadraticCurveTo(b.x + b.s * 0.4, b.y - fl * 0.2 - b.s * 0.2, b.x + b.s, b.y - fl); ctx.stroke();
+    }
+  }
+  if (st.drift) for (const d of st.drift) {
+    d.y += d.v * dt; d.x += (16 * unit + Math.sin(t * 1.1 + d.ph) * 26 * unit) * dt;
+    if (d.y > H + 6) { d.y = -6; d.x = Math.random() * W; }
+    if (d.x > W + 6) d.x = -6;
+    const tw = Math.abs(Math.sin(t * 2.2 + d.ph));
+    ctx.globalAlpha = 0.75; ctx.fillStyle = d.c; ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r, d.r * (0.25 + tw * 0.55), t * 1.4 + d.ph, 0, 6.283); ctx.fill();
+  }
+  if (st.flies) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const fl of st.flies) {
+      const a = Math.max(0, Math.sin(t * fl.sp + fl.ph)); if (a < 0.05) continue;
+      const x = fl.x + Math.sin(t * 0.4 + fl.ph) * 18 * unit, y = fl.y + Math.cos(t * 0.5 + fl.ph * 2) * 10 * unit, r = 7 * unit;
+      ctx.globalAlpha = a * 0.75; ctx.drawImage(sprite('#d8f08a'), x - r, y - r, r * 2, r * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  if (st.motes) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const mo of st.motes) {
+      const x = mo.x + Math.sin(t * mo.sp * 0.5 + mo.ph) * 22 * unit, y = mo.y + Math.cos(t * mo.sp * 0.4 + mo.ph) * 14 * unit - ((t * 4 * mo.sp) % 30) * unit;
+      ctx.globalAlpha = 0.22 + 0.2 * Math.sin(t * mo.sp + mo.ph); ctx.drawImage(sprite('#ffe2b0'), x - mo.r * 2, y - mo.r * 2, mo.r * 4, mo.r * 4);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.globalAlpha = 1;
 }
 
 function frame(ctx, m, st, t, dt) {
   const W = m.w, H = m.h, night = m.tod === 'night', unit = W / 1200;
+  if (st.air) airFrame(ctx, m, st, t, dt);
   // 창 불빛: 저마다 다른 빠르기로 아주 조금 일렁인다
   if (m.wins?.length) {
     ctx.globalCompositeOperation = 'lighter';
