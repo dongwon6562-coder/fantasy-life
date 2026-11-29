@@ -8,7 +8,7 @@ import { ACTIONS } from '../src/actions.js';
 import { forestInfo, forestLine, forestState, forestMonth, startFire } from '../src/forest/index.js';
 import { WOOD_IDS } from '../src/forest/state.js';
 import { makeRng } from '../src/rng.js';
-import { plate52, FOREST28, SIEGE28, FILIAL28 } from '../src/art/vignettePlates28.js';
+import { plate52, FL_ART, FOREST28, SIEGE28, FILIAL28 } from '../src/art/vignettePlates28.js';
 
 let bad = 0;
 const fail = (...a) => { bad++; console.log('FAIL', ...a); };
@@ -225,6 +225,10 @@ for (const k of ['fo_kiln', 'fo_poacher', 'fo_feller', 'fo_fire', 'fo_caught', '
   for (const k of Object.keys(seen)) if (!ok(plate52(k))) fail('no plate', k, plate52(k));
   for (const [k, w] of [['sg_x', '성 안 배급 줄'], ['sg_y', '투석기를 세웠다'], ['siege_z', ''], ['filial_a', '멀리서 편지'], ['fl_b', '형제가 누가 모실지'], ['fi_c', '']]) if (!ok(plate52(k, w))) fail('no plate', k);
   if (plate52('bh_board') !== null) fail('plate52 took other prefix');
+  const FI = ['fi_who', 'fi_nurse', 'fi_fog', 'fi_letter', 'fi_quarrel', 'fi_missed', 'fi_wish', 'fi_words', 'fi_share', 'fi_elf'];
+  for (const k of FI) if (!ok(FL_ART[k])) fail('filial scene without plate', k);
+  for (const k of ['filial_visit', 'filial_care', 'filial_send']) { if (!ok(FL_ART[k])) fail('filial action without plate', k); if (!ACTIONS.some((a) => a.id === k)) fail('no action', k); }
+  for (const [k, art] of Object.entries(FL_ART)) if (!ok(art)) fail('bad FL_ART', k, art);
 }
 console.log('장면', JSON.stringify(seen));
 console.log(bad ? `foresttest: ${bad} problems` : `foresttest OK (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
