@@ -231,9 +231,14 @@ export const PLATES28 = {
   filial(v) { return (FILIAL28[v.variant] ?? flBedside)(v); },
 };
 
-// 장면 → 판. 공성(sg_·siege_) 장면 id는 도우미3 PR이 들어오면 표에 채운다. 그 전에는 낱말로 고른다.
+// 장면 → 판. 표에 없는 장면은 낱말로 고른다.
 export const FO_ART = { fo_kiln: 'forest:kiln', fo_poacher: 'forest:keeper', fo_feller: 'forest:fell', fo_fire: 'forest:fire', fo_caught: 'forest:keeper', fo_taboo: 'forest:grove' };
-export const SG_ART = {};
+export const SG_ART = {
+  sg_gate: 'siege:walls', sg_ration: 'siege:hunger', sg_hunger: 'siege:hunger', sg_council: 'siege:walls', sg_spy: 'siege:walls', sg_sick: 'siege:hunger',
+  sg_night: 'siege:walls', sg_countermine: 'siege:camp', sg_wall: 'siege:walls', sg_sneak: 'siege:walls', sg_camp: 'siege:camp', sg_work: 'siege:camp',
+  sg_envoy: 'siege:camp', sg_assault: 'siege:walls', sg_campsick: 'siege:camp', sg_end: 'siege:walls',
+  siege_camp: 'siege:camp', siege_work: 'siege:camp', siege_wall: 'siege:walls', siege_sneak: 'siege:walls', siege_leave: 'siege:walls',
+};
 export const FL_ART = {
   fi_who: 'filial:quarrel', fi_nurse: 'filial:bedside', fi_fog: 'filial:bedside', fi_letter: 'filial:letter', fi_quarrel: 'filial:quarrel',
   fi_missed: 'filial:letter', fi_wish: 'filial:bedside', fi_words: 'filial:bedside', fi_share: 'filial:quarrel', fi_elf: 'filial:bedside',
