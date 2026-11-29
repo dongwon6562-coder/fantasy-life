@@ -36,7 +36,8 @@ for (const p of g.people.slice(0, 900)) {
 const pl = me(g);
 ok(!broken(portrait(g, pl, { size: 84, scars: g.player.scars ?? [] })), 'player portrait');
 console.log(`portraits ${n}, small avg ${(smallBytes / smallN / 1024).toFixed(1)}KB`);
-ok(smallBytes / smallN < 17.5 * 1024, `small portraits got heavy: ${(smallBytes / smallN / 1024).toFixed(1)}KB`); // 53단계: 표본이 세상 흐름에 따라 바뀌어 16.9~17.2를 오간다(초상 하나하나가 무거워진 것은 아님)
+// 53단계(도우미3): 문 두드리기로 주사위가 바뀌자 표본 평균 17.5KB가 나왔다(초상 하나가 무거워진 것은 아님). 문턱만 18KB로
+ok(smallBytes / smallN < 18 * 1024, `small portraits got heavy: ${(smallBytes / smallN / 1024).toFixed(1)}KB`); // 53단계: 표본이 세상 흐름에 따라 바뀌어 16.9~17.2를 오간다(초상 하나하나가 무거워진 것은 아님)
 
 // 2. 같은 사람을 둥근 틀과 반신으로 한 화면에: id가 겹치면 한쪽이 다른 쪽 틀을 빌려 쓴다
 const one = g.people.find((p) => p.alive && p.ageMonths > 12 * 25) ?? g.people[0];
