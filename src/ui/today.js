@@ -125,7 +125,7 @@ export function renderToday(game, parts = {}) {
     return `<ul class="news">${shown.map((x) => li(x)).join('')}</ul>${fold(rest, '그 밖의 소식')}${fold(far, '먼 소식')}`;
   };
   // 53단계: 나와 닿는 소식 끝에 '할 수 있는 일' 꼬리 (누르면 그 할 일 칸으로: data-act)
-  const actTag = (x) => (x?.act?.name ? ` <span class="td-act" data-act="${esc(x.act.id)}" style="opacity:.78;font-size:.9em;white-space:nowrap">→ ${esc(x.act.name)}</span>` : '');
+  const actTag = (x) => (x?.act?.name ? ` <span class="td-act" data-act="${esc(x.act.id)}" role="button" tabindex="0" title="이 일을 계획에 넣기">→ ${esc(x.act.name)}</span>` : '');
   const li = (x, cls = '') => { const c = (typeof x === 'object' && x.cls) || cls; return `<li class="ln${c ? ` ${esc(c)}` : ''}" style="--ln:${i++}">${esc(txt(x))}${actTag(x)}</li>`; };
   const body = `
     <header class="td-head ln" style="--ln:${i++}"><span class="td-eye">${esc(parts.when || '이번 달')}</span><h2>${esc(safe(() => placeName(game), '') || '이 고장')}</h2></header>

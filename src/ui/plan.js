@@ -389,9 +389,12 @@ export function bindPlan(game, ui, rerender) {
     } else if (ui.active < ui.plan.length - 1) {
       ui.active++; // 다음 칸으로
     }
+    const fromNews = b.classList.contains('td-act');
     rerender();
     if (act?.needsTarget) document.querySelector('.targets')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    else if (fromNews) document.querySelector('.card.plan .slotbar')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); // 소식 끝 '→ 할 일'을 누르면 계획 칸으로
   });
+  document.querySelectorAll('.td-act[data-act]').forEach((b) => b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } });
   document.querySelectorAll('[data-target]').forEach((b) => b.onclick = () => {
     ui.plan[ui.active].target = +b.dataset.target;
     if (ui.active < ui.plan.length - 1) ui.active++;
