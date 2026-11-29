@@ -216,9 +216,9 @@ function groupActs(acts) {
   }
   return [...out, etc].filter(([, , l]) => l.length);
 }
-const actCard = (a, ui, counts) => `<button class="act" data-act="${a.id}" aria-pressed="${ui.plan[ui.active].id === a.id}">
+const actCard = (a, ui, counts, why = '') => `<button class="act${ui.newActs?.has(a.id) ? ' is-new' : ''}" data-act="${a.id}" aria-pressed="${ui.plan[ui.active].id === a.id}">
           <span class="ic">${actionIcon(a, 30)}</span>
-          <span class="nm">${esc(a.name)}</span>
+          <span class="nm">${esc(a.name)}${ui.newActs?.has(a.id) ? '<i class="new-tag">새로</i>' : ''}${why ? `<i class="why-tag">${esc(why)}</i>` : ''}</span>
           <span class="ds">${esc(a.desc ?? '')}</span>
           ${counts[a.id] ? `<span class="cnt" aria-label="${counts[a.id]}칸에 들어 있음">${counts[a.id]}</span>` : ''}
         </button>`;
@@ -230,6 +230,7 @@ function useMap(game) {
   return u && u.life === lifeId(game) && u.c && typeof u.c === 'object' ? u.c : {};
 }
 export function noteActUse(game, plan) {
+  noteActSeen(game);
   try {
     const c = { ...useMap(game) };
     for (const k of Object.keys(c)) { c[k] = Math.round(c[k] * 0.85 * 100) / 100; if (c[k] < 0.3) delete c[k]; }
@@ -241,6 +242,47 @@ const usualActs = (game, acts) => {
   const c = useMap(game);
   return acts.filter((a) => (c[a.id] ?? 0) >= 1.5).sort((a, b) => c[b.id] - c[a.id]).slice(0, 6);
 };
+
+// 53단계: 이 삶에서 몇 달이나 보였는지(이 기기). 한 번도 못 본 일은 '새로', 드물게 보이는 일은 지금 형편에서 생긴 기회로 본다.
+function seenMap(game) {
+  const u = prefs().actSeen;
+  return u && u.life === lifeId(game) && u.c && typeof u.c === 'object' ? u.c : null;
+}
+function noteActSeen(game) {
+  try {
+    const c = { ...(seenMap(game) ?? {}) };
+    for (const a of availableActions(game)) c[a.id] = Math.min(999, (c[a.id] ?? 0) + 1);
+    setPref('actSeen', { life: lifeId(game), c });
+  } catch (e) { console.error(e); }
+}
+/** 이번 달 처음 보는 할 일 (이 삶에서 처음 고를 수 있게 된 것). 기록이 없으면(첫 달·예전 저장) 아무것도 새로 치지 않는다 */
+function newActsOf(game, acts) {
+  const c = seenMap(game);
+  if (!c || Object.keys(c).length < 3) return new Set();
+  return new Set(acts.filter((a) => !c[a.id]).map((a) => a.id));
+}
+const QUIET = /^(rest|travel|on_road|wander)$/;
+/** 권할 일 여섯 남짓: 몸이 지쳤으면 쉬기, 자주 하던 일 둘, 새로 생긴 일, 드물게 열린 일(지금 형편에서 생긴 기회), 모자라면 묶음마다 하나씩.
+ *  어두운 일·위기(따로 위에 있음)·길 떠나기는 권하지 않는다. 묶음이 겹치지 않게 고른다. */
+function recommend(game, acts, newActs) {
+  const p = game.player, seen = seenMap(game) ?? {}, use = useMap(game);
+  const gid = (a) => GROUPS[groupIndex(a.id)]?.[0] ?? 'etc';
+  const pool = acts.filter((a) => !a.crime && gid(a) !== 'dark' && gid(a) !== 'crisis' && a.id !== 'travel');
+  const out = [], why = {}, used = new Set();
+  const add = (a, w, sameGroupOk = false) => {
+    if (!a || out.length >= 6 || out.includes(a)) return;
+    if (!sameGroupOk && used.has(gid(a)) && gid(a) !== 'etc') return;
+    out.push(a); why[a.id] = w; used.add(gid(a));
+  };
+  if ((p.fatigue ?? 0) > 60 || (p.stress ?? 0) > 70) add(pool.find((a) => a.id === 'rest'), '쉬어야 할 때', true);
+  pool.filter((a) => (use[a.id] ?? 0) >= 1.5).sort((a, b) => use[b.id] - use[a.id]).slice(0, 2).forEach((a) => add(a, '자주 하던 일', true));
+  pool.filter((a) => newActs.has(a.id)).forEach((a) => add(a, '새로 생긴 일'));
+  // 드물게 열리는 일: 이 삶에서 보인 달이 적은 순 (기록이 없으면 묶음 차례대로)
+  pool.filter((a) => !QUIET.test(a.id) && seen[a.id] && seen[a.id] <= 6).sort((a, b) => seen[a.id] - seen[b.id]).forEach((a) => add(a, '요즘 열린 일'));
+  for (const a of pool) { if (out.length >= 6) break; if (!QUIET.test(a.id)) add(a, ''); }
+  if (out.length < 6) add(pool.find((a) => a.id === 'rest'), '', true);
+  return { list: out, why };
+}
 
 export function renderPlan(game, ui) {
   const n = slotsFor(game);
@@ -261,12 +303,15 @@ export function renderPlan(game, ui) {
   const counts = {};
   ui.plan.forEach((c) => { counts[c.id] = (counts[c.id] ?? 0) + 1; });
   const groups = groupActs(acts);
-  const usual = acts.length > 12 ? usualActs(game, acts) : [];
+  // 53단계: 할 일이 많으면 '권할 일' 여섯 남짓만 위에 펼치고, 나머지 묶음은 모두 접힌 타일로 (펼친 묶음은 기억한다)
+  ui.newActs = newActsOf(game, acts);
+  const rec = acts.length > 12 ? recommend(game, acts, ui.newActs) : null;
+  const usual = [];
   const folded = Array.isArray(prefs().foldActs) ? prefs().foldActs : [];
   const opened = Array.isArray(prefs().openActs) ? prefs().openActs : [];
   // 묶음이 많으면(48단계: 열여섯 살에 묶음 마흔 가까이, 폰에서 스크롤 1만 픽셀) 처음 묶음만 펼치고 나머지는 접어 둔다. 펼친 묶음은 기억한다.
-  const manyGroups = groups.length > 6;
-  const isOpen = (gid, i) => (manyGroups ? opened.includes(gid) || (i === 0 && !folded.includes(gid)) : !folded.includes(gid));
+  const manyGroups = groups.length > 6 || (!!rec && groups.length > 3);
+  const isOpen = (gid, i) => (manyGroups ? opened.includes(gid) || (!rec && i === 0 && !folded.includes(gid)) : !folded.includes(gid));
   const foldable = groups.map(([gid]) => gid).filter((gid) => gid !== 'dark' && gid !== 'crisis');
   const allFolded = foldable.length > 0 && foldable.every((gid) => !isOpen(gid, groups.findIndex(([x]) => x === gid)));
   // 짧게 보기: 할 일 카드에서 설명을 빼고 이름만(이 기기에 기억). 고른 칸의 설명은 칸 줄 아래에 한 줄로.
@@ -308,6 +353,7 @@ export function renderPlan(game, ui) {
         <label class="act-find"><span class="pb-ic" aria-hidden="true">${icon('eye', 18)}</span><input type="search" id="act-q" value="${esc(ui.actQ ?? '')}" placeholder="할 일 ${acts.length}가지에서 찾기" aria-label="할 일 찾기" autocomplete="off"><span class="note" id="act-q-n" hidden></span></label>
         <div class="pb-tools">${waysButton('갈 수 있는 길')}${groups.length > 3 ? `<button class="ghost sm" id="act-fold" data-fold="${allFolded ? 0 : 1}">${allFolded ? '다 펼치기' : '다 접기'}</button>` : ''}<button class="ghost sm" id="act-compact" aria-pressed="${compact}">${compact ? '설명 보기' : '이름만'}</button></div>
       </div>` : ''}
+      ${rec?.list.length ? `<div class="act-group act-rec" id="ag-rec"><h4><span class="ag-ic">${icon('compass', 18)}</span>이번 달 권할 일</h4><p class="note">지금 형편에 맞춰 골랐다. 다른 일은 아래 묶음 ${groups.length}가지 안에 있다.</p><div class="act-grid">${rec.list.map((a) => actCard(a, ui, counts, rec.why[a.id])).join('')}</div></div>` : ''}
       ${usual.length >= 2 ? `<div class="act-group act-usual" id="ag-usual"><h4><span class="ag-ic">${icon('hourglass', 18)}</span>자주 하는 일</h4><div class="act-grid">${usual.map((a) => actCard(a, ui, counts)).join('')}</div></div>` : ''}
       ${groups.length > 3 && acts.length > 12 && !manyGroups ? `<nav class="act-jump" aria-label="할 일 묶음으로 가기">${groups.map(([gid, name, list]) => `<button class="ghost sm" data-act-jump="${gid}">${esc(name)} <small>${list.length}</small></button>`).join('')}</nav>` : ''}
       ${groups.map(([gid, name, list], gi) => {
@@ -315,10 +361,11 @@ export function renderPlan(game, ui) {
         const gic = `<span class="ag-ic">${actionIcon(list[0], 18)}</span>`;
         if (gid === 'crisis') return `<div class="act-group cr-acts" id="ag-${gid}"><h4>${gic}${name}</h4><div class="act-grid">${cards}</div></div>`;
         // 어두운 일은 처음부터 접어 둔다. 다른 묶음은 펼쳐 두되, 접은 묶음은 기억한다(이 기기). 고른 일이 든 묶음은 늘 펼친다.
-        const chosen = list.some((a) => counts[a.id]);
+        const chosen = list.some((a) => counts[a.id] && !(rec?.list.includes(a)) && !(a.id === 'rest' && rec));
         const open = chosen || (gid === 'dark' ? ui.darkOpen : isOpen(gid, gi));
+        const fresh = list.filter((a) => ui.newActs?.has(a.id)).length;
         const peek = list.length > 1 ? `<span class="ag-peek" aria-hidden="true">${list.slice(1, 5).map((a) => actionIcon(a, 15)).join('')}</span>` : `<span class="ag-peek one">${esc(list[0].name)}</span>`;
-        return `<details class="act-group${gid === 'dark' ? ' dark' : ''}" id="ag-${gid}" data-ag="${gid}"${open ? ' open' : ''}><summary><h4>${gic}${name}</h4><span class="note">${list.length}가지</span>${gid === 'dark' ? '' : peek}</summary><div class="act-grid">${cards}</div></details>`;
+        return `<details class="act-group${gid === 'dark' ? ' dark' : ''}" id="ag-${gid}" data-ag="${gid}"${open ? ' open' : ''}><summary><h4>${gic}${name}</h4><span class="note">${list.length}가지${fresh ? ` <i class="new-tag">새로 ${fresh}</i>` : ''}</span>${gid === 'dark' ? '' : peek}</summary><div class="act-grid">${cards}</div></details>`;
       }).join('')}
     </div>
     ${renderTpl(game, ui)}
@@ -342,9 +389,12 @@ export function bindPlan(game, ui, rerender) {
     } else if (ui.active < ui.plan.length - 1) {
       ui.active++; // 다음 칸으로
     }
+    const fromNews = b.classList.contains('td-act');
     rerender();
     if (act?.needsTarget) document.querySelector('.targets')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    else if (fromNews) document.querySelector('.card.plan .slotbar')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); // 소식 끝 '→ 할 일'을 누르면 계획 칸으로
   });
+  document.querySelectorAll('.td-act[data-act]').forEach((b) => b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } });
   document.querySelectorAll('[data-target]').forEach((b) => b.onclick = () => {
     ui.plan[ui.active].target = +b.dataset.target;
     if (ui.active < ui.plan.length - 1) ui.active++;
