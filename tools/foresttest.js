@@ -8,7 +8,7 @@ import { ACTIONS } from '../src/actions.js';
 import { forestInfo, forestLine, forestState, forestMonth, startFire } from '../src/forest/index.js';
 import { WOOD_IDS } from '../src/forest/state.js';
 import { makeRng } from '../src/rng.js';
-import { plate52, FL_ART, FOREST28, SIEGE28, FILIAL28 } from '../src/art/vignettePlates28.js';
+import { plate52, FL_ART, SG_ART, FOREST28, SIEGE28, FILIAL28 } from '../src/art/vignettePlates28.js';
 
 let bad = 0;
 const fail = (...a) => { bad++; console.log('FAIL', ...a); };
@@ -229,6 +229,9 @@ for (const k of ['fo_kiln', 'fo_poacher', 'fo_feller', 'fo_fire', 'fo_caught', '
   for (const k of FI) if (!ok(FL_ART[k])) fail('filial scene without plate', k);
   for (const k of ['filial_visit', 'filial_care', 'filial_send']) { if (!ok(FL_ART[k])) fail('filial action without plate', k); if (!ACTIONS.some((a) => a.id === k)) fail('no action', k); }
   for (const [k, art] of Object.entries(FL_ART)) if (!ok(art)) fail('bad FL_ART', k, art);
+  const SG = ['sg_gate', 'sg_ration', 'sg_hunger', 'sg_council', 'sg_spy', 'sg_sick', 'sg_night', 'sg_countermine', 'sg_wall', 'sg_sneak', 'sg_camp', 'sg_work', 'sg_envoy', 'sg_assault', 'sg_campsick', 'sg_end'];
+  for (const k of SG) if (!ok(SG_ART[k]) || plate52(k) !== SG_ART[k]) fail('siege scene without plate', k);
+  for (const k of ['siege_camp', 'siege_work', 'siege_wall', 'siege_sneak', 'siege_leave']) { if (!ok(SG_ART[k])) fail('siege action without plate', k); if (!ACTIONS.some((a) => a.id === k)) fail('no action', k); }
 }
 console.log('장면', JSON.stringify(seen));
 console.log(bad ? `foresttest: ${bad} problems` : `foresttest OK (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
