@@ -55,6 +55,8 @@ export function prisonState(g) {
   return s;
 }
 const S = prisonState;
+// 54단계: 같은 결과 글을 차례로 돌려 쓴다
+const cycle = (g, key, arr) => { const t = (S(g).turn ??= {}); t[key] = ((t[key] ?? -1) + 1) % arr.length; return arr[t[key]]; };
 function log(g, text) { const s = S(g); s.log.push({ y: g.date.year, m: g.date.month, text }); if (s.log.length > 30) s.log.shift(); }
 function line(g, kind, text) { const s = S(g); if (s.month.length < 2 && !s.month.some((x) => x.text === text)) s.month.push({ kind, text }); }
 function pickFresh(g, rng, key, pool) {
@@ -135,7 +137,7 @@ defineScene('pr_arrive', {
       const win = rng.chance(0.3 + ((g.player.stats.str ?? 30) + (g.player.skills.sword ?? 0)) / 240);
       aff(boss, win ? -10 : -4);
       if (win) { gainStat(g, 'str', 0.3); return `${J(s.boss, '이/가')} 먼저 손을 뻗었다. 짚 위로 둘이 굴렀다. 옥졸이 몽둥이로 창살을 칠 때쯤 ${J(s.boss, '은/는')} 코를 감싸 쥐고 있었다. 그 뒤로 내 담요를 탐내는 사람은 없었다.`; }
-      stress(g, 10); g.player.injuries.push({ name: '감방 싸움에 터진 입술', months: 1 }); return '한 대 치기도 전에 바닥에 깔렸다. 담요도 빵도 뺏겼다. 새벽에 누가 내 발치에 빵 부스러기를 조금 밀어 두었다. 누군지는 모른다.';
+      stress(g, 10); g.player.injuries.push({ name: '감방 싸움에 터진 입술', months: 1 }); return cycle(g, 'lose', ['한 대 치기도 전에 바닥에 깔렸다. 담요도 빵도 뺏겼다. 새벽에 누가 내 발치에 빵 부스러기를 조금 밀어 두었다. 누군지는 모른다.', '먼저 주먹을 날렸지만 허공을 갈랐다. 둘이 달려들었다. 담요는 넘어갔고, 그날 밤 갈비뼈가 쑤셨다.', '버텼다. 오래는 아니었다. 바닥에 엎드려 숨을 고르는 동안 빵이 사라졌다. 구석의 누군가가 물 한 모금을 건넸다.']);
     }
     aff(old, 10); return `${s.old} 옆에 앉았다. 눈을 감은 채로 그가 말했다. "여기선 내 옆이 제일 조용하다." ${J(s.boss, '은/는')} 혀를 차고 돌아누웠다. 늙은 죄수의 옆자리에도 값이 있다는 건 나중에 알았다.`;
   },
@@ -166,7 +168,7 @@ defineScene('pr_guard', {
       if (j && j.months > 1 && rng.chance(0.5)) { j.months -= 1; return '간수장은 고개를 끄덕이고 형기를 한 달 줄여 주었다. 그 옥졸은 다음 날부터 보이지 않았다. 감방 동료들은 그날부터 내 앞에서 말을 하지 않는다.'; }
       stress(g, 8); return '간수장은 듣는 둥 마는 둥 했다. 그 옥졸은 그대로 남았다. 그날 저녁 내 죽 그릇은 반쯤 비어서 들어왔다.';
     }
-    gainStat(g, 'wil', 0.3); return '고개를 저었다. 옥졸은 어깨를 으쓱하고 다음 창살로 갔다. 옆방에서 은화 짤랑이는 소리가 났다.';
+    gainStat(g, 'wil', 0.3); return cycle(g, 'guardno', ['고개를 저었다. 옥졸은 어깨를 으쓱하고 다음 창살로 갔다. 옆방에서 은화 짤랑이는 소리가 났다.', '못 들은 척 벽을 보고 누웠다. 옥졸이 혀를 차고 지나갔다.', '"줄 것이 없소." 옥졸은 침을 뱉고 열쇠 꾸러미를 흔들며 갔다.', '대꾸하지 않았다. 그날 저녁 죽은 유난히 묽었다.']);
   },
 });
 
@@ -304,7 +306,7 @@ defineScene('pr_release', {
     S(g).done.release = mi(g);
     const p = byId(g, s.whoId);
     if (key === 'home') { aff(p, 8); stress(g, -10); return s.who ? `${J(s.who, '이/가')} 내 짐 보따리를 받아 들었다. 둘 다 아무 말도 하지 않았다. 집에 오니 상에 따뜻한 국이 올라 있었다. 숟가락을 드는 손이 떨렸다.` : '아무도 없는 길을 걸었다. 다들 나를 보았지만 아무도 인사하지 않았다. 집 문을 열자 먼지 냄새가 났다. 그래도 내 집이었다.'; }
-    if (key === 'wash') { stress(g, -6); g.player.money = Math.max(0, g.player.money - 1); return '뜨거운 물에 몸을 담갔다. 물이 금세 잿빛이 되었다. 세 번을 갈았다. 거울 속 사람이 낯설었다. 수염을 깎고 나서야 조금 나 같아졌다.'; }
+    if (key === 'wash') { stress(g, -6); g.player.money = Math.max(0, g.player.money - 1); return cycle(g, 'wash', ['뜨거운 물에 몸을 담갔다. 물이 금세 잿빛이 되었다. 세 번을 갈았다. 거울 속 사람이 낯설었다. 수염을 깎고 나서야 조금 나 같아졌다.', '목욕간 주인이 내 꼴을 보고 물을 두 통 더 데웠다. 때를 밀어도 밀어도 감옥 냄새가 남았다.', '강가로 내려가 옷째 물에 들어갔다. 차가웠다. 그래도 그 물은 자유로운 물이었다.', '여관 뒷마당 우물에서 몸을 씻었다. 머리를 감고 나니 손톱 밑까지 새것 같았다.']); }
     const c = crimeState(g); c.contacts = (c.contacts ?? 0) + 2; c.craft = Math.min(100, (c.craft ?? 0) + 2);
     return '주점 뒷방에 낯익은 얼굴들이 있었다. 옥에서 보던 얼굴, 이름만 듣던 얼굴. 술잔이 먼저 돌았다. "이제 너도 우리 사람이다." 바깥 세상이 생각보다 좁았다.';
   },
@@ -386,7 +388,8 @@ function insideTick(g, rng) {
   if (st.plot === 1 && now - (st.plotAt ?? now) >= 2 && !sceneQueued(g, 'pr_break') && rng.chance(0.6)) {
     const m = byId(g, st.mates[0]) ?? mates(g)[0]; queueScene(g, 'pr_break', { mate: m?.name ?? '동료', mateId: m?.id ?? null, left: j.months }, { first: true }); s.sceneAt = now; return;
   }
-  if (L(g).queue.length >= 2) return;
+  // 54단계: 바깥 장면이 대기열에 남아 있으면 감옥 장면이 영영 안 생기던 것. 감옥 장면만 센다.
+  if (L(g).queue.filter((x) => /^pr_/.test(x.kind)).length >= 2) return;
   if (!st.boss && now - st.since <= 1) {
     // 48단계: 같은 감옥에 다시 들어와도 처음 온 것처럼 같은 글이 뜨던 것. 두 번째부터는 '다시 왔군', 아는 얼굴이면 알아본다.
     const ms = mates(g);
@@ -412,6 +415,12 @@ function insideTick(g, rng) {
   }
   if ((!s.done.sick || now - s.done.sick >= 18) && rng.chance(0.05)) { const m = pickMate(g, rng); if (m) return q('pr_sick', { mate: m.name, mateId: m.id }); }
   if (st.kind === 'quarry' && (!s.done.quarry || now - s.done.quarry >= 12) && rng.chance(0.08)) { const m = pickMate(g, rng); if (m) return q('pr_quarry', { mate: m.name, mateId: m.id }); }
+  // 54단계: 넉 달 넘게 아무 일도 없으면 옥졸이 오거나 바깥 소식이 닿는다 (긴 형기 내내 고를 일 없는 달이 이어지던 것)
+  if (now - s.sceneAt >= 4) {
+    if (fam.length && (!s.done.visit || now - s.done.visit >= 3)) { const p = rng.pick(fam); return q('pr_letter', { who: p.name, whoId: p.id, body: rng.pick(['밥은 먹고 있는지. 집은 걱정 마라. 다들 기다린다.', '네 자리는 비워 두었다. 돌아오면 앉으면 된다.', '장터 사람들 말은 신경 쓰지 마라. 우리는 안다.', '겨울이 온다. 담요를 보낸다. 옥졸이 가로채지 않기를.']) }); }
+    if (!st.bribed) return q('pr_guard', { guard: gd?.name ?? '옥졸', pk: st.kind });
+    const m = pickMate(g, rng); if (m && (!s.done.sick || now - s.done.sick >= 8)) return q('pr_sick', { mate: m.name, mateId: m.id });
+  }
 }
 const freeOut = (g) => !traveling(g) && !isJailed(g) && !g.over && !g.explore?.exp && !g.bondage?.slave && !g.exile?.banish && !g.army?.campaign && !g.army?.captive && !L(g).heirPending;
 function outsideTick(g, rng) {

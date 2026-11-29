@@ -33,6 +33,10 @@ export function feudState(g) {
   return f;
 }
 const F = feudState;
+// 54단계: 거절·미룸 같은 결과 글을 차례로 돌려 쓴다 (한 삶에 같은 줄이 스무 번 넘게 나오던 것)
+// 몇 조각을 서로 다른 주기로 돌려 이어 붙인다
+const compose = (g, key, ...parts) => parts.map((arr, i) => cycle(g, `${key}${i}`, arr)).filter(Boolean).join(' ');
+const cycle = (g, key, arr) => { const t = (F(g).turn ??= {}); t[key] = ((t[key] ?? -1) + 1) % arr.length; return arr[t[key]]; };
 const grudgeOf = (g, id) => F(g).grudges[id] ?? null;
 function log(g, text) { const f = F(g); f.log.push({ y: g.date.year, m: g.date.month, text }); if (f.log.length > 24) f.log.shift(); }
 export function heatWord(h) {
@@ -175,7 +179,7 @@ defineScene('feud_turned', {
   resolve(g, rng, s, key) {
     const p = byId(g, s.id);
     if (!p) return '그 사람은 이제 없다.';
-    if (key === 'turn') { addGrudge(g, p, 8, null); stress(g, 6); return '나도 고개를 돌렸다. 둘 다 돌아보지 않았다. 그렇게 한 고장에서 남이 되었다.'; }
+    if (key === 'turn') { addGrudge(g, p, 8, null); stress(g, 6); return cycle(g, 'turn', ['나도 고개를 돌렸다. 둘 다 돌아보지 않았다. 그렇게 한 고장에서 남이 되었다.', '나도 못 본 척했다. 길 하나를 사이에 두고 서로 딴 데를 보았다.', '인사를 받지 않았다. 그 사람도 다시는 인사하지 않을 것이다.']); }
     if (key === 'sorry' && check(rng, g.player.stats.cha * 0.5 + (F(g).friends[p.id] ?? 0) * 0.4, 30 + (grudgeOf(g, p.id)?.heat ?? 50) * 0.4)) {
       ease(g, p, 35); p.affection = Math.max(p.affection, 10); remember(g, p, '먼저 사과해 왔다', 1, { tag: 'reconcile' });
       return `미안하다고 했다. ${J(p.name, '은/는')} 한참 말이 없다가, 술이나 한잔하자고 했다. 예전처럼은 아니어도, 원수는 아니게 되었다.`;
@@ -219,7 +223,7 @@ defineScene('feud_strike', {
         else { const n = Math.min(g.player.money, rng.int(10, 30)); g.player.money -= n; return n; }
         return 0;
       };
-      if (key === 'endure') { const n = harm(); gr.heat = clamp(gr.heat - 4, 0, 100); stress(g, 8); return `참았다.${n ? ` 은화 ${n}닢어치를 잃었다.` : ''} 원수의 분이 조금은 풀렸을지도 모른다. 내 분은 쌓였다.`; }
+      if (key === 'endure') { const n = harm(); gr.heat = clamp(gr.heat - 4, 0, 100); stress(g, 8); return `참았다.${n ? ` 은화 ${n}닢어치를 잃었다.` : ''} ${cycle(g, 'endure', ['원수의 분이 조금은 풀렸을지도 모른다. 내 분은 쌓였다.', '이를 악물고 넘겼다. 넘긴 것이 이긴 것이라고 스스로 타일렀다.', '밤에 혼자 주먹으로 벽을 쳤다. 그것으로 끝냈다.'])}`; }
       if (key === 'back') { harm(); p.wealth = Math.max(0, (p.wealth ?? 0) - rng.int(10, 30)); addGrudge(g, p, 10, null); deed(g, 'kind', -3, null); log(g, `${p.name}에게 똑같이 갚아 주었다.`); return `받은 만큼 돌려주었다. ${p.name}의 가게 앞 진열대가 엎어졌다. 이제 둘 다 물러설 수 없다.`; }
       if (check(rng, g.player.stats.cha * 0.4 + g.player.stats.wil * 0.4, 30 + gr.heat * 0.3)) { gr.heat = clamp(gr.heat - 8, 0, 100); return `${J(p.name, '을/를')} 찾아가 사람들 앞에서 따졌다. 증거를 하나하나 내밀자 ${J(p.name, '은/는')} 얼굴이 붉어져 자리를 떴다. 한동안은 조용할 것이다.`; }
       harm(); addGrudge(g, p, 5, null);
@@ -300,7 +304,7 @@ defineScene('feud_plot', {
     const p = byId(g, s.id);
     const gr = grudgeOf(g, s.id);
     if (!p || !gr) return '원수는 이미 없다.';
-    if (key === 'none') { stress(g, -2); return '그만두었다. 원한을 쥐고 있으면 내 손이 먼저 썩는다고, 어머니가 말했었다.'; }
+    if (key === 'none') { stress(g, -2); return cycle(g, 'r1', ['그만두었다. 원한을 쥐고 있으면 내 손이 먼저 썩는다고, 어머니가 말했었다.', '하려던 일을 접었다. 그 사람을 미워하는 데 쓰는 하루가 아까웠다.', '그만두었다. 이긴다고 무엇이 돌아오는 것도 아니다.', '손을 거두었다. 분은 남았지만, 오늘은 그 분을 내 안에 두기로 했다.']); }
     const sneak = (crimeState(g).craft ?? 0) * 0.4 + g.player.stats.int * 0.3 + g.player.stats.cha * 0.3;
     if (key === 'shame') {
       if (check(rng, g.player.stats.cha * 0.6 + g.player.stats.int * 0.3, 35)) {
@@ -310,7 +314,7 @@ defineScene('feud_plot', {
         return `장날 광장에서 ${p.name}의 옛 허물을 하나하나 꺼냈다. 웃음소리가 ${p.name}의 등을 따라갔다. 속이 시원했다. 아주 잠깐.`;
       }
       deed(g, 'kind', -3, '사람 망신 주는 걸 즐긴다더라');
-      return `망신을 주려다 말이 꼬였다. 웃음거리가 된 것은 나였다.`;
+      return cycle(g, 'shame', ['망신을 주려다 말이 꼬였다. 웃음거리가 된 것은 나였다.', '장터 한복판에서 그 사람 흉을 보려 했다. 사람들은 내 얼굴만 보고 수군거렸다.', '소문을 퍼뜨렸지만 아무도 믿지 않았다. 대신 누가 퍼뜨렸는지는 다들 알았다.', '그 사람의 옛일을 들추려다 내 옛일이 먼저 들춰졌다.']);
     }
     if (key === 'ruin') {
       if (check(rng, sneak, 38)) {
@@ -322,7 +326,7 @@ defineScene('feud_plot', {
       }
       reportCrime(g, 'burglary', L(g).place, { mult: 0.6 });
       addGrudge(g, p, 18, '내 살림에 손을 댔다');
-      return `창고 문을 만지다 개가 짖었다. 달아났지만 얼굴을 본 사람이 있었다.`;
+      return cycle(g, 'sneak', ['창고 문을 만지다 개가 짖었다. 달아났지만 얼굴을 본 사람이 있었다.', '울타리를 넘다 그 집 아이와 눈이 마주쳤다. 아이가 소리를 질렀다.', '밤길에 등불이 다가왔다. 몸을 숨겼지만 내 그림자를 본 사람이 있었다.', '자물쇠가 생각보다 단단했다. 시간을 끄는 사이 이웃집 창에 불이 켜졌다.']);
     }
     if (key === 'hire') {
       spend(g, 20);
@@ -396,7 +400,7 @@ defineScene('feud_peace', {
     if (!p || !gr) return '원한은 이미 풀려 있었다.';
     const done = () => { F(g).forgiven += gr.heat < 15 || !grudgeOf(g, p.id) ? 1 : 0; };
     gr.tries = (gr.tries ?? 0) + 1;
-    if (key === 'leave') return '말을 꺼내지 못하고 돌아섰다. 다음에는, 하고 생각했다. 다음이 있을지는 모르겠다.';
+    if (key === 'leave') return compose(g, 'leave', ['말을 꺼내지 못하고 돌아섰다.', '그 집 앞까지 갔다가 발길을 돌렸다.', '입을 열려다 말았다.', '인사만 하고 지나쳤다.', '멀찍이서 그 사람 얼굴만 보고 왔다.'], ['다음에는, 하고 생각했다. 다음이 있을지는 모르겠다.', '화해도 때가 있는 법이라고 스스로를 달랬다.', '그 사람의 굳은 얼굴을 보니 오늘은 아니었다.', '그것만 해도 몇 해 만이었다.']);
     if (key === 'pay') {
       let n = Math.round(gr.heat * 2);
       const f0 = Math.min(g.player.familyMoney, n); g.player.familyMoney -= f0; n -= f0; g.player.money = Math.max(0, g.player.money - n);

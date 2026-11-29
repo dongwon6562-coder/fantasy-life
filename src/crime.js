@@ -18,7 +18,7 @@ import { EVENTS } from './events.js';
 import { HOOKS } from './hooks.js';
 import { me, playerAge, gainStat, gainSkill } from './game.js';
 import { living, byId, ageYears, fullName, has, kill } from './npc.js';
-import { L, defineScene, queueScene, sceneQueued, note, chron, tired, stress, SCENE_ID } from './adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, note, chron, tired, stress, SCENE_ID, showScene } from './adventure/core.js';
 import { PLACES, leaveJob } from './places.js';
 import { FOES } from './adventure/combat.js';
 import { runFight } from './adventure/fight.js';
@@ -575,7 +575,9 @@ ACTIONS.push(
       stress(g, -4);
       const c = C(g);
       c.contacts = (c.contacts ?? 0) + 1;
-      return join(pickLine(g, rng, T.JAIL_TALK), gains(up('수완', k)));
+      // 54단계: 긴 형기에 같은 열두 줄이 되풀이되던 것(한 삶에 같은 줄 마흔 번). 그 밤의 때·자리와 끝 한 줄을 붙인다.
+      const t = (c.turn ??= {}); t.w = ((t.w ?? -1) + 1) % T.JAIL_TALK_WHEN.length; t.e = ((t.e ?? -1) + 1) % (T.JAIL_TALK_END.length + 1);
+      return join(T.JAIL_TALK_WHEN[t.w], pickLine(g, rng, T.JAIL_TALK), T.JAIL_TALK_END[t.e] ?? '', gains(up('수완', k)));
     },
   },
   {
@@ -852,12 +854,21 @@ HOOKS.afterNpc.push((g, rng, sim) => {
 
 // 감옥에서는 바깥의 평범한 사건이 일어나지 않는다 (한 번뿐인 사건과 감옥 장면은 남긴다)
 const JAIL_SCENES = new Set(['arrest', 'gang_rescue', 'heir']);
+// 감옥 안 장면(prison/ pr_)과 감옥에서 받는 유배형은 갇혀 있어도 뜬다
+const jailScene = (k) => JAIL_SCENES.has(k) || /^pr_/.test(k ?? '') || k === 'exile_decree';
 // 다른 모듈이 악명을 직접 더해도 0~100을 넘지 않게 한 달마다 맞춘다
 HOOKS.afterMonth.push((g) => { L(g).notoriety = clamp(L(g).notoriety ?? 0, 0, 100); });
 HOOKS.endOfMonth.push((g) => {
   if (!isJailed(g) || !g.pendingEvent) return;
   const pe = g.pendingEvent;
-  if (pe.id === SCENE_ID) { if (JAIL_SCENES.has(L(g).scene?.kind)) return; L(g).queue.unshift(L(g).scene); L(g).scene = null; g.pendingEvent = null; return; }
+  if (pe.id === SCENE_ID) {
+    if (jailScene(L(g).scene?.kind)) return;
+    L(g).queue.unshift(L(g).scene); L(g).scene = null; g.pendingEvent = null;
+    // 54단계: 바깥 장면이 대기열 맨 앞을 막아 감옥 장면(pr_)까지 못 뜨던 것. 옥살이 내내 고를 일이 없었다(가장 긴 조용 25달).
+    const i = L(g).queue.findIndex((x) => jailScene(x.kind));
+    if (i >= 0) { const [s] = L(g).queue.splice(i, 1); if (!showScene(g, s)) L(g).queue.splice(i, 0, s); }
+    return;
+  }
   const ev = EVENTS.find((e) => e.id === pe.id);
   if (ev?.once) return;
   g.pendingEvent = null;

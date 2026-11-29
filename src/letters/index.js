@@ -56,6 +56,10 @@ export function lettersState(g) {
   return v;
 }
 const V = lettersState;
+// 54단계: 거절·미룸 같은 결과 글을 차례로 돌려 쓴다 (한 삶에 같은 줄이 스무 번 넘게 나오던 것)
+// 몇 조각을 서로 다른 주기로 돌려 이어 붙인다 (조각 수가 서로소면 곱만큼 다른 글)
+const compose = (g, key, ...parts) => parts.map((arr, i) => cycle(g, `${key}${i}`, arr)).filter(Boolean).join(' ');
+const cycle = (g, key, arr) => { const t = (V(g).turn ??= {}); t[key] = ((t[key] ?? -1) + 1) % arr.length; return arr[t[key]]; };
 function log(g, text) { const v = V(g); v.log.push({ y: g.date.year, m: g.date.month, text }); if (v.log.length > 24) v.log.shift(); }
 function corrOf(g, p) {
   const v = V(g);
@@ -146,7 +150,7 @@ defineScene('letters_write', {
     return [...ps.map((p) => ({ label: `${p.name}에게 쓴다`, key: `p:${p.id}` })), { label: '쓰다가 접는다', key: 'no' }];
   },
   resolve(g, rng, s, key) {
-    if (key === 'no') return '몇 줄 쓰다가 종이를 접었다. 하고 싶은 말이 글이 되지 않았다.';
+    if (key === 'no') return compose(g, 'wno', ['몇 줄 쓰다가', '첫 줄만 세 번을 고쳐 쓰다가', '안부 한 줄을 쓰고 나서', '등잔 기름이 다 닳도록 앉아 있다가', '쓰다 보니 원망 같은 말이 나와서'], ['종이를 접었다.', '펜을 내려놓았다.', '종이를 구겨 아궁이에 넣었다.', '빈 종이를 서랍에 넣었다.'], ['하고 싶은 말이 글이 되지 않았다.', '다음에 다시 쓰기로 했다.', '마음이 먼저 정리되어야 할 것 같았다.']);
     const p = byId(g, Number(key.slice(2)));
     if (!isFar(g, p)) return '그 사람은 이제 멀리 있지 않았다. 편지 대신 얼굴을 보러 가면 된다.';
     queueScene(g, 'letters_send', { to: p.id }, { first: true });
@@ -178,7 +182,7 @@ defineScene('letters_send', {
     return out;
   },
   resolve(g, rng, s, key) {
-    if (key === 'no') return '봉투에 넣었다가 다시 꺼냈다. 다음에 쓰기로 했다.';
+    if (key === 'no') return compose(g, 'sno', ['봉투에 넣었다가 다시 꺼냈다.', '전령 앞까지 갔다가 돌아섰다.', '봉인을 찍으려다 말았다.', '품에 넣고 하루를 다녔다.', '부칠 날을 미뤘다.'], ['다음에 쓰기로 했다.', '편지는 그대로 서랍에 있다.', '미루다 보면 할 말이 바뀌기도 한다.', '아직은 보낼 때가 아닌 것 같았다.']);
     const p = byId(g, s.to);
     if (!isFar(g, p)) return '그 사람은 이제 멀리 있지 않았다.';
     const x = literate(g) ? 0 : 2;
@@ -198,7 +202,7 @@ defineScene('letters_send', {
     if (letter.secret && rng.chance(literate(g) ? 0.12 : 0.3)) caughtLove(g, rng, p, '보내려던 연서');
     if (key === 'love') return `${p.name}에게 연서를 썼다. 몇 번을 고쳐 썼다. 마지막 줄은 결국 지웠다가 다시 썼다.${letter.secret ? ' 이 편지는 집 안 누구도 보아서는 안 된다.' : ''}`;
     if (key === 'gift') return `편지 사이에 은화 열 닢을 넣고 봉랍을 눌렀다. 전령에게는 "중요한 편지"라고만 했다.`;
-    return fast ? '급사가 편지를 품에 넣고 말에 올랐다. 먼지가 일었다.' : `전령 가방에 편지를 넣었다. ${letter.arrive - letter.sent}달쯤 뒤에 닿을 것이다. 닿기는 한다면.`;
+    return fast ? '급사가 편지를 품에 넣고 말에 올랐다. 먼지가 일었다.' : cycle(g, 'post', [(n) => `전령 가방에 편지를 넣었다. ${n}달쯤 뒤에 닿을 것이다. 닿기는 한다면.`, (n) => `역참에 편지를 맡겼다. 전령은 ${n}달은 걸릴 거라고 했다.`, (n) => `봉인을 찍어 전령에게 건넸다. 그 손에서 다시 몇 손을 거쳐 ${n}달 뒤에야 닿을 것이다.`, (n) => `장사꾼 행렬 편에 편지를 들려 보냈다. 빠르면 ${n}달.`, (n) => `우체 마차에 편지를 실었다. 바퀴 소리가 멀어졌다. ${n}달쯤이면 닿는다.`])(letter.arrive - letter.sent);
   },
 });
 // 배우자가 연서를 찾아냈다
@@ -314,7 +318,7 @@ defineScene('letters_arrive', {
       v.outbox.push({ id: v.seq++, to: p.id, name: p.name, sent: mi(g), arrive: mi(g) + delay(g, rng, p), lost: rng.chance(0.12), gift: 0, love: s.lk === 'love', secret: s.lk === 'love' && me(g).spouseId != null && me(g).spouseId !== p.id });
       c.unanswered = 0;
       if (s.toOld) { c.inherited = true; return `"보내 주신 편지는 선대가 떠난 뒤에 닿았습니다." 그렇게 시작하는 답장을 썼다. 쓰다 보니 길어졌다.`; }
-      return s.lk === 'love' ? '답장을 썼다. 무엇을 썼는지는 나와 그 사람만 안다.' : '답장을 썼다. 이쪽 소식, 날씨, 아이들, 별것 아닌 이야기들. 별것 아닌 이야기가 제일 오래 남는다.';
+      return s.lk === 'love' ? cycle(g, 'love', ['답장을 썼다. 무엇을 썼는지는 나와 그 사람만 안다.', '답장을 썼다. 몇 번을 고쳐 쓰고 나니 새벽이었다.', '짧은 답장을 썼다. 긴 말보다 그게 나을 것 같았다.']) : compose(g, 'reply', ['답장을 썼다.'], ['이쪽 소식, 날씨, 아이들, 별것 아닌 이야기들로 한 장이 찼다.', '올해 농사와 장터 물가, 이웃 혼사 이야기를 적었다.', '쓰다 보니 옛날 이야기가 길어졌다.', '몸조심하라는 말을 몇 번이나 썼다.', '요즘 앓은 이야기는 빼고, 좋은 이야기만 골라 적었다.'], ['별것 아닌 이야기가 제일 오래 남는다.', '그 사람도 웃으며 읽을 것이다.', '마지막 줄에 다음엔 얼굴 보고 이야기하자고 적었다.', '봉인을 찍고 나니 한결 가벼웠다.']);
     }
     if (key === 'burn') {
       c.warmth = Math.max(0, c.warmth - 20);
@@ -322,7 +326,10 @@ defineScene('letters_arrive', {
     }
     keep(g, s.name, s.lk === 'love' ? '연서' : s.lk === 'need' ? '돈을 부탁한 편지' : s.lk === 'sick' ? '앓는다는 편지' : '안부 편지', s.lk === 'love');
     if (s.lk === 'love' && me(g).spouseId != null && me(g).spouseId !== p.id && rng.chance(0.15)) caughtLove(g, rng, p, `${p.name}의 연서`);
-    return '편지를 접어 상자에 넣었다. 답장은 다음에 쓰기로 했다.';
+    return compose(g, 'keep',
+      ['편지를 접어', '두 번 읽고', '천천히 다시 읽고', '글씨를 손끝으로 쓸어 보고', '창가에서 한 번 더 읽고', '한 줄에서 오래 멈췄다가'],
+      ['상자에 넣었다.', '베개 밑에 두었다.', '다른 편지들 위에 얹었다.', '품에 넣고 다녔다.', '선반 위 경전 사이에 끼워 두었다.'],
+      ['답장은 다음에 쓰기로 했다.', '답할 말은 아직 고르지 못했다.', '그 사람 글씨가 해마다 조금씩 흔들린다.', '상자가 조금씩 무거워진다.', '오늘은 그걸로 충분했다.', '편지 냄새에 그 집 부엌 연기가 배어 있었다.', '읽을 때마다 다른 줄이 눈에 들어온다.']);
   },
 });
 function deadKid(g, p) {
@@ -345,7 +352,7 @@ defineScene('letters_found', {
   resolve(g, rng, s, key) {
     const v = V(g);
     if (key === 'pass') { deed(g, 'honest', 2, null); if (rng.chance(0.4)) { g.player.money += 3; return '편지를 전해 주었다. 받는 사람이 은화 세 닢을 쥐여 주었다. 봉랍이 그대로인 걸 확인하고서야.'; } return '편지를 전해 주었다. 받는 사람은 고맙다는 말도 없이 문을 닫았다. 그래도 마음은 가볍다.'; }
-    if (key === 'burn') { if (s.lk === 'plain') { stress(g, 4); return '왜 태웠는지 스스로도 모르겠다. 어느 어머니의 말이 아들에게 닿지 않게 되었다.'; } return '편지가 재가 되었다. 거기 무엇이 적혀 있었든, 이제 아무도 모른다.'; }
+    if (key === 'burn') { if (s.lk === 'plain') { stress(g, 4); return '왜 태웠는지 스스로도 모르겠다. 어느 어머니의 말이 아들에게 닿지 않게 되었다.'; } return compose(g, 'burn', ['편지가 재가 되었다.', '종이 끝이 오그라들며 타들어 갔다.', '불길이 글자를 하나씩 삼켰다.'], ['거기 무엇이 적혀 있었든, 이제 아무도 모른다.', '연기가 굴뚝으로 빠져나갔다.', '재를 부지깽이로 흩었다.', '태우고 나니 오히려 그 글귀가 또렷이 떠올랐다.']); }
     v.opened += 1;
     deed(g, 'honest', -1, null);
     if (!check(rng, (g.player.stats.agi ?? 0) * 0.5 + (g.player.skills.letters ?? 0) * 0.4, 25)) {
@@ -405,7 +412,7 @@ defineScene('letters_forge', {
     return out;
   },
   resolve(g, rng, s, key) {
-    if (key === 'no') return '종이를 태웠다. 남의 손이 되는 일은 생각보다 무섭다.';
+    if (key === 'no') return cycle(g, 'forgeno', ['종이를 태웠다. 남의 손이 되는 일은 생각보다 무섭다.', '펜을 내려놓았다. 남의 이름으로 쓰는 글은 손이 떨렸다.', '흉내 낸 글씨를 한참 보다가 찢었다. 들키면 끝이다.', '연습한 종이까지 모두 아궁이에 넣었다.']);
     const [k, id] = key.split(':');
     const f = FORGE[k];
     const v = V(g);
@@ -416,7 +423,7 @@ defineScene('letters_forge', {
       deed(g, 'honest', -5, '남의 글씨를 흉내 내다 들켰다더라');
       log(g, `${J(f.name, '이/가')} 들통났다.`);
       if (k === 'love') { const t = byId(g, Number(id)); if (alive(t)) addGrudge(g, t, 30, '거짓 연서로 집안을 흔들려 했다'); }
-      return '잉크가 마르기도 전에 들통났다. 인장의 테두리 무늬가 하나 모자랐다. 경비대가 내 이름을 적어 갔다.';
+      return cycle(g, 'forge', ['잉크가 마르기도 전에 들통났다. 인장의 테두리 무늬가 하나 모자랐다. 경비대가 내 이름을 적어 갔다.', '서기가 종이를 불빛에 비춰 보았다. 물자국이 달랐다. 경비대가 내 이름을 적어 갔다.', '필체를 흉내 낸 것까지는 좋았다. 날짜를 그 사람이 쓰지 않는 셈법으로 적었다. 들통났다.', '받는 쪽이 보낸 사람에게 되물어 보았다. 그것으로 끝이었다. 내 이름이 장부에 올랐다.']);
     }
     v.forged += 1;
     log(g, `${J(f.name, '을/를')} 꾸몄다.`);
