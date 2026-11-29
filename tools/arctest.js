@@ -8,7 +8,8 @@ import { L, SCENES, SCENE_STRICT, queueScene } from '../src/adventure/core.js';
 import { run } from '../src/hooks.js';
 import { takeJob } from '../src/jobs.js';
 import { makeRng } from '../src/rng.js';
-import { arcInfo, arcStop, tenseMonth, KINDS, SMALL, catOf, tailFor, varyResults } from '../src/arc/index.js';
+import { arcInfo, arcStop, tenseMonth, KINDS, SMALL, QUIET, catOf, tailFor, varyResults } from '../src/arc/index.js';
+import { pickCalmLine, pickCrisisLine } from '../src/arc/calm.js';
 import { A, fresh, mi } from '../src/arc/state.js';
 
 SCENE_STRICT.on = true;
@@ -99,6 +100,36 @@ for (const x of SMALL) {
   checkText(`small ${x.id}`, S('ar_small').text(g, s));
   const ch = S('ar_small').choices(g, s); s.choices = ch;
   for (const c of ch) for (let k = 0; k < 6; k++) { const g2 = structuredClone(g); checkText(`small ${x.id}/${c.key}`, S('ar_small').resolve(g2, makeRng({ s: k * 17 + 1 }), s, c.key)); if (!(g2.player.money >= 0)) fail('money small', x.id); }
+}
+
+// 2-2) 54단계: 오래 조용할 때 오는 작은 일. 일 있는 사람·없는 사람·돈 없는 사람으로 모든 선택을 골라 본다
+{
+  const themes = new Set();
+  for (const x of QUIET) {
+    let shown = 0;
+    for (const opt of [{}, { job: false }, { job: false, money: 0 }]) {
+      const g = adult(4343, opt);
+      const s = { kind: 'ar_calm', which: x.id };
+      if (!S('ar_calm').need(g, s)) continue;
+      shown++; themes.add(x.theme);
+      checkText(`calm ${x.id}`, S('ar_calm').title(g, s)); checkText(`calm ${x.id}`, S('ar_calm').text(g, s));
+      const ch = S('ar_calm').choices(g, s);
+      if (ch.length < 2 || ch.length > 8) fail('calm choices', x.id, ch.length);
+      for (const c of ch) { checkText(`calm ${x.id} label`, c.label); for (let k = 0; k < 4; k++) { const g2 = structuredClone(g); checkText(`calm ${x.id}/${c.key}`, S('ar_calm').resolve(g2, makeRng({ s: k * 31 + 7 }), s, c.key)); if (!(g2.player.money >= 0)) fail('money calm', x.id, c.key); } }
+    }
+    if (!shown) fail('calm never possible', x.id);
+  }
+  if (themes.size < 4) fail('calm themes', [...themes]);
+  // 띠 글: 서른 해 조용히 살아도 같은 글이 세 번을 넘지 않는다, 고비 띠 글도 갈래마다 덜 본 줄부터
+  const g = adult(4444), a = A(g), cnt = {};
+  a.past = [{ name: '일터를 잃은 철', kind: 'job', y: g.date.year, end: '새 일을 얻었다' }]; a.endAt = mi(g); a.endName = '일터를 잃은 철';
+  for (let m = 0; m < 360; m++) { g.date.month = (g.date.month % 12) + 1; if (g.date.month === 1) g.date.year++; pickCalmLine(g, a, makeRng({ s: m + 3 })); checkText('calm line', a.calmText); cnt[a.calmText] = (cnt[a.calmText] ?? 0) + 1; }
+  const worst = Math.max(...Object.values(cnt));
+  if (worst > 3) fail('calm line repeats', worst);
+  a.kind = 'sick'; const seenC = new Set();
+  for (let m = 0; m < 7; m++) { const l = pickCrisisLine(g, a, makeRng({ s: m }), '열이 오른다.'); checkText('crisis line', l); seenC.add(l); }
+  if (seenC.size < 7) fail('crisis lines repeat', seenC.size);
+  console.log(`조용할 때 작은 일 ${QUIET.length}가지(${[...themes].join(',')}), 띠 글 서른 해 ${Object.keys(cnt).length}가지 가장 많이 ${worst}번`);
 }
 
 // 3) 고비 철과 조용한 철: 어른 열 해를 달마다 굴린다 (장면은 첫 선택을 고른다)
