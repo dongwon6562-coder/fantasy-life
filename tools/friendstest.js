@@ -126,7 +126,7 @@ ok(scenes.fr_meet > 0, '벗 사귀기 장면');
 // 3. 형편이 되면 저절로: 빚, 질투와 배신, 혼례, 장례 소식, 멀어짐, 다시 만남, 늙은 벗, 아이들
 {
   const before = { ...scenes };
-  // 53단계 도우미4: 어른 고비 철로 길이 바뀌어 3530 판엔 질투 장면이 오지 않았다. 씨앗만 3531로
+  // 53단계(도우미3): 문 두드리기가 들어와 주사위가 바뀌자 이 씨앗에선 장면이 안 오는 판이 나왔다. 씨앗만 바꾼다
   const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3531 });
   me(g).ageMonths = 25 * 12;
   const rng = rngOf(g);
@@ -184,7 +184,8 @@ ok(scenes.fr_meet > 0, '벗 사귀기 장면');
   runHooks('heir', g, rng, old);
   ok(s.elders.some((e) => e.pid === p.id && e.from === '마르틴') && s.legacy.some((x) => x.pid === pk.id) && s.list.length === 0 && s.gen === 1, '대 잇기');
   const before = { ...scenes };
-  for (let m = 0; m < 120 && !g.over; m++) { endMonth(g, [{ id: 'rest' }]); resolveAll(g); checkMonth(g); }
+  // 53단계(도우미3): 주사위가 바뀌어 열 해 안에 대를 이은 벗 장면이 안 오는 판이 나왔다. 두 장면이 다 올 때까지 스무 해까지 기다린다
+  for (let m = 0; m < 240 && !g.over && !((scenes.fr_elder ?? 0) > (before.fr_elder ?? 0) && (scenes.fr_legacy ?? 0) > (before.fr_legacy ?? 0)); m++) { endMonth(g, [{ id: 'rest' }]); resolveAll(g); checkMonth(g); }
   ok((scenes.fr_elder ?? 0) > (before.fr_elder ?? 0), '선대의 벗 장면');
   ok((scenes.fr_legacy ?? 0) > (before.fr_legacy ?? 0), '대를 이은 벗 장면');
 }

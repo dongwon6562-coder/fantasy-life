@@ -340,7 +340,7 @@ ACTIONS.push(
     run(g, rng, choice) {
       if (isJailed(g)) return '';
       const v = byId(g, choice.target);
-      if (!targetOk(g, v)) return '그 사람은 이 고장에 없다.';
+      if (!targetOk(g, v)) return v?.name ? `${J(v.name, '은/는')} 지금 이 고장에 없다. 찾아다니다 하루를 버렸다.` : '그 사람은 이 고장에 없다.';
       tired(g, 6);
       const k = growCraft(g, 0.9), sn = gainStat(g, 'sen', 0.5), i = gainStat(g, 'int', 0.3);
       const c = C(g);
@@ -370,7 +370,7 @@ ACTIONS.push(
       const c = C(g);
       const sec = v && c.secrets.find((s) => s.id === v.id);
       if (!v || !sec) return '그 사람에 대해선 쥐고 있는 게 없었다. 빈손으로 협박할 수는 없다.';
-      if (!targetOk(g, v)) return '그 사람은 이 고장에 없다.';
+      if (!targetOk(g, v)) return v?.name ? `${J(v.name, '을/를')} 찾았지만 이 고장에 없었다. 쥔 약점은 다음으로 미뤘다.` : '그 사람은 이 고장에 없다.';
       stress(g, 6);
       const k = growCraft(g, 0.8), w = gainStat(g, 'wil', 0.4);
       rel(v); v.known = true;
@@ -409,7 +409,7 @@ ACTIONS.push(
     run(g, rng, choice) {
       if (isJailed(g)) return '';
       const v = byId(g, choice.target);
-      if (!targetOk(g, v)) return '그 사람은 이 고장에 없다. 칼을 다시 품에 넣었다.';
+      if (!targetOk(g, v)) return v?.name ? `${J(v.name, '은/는')} 이 고장에 없었다. 칼을 다시 품에 넣었다.` : '그 사람은 이 고장에 없다. 칼을 다시 품에 넣었다.';
       return assassinate(g, rng, v, {});
     },
   },

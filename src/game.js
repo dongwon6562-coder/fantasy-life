@@ -1,5 +1,6 @@
 // 게임 상태와 한 달 진행.
 import { J } from './narrative/text.js';
+import { seenRecently, markSeen } from './rumor/seldom.js';
 import { fixParents } from './narrative/parents.js';
 import { makeRng } from './rng.js';
 import { FAMILIES, START_YEAR, STATS, SKILLS, MONTHS, JOBS } from './data.js';
@@ -168,7 +169,12 @@ export function endMonth(game, choices) {
     // 앞 칸에서 처지가 바뀌었으면(일자리를 잃었다, 끌려갔다, 갇혔다) 이 칸은 하지 못한다 (헤드: 갈래가 많아 생긴 오류 묶음)
     // 같은 일을 이미 이 달에 했으면 조용히 넘어가고, 다른 까닭이면 한 줄 남긴다.
     if (game.player.alive !== false && act.available && !act.available(game)) {
-      if (!done.has(act.id)) results.push({ name: act.name, text: '사정이 바뀌어 하지 못했다.' });
+      // 53단계 도우미3: 늘 같은 한 줄이라 한 삶에 백 번 넘게 떴다. 무엇이 바뀌었는지 짧게 말한다
+      if (!done.has(act.id)) {
+        const why = game.crime?.jailed ? '갇힌 몸이라 하지 못했다.' : game.life?.travel ? '길 위에 있어 하지 못했다.' : (game.player.fatigue ?? 0) > 85 ? '몸이 따라 주지 않아 하지 못했다.'
+          : ['사정이 바뀌어 하지 못했다.', '앞의 일에 매여 손을 대지 못했다.', '마음먹었지만 이번 달엔 그럴 형편이 못 되었다.', '때를 놓쳤다. 다음 달로 미뤘다.'][(game.date.year * 12 + game.date.month + results.length) % 4];
+        results.push({ name: act.name, text: why, skip: true });
+      }
       continue;
     }
     done.add(act.id);
@@ -257,9 +263,11 @@ export function endMonth(game, choices) {
   // 소문으로 모르는 사람 이야기도 하나쯤
   const rumor = scored.find((e) => !news.includes(e) && rng.chance(0.5));
   if (rumor && news.length < 4) news.push(rumor);
-  for (const w of game.worldNews ?? []) news.unshift({ text: w, rel: 60 });
+  for (const w of game.worldNews ?? []) news.unshift(typeof w === 'string' ? { text: w, rel: 60 } : { ...w, rel: Math.max(60, w.rel ?? 0) }); // 53단계: 세상 소식은 {text, big, pl}로도 온다
   game.worldNews = [];
-  game.news = news;
+  // 53단계 도우미3: 내 사람 일·크게 터진 일이 아닌 소식은 두 해 안에 똑같이 들은 것이면 뺀다 (돌림병 돈다/잦아들었다, 이 달 마상 시합…)
+  game.news = news.filter((n) => n.big || (n.rel >= 40 && n.rel !== 60) || !seenRecently(game, n.text, 24));
+  for (const n of game.news) markSeen(game, n.text);
   game.lastResults = results;
 
   runHooks('afterMonth', game, rng);

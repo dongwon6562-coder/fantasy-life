@@ -2,6 +2,7 @@
 // 플레이어가 무엇을 하든 매달 굴러간다. 정해진 역사는 없고, 판마다 다른 결말이 난다.
 // 상태는 game.realm 하나에 모두 들어 있다. 사건(events/)이 이 값을 읽고, 가끔 바꾼다.
 import { J } from './narrative/text.js';
+import { newsNear } from './rumor/near.js';
 import { HOOKS } from './hooks.js';
 import { TECH, ERA_KEYS } from './techtree/nodes.js';
 
@@ -122,7 +123,8 @@ export const LOG_MAX = 400;
 function tick(g, rng) {
   const r = g.realm;
   const news = [];
-  const say = (text, big = false, rel = null) => news.push({ text, big, rel });
+  // 셋째 값은 관계(수) 또는 고장 id(글)로 쓰여 왔다 (53단계: 고장이면 가까운 소식 가리기에 쓴다)
+  const say = (text, big = false, rel = null) => news.push(typeof rel === 'string' ? { text, big, rel: null, pl: rel } : { text, big, rel });
   const record = (text) => r.log.push({ y: g.date.year, m: g.date.month, text });
   const newYear = g.date.month === 12; // 날짜가 넘어가기 직전이 12월이면 곧 새해
 
@@ -416,14 +418,14 @@ HOOKS.afterNpc.push((g, rng) => {
   g.worldNews = g.worldNews ?? [];
   // 큰 소식은 모두, 작은 소식은 한 달에 하나만
   const big = news.filter((x) => x.big);
-  // 작은 소식은 아는 사람 이야기를 먼저
-  const small = news.filter((x) => !x.big).sort((a, b) => (b.rel ?? 0) - (a.rel ?? 0));
+  // 작은 소식은 아는 사람 이야기를, 그다음 내 고장·이웃·내 나라 이야기를 먼저 (53단계: 먼 나라 작은 일은 뒤로)
+  const small = news.filter((x) => !x.big).sort((a, b) => ((b.rel ?? 0) >= 40) - ((a.rel ?? 0) >= 40) || newsNear(g, b) - newsNear(g, a) || (b.rel ?? 0) - (a.rel ?? 0));
   for (const x of big) {
-    g.worldNews.push(x.text);
+    g.worldNews.push({ text: x.text, big: true, pl: x.pl ?? null });
     g.chronicle.push({ y: g.date.year, m: g.date.month, text: x.text, rel: x.rel ?? 70 });
   }
   if (small.length) {
-    g.worldNews.push(small[0].text);
+    g.worldNews.push({ text: small[0].text, pl: small[0].pl ?? null, rel: small[0].rel ?? null });
     if ((small[0].rel ?? 0) >= 40) g.chronicle.push({ y: g.date.year, m: g.date.month, text: small[0].text, rel: small[0].rel });
   }
 });

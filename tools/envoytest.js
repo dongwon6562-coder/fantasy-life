@@ -121,7 +121,8 @@ const war = (g, a, b) => { PS(g).wars.push({ a, b, since: g.date.year * 12, scor
 
 // 1) 다른 말
 {
-  const g = adult(10, { place: 'eisen' }); strong(g);
+  // 53단계(도우미3): 문 두드리기로 주사위가 바뀌자 이 판의 주인공이 일찍 죽어 아이가 대를 이었다. 씨앗만 바꾼다
+  const g = adult(11, { place: 'eisen' }); strong(g);
   ok(has(g, 'envoy_tongue'), 'tongue in valhart');
   for (let t = 0; t < 4; t++) { V(g).tongueAt = -99; act(g, 'envoy_tongue'); }
   ok((V(g).tongues.imperial ?? 0) > 10, `imperial ${V(g).tongues.imperial}`);

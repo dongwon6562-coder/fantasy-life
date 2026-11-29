@@ -1,0 +1,121 @@
+import './lsshim.js';
+import '../src/content.js';
+
+// 53단계 되풀이와 먼 소식, 문 두드리기 점검 (도우미스레드3). 1분 안.
+import { newGame, endMonth, availableActions, slotsFor, rngOf, playerAge } from '../src/game.js';
+import { resolveEvent } from '../src/events.js';
+import { L, showScene, SCENE_STRICT, queueScene } from '../src/adventure/core.js';
+import { HOOKS } from '../src/hooks.js';
+import { makeRng } from '../src/rng.js';
+import { crimeState } from '../src/crime.js';
+import { encodeSave, decodeSave } from '../src/save.js';
+import { newsNear, sortNews, placesIn, newsAct } from '../src/rumor/near.js';
+import { freshLines, pickFresh, seenRecently, markSeen } from '../src/rumor/seldom.js';
+import { doorsFor } from '../src/rumor/knock.js';
+import { todayLines, renderToday } from '../src/ui/today.js';
+import { sceneLine } from '../src/senses/index.js';
+
+const T0 = Date.now();
+SCENE_STRICT.on = true;
+let fail = 0;
+const check = (ok, msg) => { if (!ok) { fail++; console.log('FAIL', msg); } };
+const BAD = /undefined|NaN|\[object|null(?![가-힣])|\(으\)|을\(를\)|이\(가\)/;
+const mk = (seed = 53) => newGame({ name: '하린', sex: 'f', familyId: 'farmer', mode: 'free', seed });
+const grown = (g, y) => { for (const p of g.people) p.ageMonths += y * 12; g.date.year += y; (g.flags ??= {}).adult = true; };
+const stay = (g, place) => { L(g).place = place; L(g).travel = null; crimeState(g).jailed = null; g.pendingEvent = null; L(g).scene = null; L(g).queue = []; };
+const next = (g) => { g.date.month = g.date.month % 12 + 1; if (g.date.month === 1) g.date.year += 1; };
+
+// 1. 가까운 소식 가리기
+{
+  const g = mk(); grown(g, 20); stay(g, 'ern');
+  check(newsNear(g, { text: '하르펜에서 돌림병이 돌기 시작했다는 소식이 들려온다.', rel: 60 }), '이웃 고장은 가깝다');
+  check(newsNear(g, { text: '강 유역에 늪 열병이 돈다는 소식이 들려온다.', rel: 60 }), '내 나라 땅 묶음은 가깝다');
+  check(!newsNear(g, { text: '천룡 산맥에 기침병이 돈다는 소식이 들려온다.', rel: 60 }), '남의 나라 산맥은 멀다');
+  check(!newsNear(g, { text: '이 달 성도 솔라리스에서 마상 시합이 열린다.', rel: 60 }), '성도 솔라리스는 멀다');
+  check(newsNear(g, { text: '성도 솔라리스에 사는 동생이 아이를 낳았다.', rel: 90 }), '내 사람 일은 멀어도 가깝다');
+  check(newsNear(g, { text: '조종이 울렸다. 국왕께서 승하하셨다.', rel: 60 }), '이름 없는 우리 나라 일은 가깝다');
+  check(placesIn('순례의 마을 아벨에서').length === 1, '긴 이름과 끝 낱말을 두 번 세지 않는다');
+  const S = sortNews(g, [{ text: '천룡 산맥의 혹한이 끝났다고 한다.', rel: 60 }, { text: '먼 드워프 왕국 왕이 죽었다. 산악 왕국이 상복을 입었다.', rel: 60, big: true }, { text: '에른 마을 우물이 말랐다.', rel: 60 }]);
+  check(S.near.length === 1 && S.farBig.length === 1 && S.farFold.length === 1, `줄 세우기 ${JSON.stringify(S).slice(0, 200)}`);
+  // 할 일 꼬리
+  check(newsAct(g, '하르펜에서 돌림병이 돈다', new Set(['health_tend'])) === 'health_tend', '돌림병 소식 → 병자 돌보기');
+  check(newsAct(g, '하르펜에서 돌림병이 돈다', new Set()) == null, '할 수 없는 일은 붙이지 않는다');
+}
+
+// 2. 되풀이 막기
+{
+  const g = mk(2); grown(g, 20); stay(g, 'ern');
+  const a = freshLines(g, ['가', '나', '다', '라'], 2), b = freshLines(g, ['가', '나', '다', '라'], 2);
+  check(a.join() === '가,나' && b.join() === '가,나', `같은 달엔 같은 줄 ${a} ${b}`);
+  next(g);
+  const c = freshLines(g, ['가', '나', '다', '라'], 2);
+  check(c.join() === '다,라', `다음 달엔 본 줄을 건너뛴다 ${c}`);
+  next(g);
+  const d = freshLines(g, ['가', '나'], 2);
+  check(d.length === 1, '다 본 줄뿐이면 하나만');
+  for (let i = 0; i < 20; i++) next(g);
+  check(!seenRecently(g, '가', 18), '한 해 반이 지나면 다시 새 줄');
+  const rng = makeRng({ s: 1 }), seen = new Set();
+  for (let i = 0; i < 5; i++) { next(g); seen.add(pickFresh(g, ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ'], rng)); }
+  check(seen.size === 5, `pickFresh는 다 쓰기 전엔 되풀이하지 않는다 ${[...seen]}`);
+  // 감옥 풍경 줄은 달마다 바뀐다
+  const j = mk(3); grown(j, 20); stay(j, 'harfen'); crimeState(j).jailed = { place: 'harfen', months: 12 };
+  const lines = new Set(); for (let i = 0; i < 12; i++) { next(j); const l = sceneLine(j); if (l) lines.add(l); }
+  check(lines.size >= 4, `감옥 풍경 줄 ${lines.size}가지`);
+  // 화면: 풍경은 한 달에 최대 셋, 연속 두 달에 똑같은 줄이 다 같지는 않다
+  const h = mk(4); grown(h, 25); stay(h, 'harfen');
+  const l1 = todayLines(h).lead.join('|'); next(h); const l2 = todayLines(h).lead.join('|');
+  check(l1 && l2 && l1 !== l2, `풍경이 다음 달에 그대로 되풀이되지 않는다\n  ${l1}\n  ${l2}`);
+  const html = renderToday(h, {});
+  check(typeof html === 'string' && !BAD.test(html.replace(/<[^>]+>/g, '')), '오늘 카드 글');
+  h.news = [{ text: '천룡 산맥의 혹한이 끝났다고 한다.', rel: 60 }, { text: '하르펜에서 돌림병이 돈다는 소식이 들려온다.', rel: 60 }];
+  const html2 = renderToday(h, {});
+  check(/먼 소식 1가지/.test(html2), '먼 소식은 접힌다');
+  // 저장 왕복
+  const back = decodeSave(encodeSave(h));
+  check(JSON.stringify(back.lineSeen) === JSON.stringify(h.lineSeen), '본 줄 기록이 저장된다');
+}
+
+// 3. 문 두드리기
+{
+  const g = mk(5); grown(g, 20); stay(g, 'harfen'); g.player.money = 300;
+  const doors = doorsFor(g);
+  check(doors.length >= 3 && doors.every((a) => !a.crime && !/^(crime|jail|bondage)/.test(a.id)), `문 후보 ${doors.map((a) => a.id).slice(0, 10)}`);
+  g.knock.at = -999; g.knock.pid = g.player.id;
+  // 다른 갈래가 먼저 장면을 채우는 달이 있어, 몇 번 돌린다 (조용한 달을 기다림)
+  for (let i = 0; i < 6 && !L(g).queue.some((s) => s.kind === 'kn_door'); i++) { L(g).queue = []; g.pendingEvent = null; for (const f of HOOKS.afterMonth) f(g, makeRng({ s: i })); }
+  const q = L(g).queue.find((s) => s.kind === 'kn_door');
+  check(!!q, '오래 조용하면 문을 두드린다');
+  if (q) {
+    for (const key of ['none', 'go']) {
+      stay(g, 'harfen'); g.player.money = 300; queueScene(g, 'kn_door', { act: q.act });
+      const s = L(g).queue.splice(L(g).queue.findIndex((x) => x.kind === 'kn_door'), 1)[0];
+      check(showScene(g, s, { force: true }), '문 장면이 뜬다');
+      const pe = g.pendingEvent;
+      check(!BAD.test(pe.text) && !BAD.test(pe.title), `문 글: ${pe.text}`);
+      const out = resolveEvent(g, makeRng({ s: 2 }), s.choices.findIndex((c) => c.key === key));
+      check(typeof out === 'string' && !BAD.test(out), `문 결과(${key}): ${out}`);
+    }
+    check(!doorsFor(g).some((a) => a.id.split('_')[0] === q.act.split('_')[0]), '두드린 갈래는 다시 두드리지 않는다');
+  }
+  const kid = mk(6); grown(kid, 12); stay(kid, 'ern'); kid.knock.at = -999; kid.knock.pid = kid.player.id;
+  for (const f of HOOKS.afterMonth) f(kid, makeRng({ s: 1 }));
+  check(!L(kid).queue.some((s) => s.kind === 'kn_door'), '열여섯 전엔 두드리지 않는다');
+  // 짧은 삶: 열 해에 문이 몇 번
+  const p = mk(7); grown(p, 18); stay(p, 'ern'); p.player.money = 200;
+  let knocks = 0;
+  for (let m = 0; m < 120 && !p.over; m++) {
+    const acts = availableActions(p), rng = rngOf(p), ch = [];
+    for (let i = 0; i < slotsFor(p); i++) ch.push({ id: rng.pick(acts.filter((a) => /^(work|rest|herbs|day_labor)$/.test(a.id)).concat(acts.slice(0, 1))).id });
+    endMonth(p, ch);
+    for (let k = 0; k < 6 && p.pendingEvent; k++) {
+      const pe = p.pendingEvent; if (pe.id === 'life_scene' && L(p).scene?.kind === 'kn_door') knocks++;
+      check(!BAD.test(pe.text), `플레이 글: ${pe.text}`);
+      resolveEvent(p, rngOf(p), 0);
+    }
+  }
+  check(knocks >= 4 && knocks <= 12, `열 해에 문 두드림 ${knocks}번`);
+}
+
+console.log(fail ? `neartest: 실패 ${fail}` : `neartest: 통과 (${Date.now() - T0}ms)`);
+process.exit(fail ? 1 : 0);
