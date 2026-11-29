@@ -1,6 +1,6 @@
 // 13단계 '하늘과 땅' 화면(src/nature). 읽기만 한다.
 // 이번 달: 내 고장에 재앙·흉년·겨울 걱정이 있을 때만 작은 카드. 지도: 고장마다 올해 소출과 지금 든 재앙, 지나간 재앙.
-import { natureInfo, natureLine } from '../nature/index.js';
+import { natureInfo, natureLine, famineLine } from '../nature/index.js';
 import { esc } from './util.js';
 
 const safe = (fn, d = null) => { try { return fn() ?? d; } catch (e) { console.error(e); return d; } };
@@ -27,7 +27,7 @@ export function renderNatureNow(game) {
     <h2>하늘과 땅 <small>${esc(s.seasonName)} · ${esc(s.region.name)}</small></h2>
     <p class="nt-sky">${esc(s.sky)}</p>
     ${here.length ? `<div class="ct-tags">${here.map((d) => `<span class="ct-tag ${SEV_CLS[d.sevWord] ?? ''}">${esc(d.name)} · ${esc(d.sevWord)}${d.left > 0 ? ` · ${d.left}달 더` : ''}</span>`).join('')}</div>` : ''}
-    ${s.famine ? `<p class="note warn">${s.lean >= 2 ? `${s.lean}해째 ` : ''}흉년이다. 빵값이 평년의 ${s.bread.toFixed(1)}배.</p>` : ''}
+    ${s.famine ? `<p class="note warn">${esc(safe(() => famineLine(game), '') || `흉년이다. 빵값이 평년의 ${s.bread.toFixed(1)}배.`)}</p>` : ''}
     ${winterWorry ? '<p class="note warn">겨울 준비가 없다. 할 일의 \'겨울나기 준비\'로 땔감과 먹을 것을 쟁일 수 있다.</p>' : ''}
   </section>`;
 }
