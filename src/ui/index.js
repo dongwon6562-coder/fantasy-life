@@ -22,7 +22,7 @@ import { lineage } from '../heir.js';
 import { worldSummary } from '../world.js';
 import { splitResult, J } from '../narrative/text.js';
 import { $, $$, esc, root } from './util.js';
-import { renderPlan, bindPlan, noteActUse } from './plan.js';
+import { renderPlan, bindPlan, noteActUse, noteActDone } from './plan.js';
 import { snapshot, diffSummary, summaryBody } from './summary.js';
 import { renderToday, revealSpans } from './today.js';
 import { renderPeople, bindPeople } from './people.js';
@@ -115,6 +115,7 @@ import { renderSiegeNow, renderSiegesMap } from './siege.js';
 import { renderForestBlock, renderForestsMap } from './forest.js';
 import { renderFilial } from './filial.js';
 import { echoTag, renderEchoBlock } from './echo.js';
+import { realmTitle, abroadRows } from './realmNow.js';
 import { renderArcBand } from './arc.js';
 import { arcStop } from '../arc/index.js';
 import { renderBountyBoard, renderBountyBlock } from './bounty.js';
@@ -504,27 +505,30 @@ function worldRows() {
   if (nat) rows.push(nat);
   return rows;
 }
+// 54단계: 정세는 지금 사는 나라 것 (레오니아 밖이면 그 나라 줄 + 레오니아 한 줄)
+function worldHere() { const rows = worldRows(); try { return abroadRows(game, rows, ALARM) ?? rows; } catch (e) { console.error(e); return rows; } }
+function safeTitle() { try { return realmTitle(game); } catch (e) { console.error(e); return '레오니아 정세'; } }
 const ALARM = new RegExp(`전쟁|내전|위독|붕괴|창궐|일촉즉발|집결|밀리는|흔들림|벼랑|마지막 고리|깨졌다|${NATURE_ALARM.source}`);
 // 풍경 그림에 넘길 이 고장의 재앙 (src/nature)
 function calamityNow() { try { return calamityAt(game); } catch (e) { console.error(e); return null; } }
 
 function renderWorldCard() {
-  const rows = worldRows();
+  const rows = worldHere();
   if (!rows.length) return '';
   return `<section class="card world">
-    <h2>레오니아 정세 <small>용사력 ${game.date.year}년 ${monthInfo(game).name}</small></h2>
+    <h2>${esc(safeTitle())} <small>용사력 ${game.date.year}년 ${monthInfo(game).name}</small></h2>
     <dl class="world-grid">${rows.map(([k, v]) => `<div class="${ALARM.test(v) ? 'alarm' : ''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
   </section>`;
 }
 
 function renderWorldMini() {
-  const rows = worldRows();
+  const rows = worldHere();
   if (!rows.length) return '';
   const hot = rows.filter(([, v]) => ALARM.test(v));
   const head = hot.length ? hot.map(([k, v]) => `${k} ${v}`).join(' · ') : '큰 변고는 없다';
   // 접어 둔다: 큰 일은 접힌 줄에도 붉게 보인다 (폰에서 계획까지 덜 굴리게)
   return `<details class="world-mini">
-    <summary><span class="lbl">레오니아 정세</span><span class="hd ${hot.length ? 'alarm' : ''}">${esc(head)}</span></summary>
+    <summary><span class="lbl">${esc(safeTitle())}</span><span class="hd ${hot.length ? 'alarm' : ''}">${esc(head)}</span></summary>
     <dl class="world-grid">${rows.map(([k, v]) => `<div class="${ALARM.test(v) ? 'alarm' : ''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
   </details>`;
 }
@@ -827,8 +831,8 @@ function renderGame() {
   // 51단계: 형편을 알리는 카드(옥살이·재판·병·풀리지 않은 일…)가 할 일보다 앞에 길게 쌓여 할 일이 멀었다. 그것들은 할 일 뒤 '지금 내 형편'으로.
   if (ui.view === 'month') main = game.over ? renderOver() : (() => { const st = nowCards([renderPrisonNow(game), renderBondageNow(game), renderMigrateNow(game), renderExileNow(game), renderLawNow(game), renderSecretNow(game), renderEnvoyNow(game), renderSpyNow(game, ui), renderHeistNow(game, ui), renderClaimNow(game, ui), renderRevoltNow(game), renderPoorNow(game), renderArmyNow(game), renderAftermathNow(game), renderDragonNow(game), renderHauntNow(game), renderExploreNow(game), renderFrontierNow(game), renderWildsNow(game), renderMineNow(game), renderHerdLine(game), renderTradeNow(game), renderWorksNow(game), renderNatureNow(game), renderManaNow(game), renderRelicNow(game), renderAgelessNow(game), renderSpiritNow(game), renderHealthNow(game), renderMysteryNow(game), renderOmenNow(game), renderLineageNow(game), renderSchoolNow(game), renderTroupeNow(game)]) + renderRitesNow(game); return renderArcBand(game, ui) + renderCrisis(game) + renderNews() + renderSiegeNow(game) + renderYouthCard(game, ui) + renderCompanyNow(game, ui) + renderFarmNow(game, ui) + renderHerdNow(game, ui) + renderCuisineNow(game, ui) + renderApoNow(game, ui) + renderBrewNow(game, ui) + renderHarborNow(game, ui) + renderClothNow(game, ui) + renderBuilderNow(game, ui) + renderCarrierNow(game, ui) + renderCreditNow(game, ui) + renderUndertakerNow(game, ui) + renderSurveyNow(game, ui) + renderMagejobNow(game, ui) + renderBountyBoard(game) + renderHunterNow(game, ui) + renderInnNow(game, ui) + renderWorkshop(game, ui) + renderPlan(game, ui) + (st.trim() ? `<h3 class="month-sub">지금 내 형편</h3>${st}` : ''); })();
   else if (ui.view === 'me') main = renderSheet();
-  else if (ui.view === 'people') main = withJump([['tree', '족보', renderFamTree(game)], ['love', '사랑', renderLove(game)], ['kin', '자식', renderKin(game)], ['siblings', '형제', renderSiblings(game)], ['filial', '부모 모시기', renderFilial(game)], ['stepfamily', '새 식구', renderStepfamily(game)], ['adopt', '거둔 아이', renderAdopt(game)], ['baseborn', '서자', renderBaseborn(game)], ['friends', '벗', renderFriends(game)], ['peers', '같은 세대', renderPeers(game)], ['rites', '축제와 의례', renderRites(game)], ['society', '사교계', renderSociety(game)], ['oath', '맹세', renderOath(game)], ['household', '식솔', renderHousehold(game)], ['troupe', '극단', renderTroupe(game)], ['letters', '편지', renderLetters(game)], ['village', '이웃', renderVillage(game)], ['aftermath', '전쟁 뒤', renderAftermath(game)], ['mentor', '제자', renderMentor(game)], ['beasts', '짐승', renderBeasts(game)], ['mount', '하늘 짐승', renderMountCard(game)], ['feud', '원한', renderFeud(game)], ['peoples', '종족의 땅', renderPeoples(game)], ['party', '동료', renderParty(game)], ['notebook', '인물 수첩', renderPeople(game, ui)]]);
-  else if (ui.view === 'map') main = withJump([['map', '지도', renderMap()], ['pol', '대륙 정세', renderPolitics(game, ui)], ['lands', '고장들', renderLandsMap(game)], ['crowns', '왕좌', renderCrownsMap(game)], ['council', '자유도시', renderCouncilsMap(game)], ['accord', '나라 사이', renderAccordMap(game)], ['siege', '공성', renderSiegesMap(game)], ['occupied', '점령지', renderOccupied(game)], ['migrate', '피난', renderMigrate(game)], ['outlaws', '산적', renderOutlaws(game)], ['founding', '새 나라', renderFoundings(game)], ['revolt', '민심', renderRevolt(game)], ['later', '새 기술', renderLater(game)], ['spread', '기술의 길', renderSpread(game)], ['city', '공장 거리', renderCity(game)], ['newage', '새 시대', renderNewage(game)], ['trade', '장사 길', renderTrade(game)], ['works', '큰 공사', renderWorks(game)], ['nature', '하늘과 땅', renderNature(game)], ['forest', '숲', renderForestsMap(game)], ['explore', '미지의 땅', renderExplore(game)], ['survey', '지도 공방', renderSurveyMap(game)], ['stars', '하늘', renderStarsMap(game)], ['ruins', '유적', renderRuins(game)], ['frontier', '변경 너머', renderFrontier(game)], ['wilds', '마물', renderWilds(game)], ['mine', '광산', renderMines(game)], ['herd', '목축', renderHerd(game)], ['seal', '봉인', renderSeal(game)], ['demonland', '마대륙', renderDemonland(game)], ['demons', '마족', renderDemons(game)], ['orders', '기사단', renderOrders(game)], ['cloister', '수도원', renderCloisters(game)], ['sect', '새 믿음', renderSectsMap(game)], ['witch', '마녀', renderWisesMap(game)], ['mana', '마나', renderMana(game)], ['dragon', '용', renderDragon(game)], ['haunt', '망자', renderHaunt(game)], ['omen', '예언', renderOmen(game)], ['delve', '미궁', renderDelveMap(game)], ['deep', '구렁', renderDeep(game)], ['sea', '바다', renderSea(game)], ['pirates', '해적', renderPiratesMap(game)], ['harbor', '포구', renderHarbor(game)], ['world', '레오니아', renderWorldCard()]], { after: 1 }); // 지도가 먼저 (폰에서 바로 보이게), 바로 가기는 지도 아래
+  else if (ui.view === 'people') main = withJump([['notebook', '인물 수첩', renderPeople(game, ui)], ['tree', '족보', renderFamTree(game)], ['love', '사랑', renderLove(game)], ['kin', '자식', renderKin(game)], ['siblings', '형제', renderSiblings(game)], ['filial', '부모 모시기', renderFilial(game)], ['stepfamily', '새 식구', renderStepfamily(game)], ['adopt', '거둔 아이', renderAdopt(game)], ['baseborn', '서자', renderBaseborn(game)], ['friends', '벗', renderFriends(game)], ['peers', '같은 세대', renderPeers(game)], ['rites', '축제와 의례', renderRites(game)], ['society', '사교계', renderSociety(game)], ['oath', '맹세', renderOath(game)], ['household', '식솔', renderHousehold(game)], ['troupe', '극단', renderTroupe(game)], ['letters', '편지', renderLetters(game)], ['village', '이웃', renderVillage(game)], ['aftermath', '전쟁 뒤', renderAftermath(game)], ['mentor', '제자', renderMentor(game)], ['beasts', '짐승', renderBeasts(game)], ['mount', '하늘 짐승', renderMountCard(game)], ['feud', '원한', renderFeud(game)], ['peoples', '종족의 땅', renderPeoples(game)], ['party', '동료', renderParty(game)]]); // 54단계: 인물 수첩(가까운 사람 먼저)을 맨 위로
+  else if (ui.view === 'map') main = withJump([['map', '지도', renderMap()], ['pol', '대륙 정세', renderPolitics(game, ui)], ['lands', '고장들', renderLandsMap(game)], ['crowns', '왕좌', renderCrownsMap(game)], ['council', '자유도시', renderCouncilsMap(game)], ['accord', '나라 사이', renderAccordMap(game)], ['siege', '공성', renderSiegesMap(game)], ['occupied', '점령지', renderOccupied(game)], ['migrate', '피난', renderMigrate(game)], ['outlaws', '산적', renderOutlaws(game)], ['founding', '새 나라', renderFoundings(game)], ['revolt', '민심', renderRevolt(game)], ['later', '새 기술', renderLater(game)], ['spread', '기술의 길', renderSpread(game)], ['city', '공장 거리', renderCity(game)], ['newage', '새 시대', renderNewage(game)], ['trade', '장사 길', renderTrade(game)], ['works', '큰 공사', renderWorks(game)], ['nature', '하늘과 땅', renderNature(game)], ['forest', '숲', renderForestsMap(game)], ['explore', '미지의 땅', renderExplore(game)], ['survey', '지도 공방', renderSurveyMap(game)], ['stars', '하늘', renderStarsMap(game)], ['ruins', '유적', renderRuins(game)], ['frontier', '변경 너머', renderFrontier(game)], ['wilds', '마물', renderWilds(game)], ['mine', '광산', renderMines(game)], ['herd', '목축', renderHerd(game)], ['seal', '봉인', renderSeal(game)], ['demonland', '마대륙', renderDemonland(game)], ['demons', '마족', renderDemons(game)], ['orders', '기사단', renderOrders(game)], ['cloister', '수도원', renderCloisters(game)], ['sect', '새 믿음', renderSectsMap(game)], ['witch', '마녀', renderWisesMap(game)], ['mana', '마나', renderMana(game)], ['dragon', '용', renderDragon(game)], ['haunt', '망자', renderHaunt(game)], ['omen', '예언', renderOmen(game)], ['delve', '미궁', renderDelveMap(game)], ['deep', '구렁', renderDeep(game)], ['sea', '바다', renderSea(game)], ['pirates', '해적', renderPiratesMap(game)], ['harbor', '포구', renderHarbor(game)], ['world', safeTitle().replace(' 정세', ''), renderWorldCard()]], { after: 1 }); // 지도가 먼저 (폰에서 바로 보이게), 바로 가기는 지도 아래
   else if (ui.view === 'chron') main = renderChron();
   else if (ui.view === 'save') main = renderSave();
   const hero = ui.view === 'month';
@@ -922,6 +926,7 @@ function advance(times = 1, untilEvent = false) {
     if (game.pendingEvent || game.over || (() => { try { return arcStop(game); } catch (e) { console.error(e); return false; } })()) break; // 53단계: 고비가 막 시작한 달엔 석 달 보내기를 끊는다
     if (untilEvent && slotsFor(game) > 0) break;
   }
+  if (passed) noteActDone(game); // 54단계: 해 본 횟수·지난 결과 (설명 줄이기)
   ui.active = 0; ui.pickedAct = null;
   try { ui.summary = snap && !game.over ? diffSummary(game, snap) : null; } catch (e) { console.error(e); ui.summary = null; }
   document.querySelectorAll('.month-card').forEach((x) => x.remove());
@@ -929,6 +934,24 @@ function advance(times = 1, untilEvent = false) {
   renderGame();
   window.scrollTo({ top: 0 });
   autosaveSoon(game);
+}
+
+// 54단계 헤드: 할 일 칸·할 일·찾아갈 사람을 누를 때마다 화면 전체(풍경 그림·카드 수십 장)를 다시 그리던 것을, 계획 카드 하나만 바꿔 끼운다.
+// 한 달에 열 번 넘게 통째로 다시 그려 버려지는 화면 조각이 쌓였다(오래 하면 폰 메모리). 스크롤 자리도 그대로 남는다.
+function rePlan() {
+  const el = document.querySelector('.card.plan');
+  if (!game || game.over || game.pendingEvent || ui.outcome || ui.view !== 'month' || !el) { renderGame(); return; }
+  let html = '';
+  try { html = renderPlan(game, ui); } catch (e) { console.error(e); renderGame(); return; }
+  const box = document.createElement('div'); box.innerHTML = html;
+  const fresh = box.querySelector('.card.plan');
+  if (!fresh) { renderGame(); return; }
+  el.replaceWith(fresh);
+  bindPlan(game, ui, rePlan);
+  const go = $('#go');
+  if (go) go.onclick = () => advance(1);
+  const s3 = $('#skip3');
+  if (s3) s3.onclick = () => advance(3);
 }
 
 function bindGame() {
@@ -945,7 +968,7 @@ function bindGame() {
   if (a3) a3.onclick = () => advance(3);
   const al = $('#arc-last');
   if (al) al.onclick = () => { const t = document.querySelector('[data-tpl="last"]'); if (t) t.click(); else { const p = document.querySelector('.card.plan'); p?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
-  bindPlan(game, ui, rerender);
+  bindPlan(game, ui, rePlan);
   bindPeople(game, ui, rerender);
   bindPolitics(ui, rerender);
   bindWorld(game, ui, rerender);

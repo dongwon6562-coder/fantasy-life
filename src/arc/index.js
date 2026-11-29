@@ -10,9 +10,10 @@ import { J } from '../narrative/text.js';
 import { A, mi, busy, grown, ownRng } from './state.js';
 import { KINDS } from './kinds.js';
 import { SMALL } from './small.js';
+import { QUIET, pickCalmLine, pickCrisisLine } from './calm.js';
 import './vary.js';
 
-export { KINDS, SMALL };
+export { KINDS, SMALL, QUIET };
 export { catOf, tailFor, varyResults } from './vary.js';
 const safe = (f, d = null) => { try { return f(); } catch { return d; } };
 
@@ -43,10 +44,41 @@ const CLOSE = [
   { label: '식구나 동무와 저녁을 먹는다', key: 'meal' },
   { label: '혼자 오래 걷는다', key: 'walk' },
 ];
+const CLOSE_TEXT = {
+  rise: [
+    '지나간 일은 지나간 일이다. 내일 할 일을 손가락으로 꼽아 보았다.',
+    '세수를 하고 머리를 묶었다. 거울 속 얼굴이 조금 야위었지만 눈은 살아 있다.',
+    '미뤄 둔 일을 하나 끝냈다. 손이 바쁘니 마음이 덜 바쁘다.',
+    '새벽에 일어나 마당을 쓸었다. 쓸고 나니 하루가 시작된 것 같았다.',
+    '잃은 것은 잃은 대로 두기로 했다. 남은 것으로 다시 짠다.',
+    '장터에 나가 늘 하던 대로 값을 깎았다. 그게 이상하게 위로가 되었다.',
+  ],
+  meal: [
+    '오랜만에 밥상에 둘러앉아 시시한 이야기를 했다. 웃음이 났다. 그게 신기했다.',
+    '국 한 솥을 끓여 나눠 먹었다. 누가 먼저랄 것 없이 그 일 이야기는 꺼내지 않았다.',
+    '주점 구석 자리에서 늦게까지 앉아 있었다. 술보다 말이 더 많았다.',
+    '고기 한 근을 사서 구웠다. 연기가 자욱한 방에서 다들 손가락을 빨았다.',
+    '빵을 뜯으며 옛날 이야기를 했다. 같은 이야기를 열 번째 들어도 웃겼다.',
+    '말없이 밥만 먹었다. 그래도 혼자가 아니라서 목이 덜 메었다.',
+  ],
+  walk: [
+    '고장 끝까지 걸었다가 돌아왔다. 돌아오는 길의 풍경이 갈 때와 달라 보였다.',
+    '강둑을 따라 해 질 때까지 걸었다. 물은 그동안의 일을 모르는 얼굴로 흘렀다.',
+    '언덕에 올라 고장을 내려다봤다. 그 작은 지붕들 아래에서 그 일을 다 겪었다.',
+    '사원 뒤 묘지 길을 걸었다. 먼저 간 사람들 이름을 읽다 보니 마음이 가라앉았다.',
+    '들길을 걷다 이름 모를 풀꽃을 꺾었다. 집에 와서 물컵에 꽂아 두었다.',
+    '비를 맞으며 걸었다. 다 젖고 나니 오히려 개운했다.',
+  ],
+};
 function closeResolve(g, rng, key) {
-  if (key === 'rise') { gainStat(g, 'wil', 0.8); return '지나간 일은 지나간 일이다. 내일 할 일을 손가락으로 꼽아 보았다.'; }
-  if (key === 'meal') { stress(g, -12); return '오랜만에 밥상에 둘러앉아 시시한 이야기를 했다. 웃음이 났다. 그게 신기했다.'; }
-  gainStat(g, 'sen', 0.6); stress(g, -6); return '고장 끝까지 걸었다가 돌아왔다. 돌아오는 길의 풍경이 갈 때와 달라 보였다.';
+  const a = A(g), n = (a.lineN ??= {}), k = CLOSE_TEXT[key] ? key : 'walk';
+  const pool = CLOSE_TEXT[k], least = Math.min(...pool.map((t) => n[t] ?? 0));
+  const text = rng.pick(pool.filter((t) => (n[t] ?? 0) === least));
+  n[text] = (n[text] ?? 0) + 1;
+  if (k === 'rise') gainStat(g, 'wil', 0.8);
+  else if (k === 'meal') stress(g, -12);
+  else { gainStat(g, 'sen', 0.6); stress(g, -6); }
+  return text;
 }
 
 /* ---------- 장면: 작은 고비 ---------- */
@@ -57,6 +89,28 @@ defineScene('ar_small', {
   choices: (g, s) => SMALL.find((x) => x.id === s.which).choices(g, s),
   resolve: (g, _rng, s, key) => SMALL.find((x) => x.id === s.which).resolve(g, ownRng(g, 211), s, key) ?? '',
 });
+
+/* ---------- 장면: 오래 조용할 때 오는 작은 일 (54단계) ---------- */
+const QF = (s) => QUIET.find((x) => x.id === s.which);
+defineScene('ar_calm', {
+  need: (g, s) => !!QF(s) && (!QF(s).need || safe(() => QF(s).need(g), false)),
+  title: (g, s) => QF(s).title(g, s),
+  text: (g, s) => QF(s).text(g, s),
+  choices: (g, s) => QF(s).choices(g, s),
+  resolve: (g, _rng, s, key) => QF(s).resolve(g, ownRng(g, 223), s, key) ?? '',
+});
+// 석 달 내리 고를 일이 없으면 하나 띄운다. 같은 갈래(일터·살림·이웃·몸)가 이어지지 않게, 덜 본 것부터.
+export const QUIET_AFTER = 3;
+function quietPick(g, rng, a) {
+  const used = (a.calmUsed ??= {});
+  const ok = QUIET.filter((x) => x.theme !== a.lastTheme && (!x.need || safe(() => x.need(g), false)));
+  if (!ok.length) return null;
+  const least = Math.min(...ok.map((x) => used[x.id] ?? 0));
+  const x = rng.pick(ok.filter((y) => (used[y.id] ?? 0) === least));
+  used[x.id] = (used[x.id] ?? 0) + 1;
+  a.lastTheme = x.theme;
+  return x;
+}
 
 /* ---------- 한 달 ---------- */
 function startCrisis(g, rng, a, t) {
@@ -114,6 +168,19 @@ HOOKS.afterMonth.push((g) => {
     if (ok.length) { const x = rng.pick(ok); a.lastSmall = x.id; a.smalls = (a.smalls ?? 0) + 1; a.smallShown = t; queueScene(g, 'ar_small', { which: x.id }); }
     a.smallAt = t + rng.int(SMALL_GAP[0], SMALL_GAP[1]);
   }
+  if (a.phase !== 'crisis' && (a.quietN ?? 0) >= QUIET_AFTER && !L(g).queue.length && a.smallShown !== t) {
+    const x = quietPick(g, rng, a);
+    if (x) { queueScene(g, 'ar_calm', { which: x.id }); a.quietN = 0; a.calmShown = t; }
+  }
+});
+// 한 달 끝: 고를 일이 있었는지 세고(조용한 달 수), 조용한 철 띠 글을 이번 달 것으로 정한다
+HOOKS.endOfMonth.push((g) => {
+  if (!g?.player || g.over || !grown(g)) return;
+  const a = A(g);
+  const choice = (g.pendingEvent?.choices?.length ?? 0) > 1;
+  a.quietN = choice ? 0 : (a.quietN ?? 0) + 1;
+  if (a.phase !== 'crisis' && a.calmAt !== mi(g)) pickCalmLine(g, a, ownRng(g, 19));
+  if (a.phase === 'crisis' && KINDS[a.kind] && a.crisisAt !== mi(g)) { a.crisisText = pickCrisisLine(g, a, ownRng(g, 29), safe(() => KINDS[a.kind].line(g, a), '')); a.crisisAt = mi(g); }
 });
 
 /* ---------- 화면 ---------- */
@@ -123,6 +190,7 @@ const CALM = [
   ['오래 조용했다. 이럴 때 무언가 준비해 두면 좋다는 말이 있다.', '조용한 날이 길다. 모아 둔 돈을 한 번 세어 본다.'],
 ];
 function calmLine(g, a, t) {
+  if (a.calmText && t - (a.calmAt ?? -99) <= 1) return a.calmText;
   const since = t - (a.endAt > -99 ? a.endAt : a.calmFrom ?? t);
   const set = a.past.length && since <= 6 ? CALM[1] : since >= 18 ? CALM[2] : CALM[0];
   return set[(g.date.year * 12 + g.date.month) % set.length];
@@ -134,9 +202,9 @@ export function arcInfo(g) {
   const a = A(g), t = mi(g), K = KINDS[a.kind];
   const past = a.past.slice(-6).reverse().map(({ name, y, end }) => ({ name, y, end }));
   if (a.phase === 'crisis' && K) {
-    return { phase: 'crisis', kind: a.kind, name: safe(() => K.name(a), '고비'), line: safe(() => K.line(g, a), ''), monthsIn: Math.max(1, t - a.start + 1), monthsLeft: Math.max(1, a.len - (t - a.start)), stakes: safe(() => K.stakes(g, a), []) ?? [], quietSuggest: false, past };
+    return { phase: 'crisis', kind: a.kind, name: safe(() => K.name(a), '고비'), line: a.crisisAt === t && a.crisisText ? a.crisisText : safe(() => K.line(g, a), ''), monthsIn: Math.max(1, t - a.start + 1), monthsLeft: Math.max(1, a.len - (t - a.start)), stakes: safe(() => K.stakes(g, a), []) ?? [], quietSuggest: false, past };
   }
-  if (a.phase === 'after') return { phase: 'after', kind: a.kind, name: a.endName, line: a.endLine, monthsIn: t - a.endAt + 1, monthsLeft: null, stakes: [], quietSuggest: true, past };
+  if (a.phase === 'after') return { phase: 'after', kind: a.kind, name: a.endName, line: t === a.endAt ? a.endLine : (a.calmAt === t && a.calmText) || a.endLine, monthsIn: t - a.endAt + 1, monthsLeft: null, stakes: [], quietSuggest: true, past };
   return { phase: 'calm', kind: null, name: null, line: calmLine(g, a, t), monthsIn: Math.max(1, t - (a.endAt > -99 ? a.endAt : a.calmFrom ?? t)), monthsLeft: null, stakes: [], quietSuggest: true, past };
 }
 /** 석 달 보내기를 멈출 달: 큰 고비가 이번 달 막 시작했으면 참 */

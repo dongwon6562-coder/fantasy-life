@@ -191,6 +191,9 @@ function frame(ctx, m, st, t, dt) {
 
 /* ---------- 화면에 붙이기 ---------- */
 const runners = new WeakMap();
+// 54단계 헤드: 화면을 다시 그리면 옛 그림 칸이 문서에서 떨어진다. 그때 쉬고 있던(안 보이던) 움직임 캔버스는 다음 프레임이 오지 않아 멈추지 못하고
+// 화면 크기만 한 캔버스가 남았다. 붙어 있는 것들을 모아 두고 훑을 때마다 떨어진 것을 멈추고, 멈출 때 캔버스 메모리를 바로 돌려준다.
+const live = new Set();
 function cover(cw, ch, iw, ih, pos) {
   // object-fit: cover 와 object-position 을 따라 그림 좌표를 화면 좌표로
   const s = Math.max(cw / iw, ch / ih), dw = iw * s, dh = ih * s;
@@ -238,14 +241,15 @@ function attach(host, target, url, m, { follow = true } = {}) {
     frame(ctx, mm, st, now / 1000, dt);
   }
   function kick() { if (!raf && !stopped) raf = requestAnimationFrame(loop); }
-  function stop() { stopped = true; if (raf) cancelAnimationFrame(raf); io?.disconnect(); cv.remove(); if (runners.get(host)?.cv === cv) runners.delete(host); }
+  function stop() { stopped = true; if (raf) cancelAnimationFrame(raf); io?.disconnect(); cv.remove(); cv.width = cv.height = 0; live.delete(r); if (runners.get(host)?.cv === cv) runners.delete(host); }
   const r = { url, cv, stop, kick };
-  runners.set(host, r);
+  runners.set(host, r); live.add(r);
   kick();
 }
 
 const bgUrl = (el) => { const m = /url\(["']?([^"')]+)["']?\)/.exec(el.style.backgroundImage || ''); return m ? m[1] : ''; };
 function scan() {
+  for (const r of [...live]) if (!r.cv.isConnected) r.stop();
   for (const img of document.querySelectorAll('.scene img:not(.prev)')) {
     const m = META.get(img.currentSrc || img.src);
     if (m) attach(img.parentElement, img, img.currentSrc || img.src, m, { follow: true });
