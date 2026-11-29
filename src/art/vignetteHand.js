@@ -46,10 +46,18 @@ export function handFinish(ctx, w, h, S, o = {}) {
       E[i] = m > 255 ? 255 : m;
     }
   }
+  // 굵은 붓 자리에서 쓸 넓힌 가장자리
+  const E2 = new Uint8Array(n);
+  for (let y = 1; y < h - 1; y++) for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) { let m = E[i]; const a = E[i - 1], b = E[i + 1], c = E[i - w], e = E[i + w]; if (a > m) m = a; if (b > m) m = b; if (c > m) m = c; if (e > m) m = e; E2[i] = m; }
+  // 불빛 자리 (여덟 점 칸마다): 그 둘레에는 먹선을 긋지 않는다
+  const mw = (w >> 3) + 2, mh = (h >> 3) + 2, GM = new Uint8Array(mw * mh);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if ((L[i] > 105 && d[i * 4] - d[i * 4 + 2] > 24) || (L[i] > 40 && d[i * 4] - d[i * 4 + 2] > 40)) GM[((y >> 3) + 1) * mw + (x >> 3) + 1] = 1;
+  { const G2 = new Uint8Array(GM); for (let y = 1; y < mh - 1; y++) for (let x = 1; x < mw - 1; x++) { const c = y * mw + x; if (G2[c - 1] || G2[c + 1] || G2[c - mw] || G2[c + mw] || G2[c - mw - 1] || G2[c - mw + 1] || G2[c + mw - 1] || G2[c + mw + 1]) GM[c] = 1; } }
   const GW = 48, GH = 24;
   const wob = sampler(noiseGrid(GW, GH, seed * 3 + 1), GW, GH, 26 * unit), wob2 = sampler(noiseGrid(GW, GH, seed * 5 + 2), GW, GH, 26 * unit);
   const wash = sampler(noiseGrid(GW, GH, seed * 7 + 3), GW, GH, 90 * unit), wash2 = sampler(noiseGrid(GW, GH, seed * 11 + 4), GW, GH, 34 * unit);
   const weight = sampler(noiseGrid(GW, GH, seed * 13 + 5), GW, GH, 44 * unit);
+  const streak = sampler(noiseGrid(GW, GH, seed * 17 + 6), GW, GH, 14 * unit);
   // 종이 빛과 먹 빛
   const PR = night ? 236 : 244, PG = night ? 230 : 234, PB = night ? 218 : 208;
   const IR = 34, IG = 24, IB = 20;
@@ -62,25 +70,26 @@ export function handFinish(ctx, w, h, S, o = {}) {
     for (let x = 0, i = y * w; x < w; x++, i++) {
       const j = i * 4;
       // 물감: 조금 밝히고 종이 빛을 곱한다. 물 얼룩으로 짙고 옅게
-      const wv = 1 + wash(x, y) * 0.085 + wash2(x, y) * 0.05;
+      const wv = 1 + wash(x, y) * 0.16 + wash2(x, y) * 0.1 + streak(x * 0.16, y * 1.6) * 0.07;
       hs = (Math.imul(hs, 1103515245) + 12345) >>> 0;
-      const gr = 1 + ((hs >>> 16 & 255) / 255 - 0.5) * 0.07;
+      const hv = hs >>> 16 & 255, gr = 1 + (hv / 255 - 0.5) * 0.09;
       const l0 = L[i];
       const k = wv * gr, ln = GAM[l0], sc = l0 > 2 ? Math.min(5, ln / l0) : 1;
       let r = d[j] * sc, g = d[j + 1] * sc, b = d[j + 2] * sc;
       r = (ln + (r - ln) * sat) * k * PR / 255; g = (ln + (g - ln) * sat) * k * PG / 255; b = (ln + (b - ln) * sat) * k * PB / 255;
+      if (hv < 7) { r += (PR - r) * 0.14; g += (PG - g) * 0.14; b += (PB - b) * 0.14; } // 물감이 앉지 않은 종이 알갱이
+      { const pool = E2[i]; if (pool > 40 && !GM[((y >> 3) + 1) * mw + (x >> 3) + 1]) { const q = 1 - (pool > 140 ? 140 : pool) / 140 * 0.2; r *= q; g *= q; b *= q; } } // 선 곁에 고인 물감
       // 먹선: 떨리는 자리에서 가장자리를 읽는다
-      const dx = wob(x, y) * 1.7 * unit, dy = wob2(x, y) * 1.7 * unit;
+      const dx = wob(x, y) * 2.6 * unit, dy = wob2(x, y) * 2.6 * unit;
       let xx = (x + dx + 0.5) | 0, yy = (y + dy + 0.5) | 0;
       if (xx < 0) xx = 0; else if (xx >= w) xx = w - 1;
       if (yy < 0) yy = 0; else if (yy >= h) yy = h - 1;
-      const e = E[yy * w + xx], wt = 0.62 + weight(x, y) * 0.5;
-      let ink = e > 22 ? clamp((e - 22) / 50, 0, 1) * wt : 0;
+      const wn = weight(x, y), e = wn > -0.15 ? E2[yy * w + xx] : E[yy * w + xx], wt = 0.74 + wn * 0.5;
+      let ink = e > 16 ? clamp((e - 16) / 36, 0, 1) * wt : 0;
       if (ink > 0) { // 불빛과 불티 둘레에는 선을 긋지 않는다 (빛이 먹 고리로 바뀌지 않게)
-        const q = (yy * w + xx) * 4, i2 = yy * w + xx;
-        const i3 = i2 + (i2 + 2 * w < n ? 2 * w : 0), i4 = i2 - (i2 >= 2 * w ? 2 * w : 0), i5 = i2 + 2 < n ? i2 + 2 : i2, i6 = i2 >= 2 ? i2 - 2 : i2;
-        const mx = Math.max(L[i2], L[i3], L[i4], L[i5], L[i6]);
-        if (mx > 120 && d[q] - d[q + 2] > 24) ink *= clamp((190 - mx) / 70, 0, 1);
+        const i2 = yy * w + xx, q = i2 * 4;
+        const gc = ((yy >> 3) + 1) * mw + (xx >> 3) + 1;
+        if (GM[gc]) ink *= 0.12;
         else if (d[q] - d[q + 2] > 70 && L[i2] > 70) ink *= 0.3;
       }
       // 빗금: 어두운 곳에 손으로 그은 줄 (줄마다 조금씩 휜다)
@@ -89,7 +98,7 @@ export function handFinish(ctx, w, h, S, o = {}) {
         if (ph < unit * 1.1) ink = Math.max(ink, clamp((hatchT - l0) / 24, 0, 0.3) * wt);
         if (l0 < crossT) { const ph2 = (x - y * 0.9 + dy * 2.2 + 4096) % (hatchP + unit); if (ph2 < unit * 1.1) ink = Math.max(ink, 0.24 * wt); }
       }
-      if (ink > 0) { const a = ink > 0.9 ? 0.9 : ink; r += (IR - r) * a; g += (IG - g) * a; b += (IB - b) * a; }
+      if (ink > 0) { const a = ink > 0.94 ? 0.94 : ink; r += (IR - r) * a; g += (IG - g) * a; b += (IB - b) * a; }
       // 가장자리: 붓이 닿지 않은 종이 (들쭉날쭉하게)
       const de = Math.min(x, y, w - 1 - x, h - 1 - y);
       if (de < edgeW * 1.8) {
