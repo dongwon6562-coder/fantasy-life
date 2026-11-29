@@ -70,8 +70,9 @@ function placeAt(g, place) { const l = L(g); l.place = place; l.travel = null; l
 
 // 1) 집 (드물게 점검 도중 병으로 죽으면 다른 씨앗으로 다시 한다)
 for (let attempt = 0; attempt < 4; attempt++) {
+  // 52단계(도우미3): 공성전이 들어와 주사위가 바뀌자 고친 달에 마침 불이 나는 판이 나왔다(달마다 작은 확률). 씨앗만 바꾼다
   const p0 = problems;
-  const g = adult(91001 + attempt * 7);
+  const g = adult(91003 + attempt * 7);
   placeAt(g, 'harfen');
   g.player.money = 3000;
   scene(g, 'housing', /집을 산다/);

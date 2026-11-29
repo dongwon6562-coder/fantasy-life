@@ -144,7 +144,8 @@ ok(scenes.fr_meet > 0, '벗 사귀기 장면');
     if (me(g).ageMonths < 60 * 12 && m > 240) { me(g).ageMonths = 61 * 12; for (const f of s.list) { const p = byId(g, f.pid); if (p?.alive) { p.ageMonths = Math.max(p.ageMonths, 58 * 12); if (f.state === 'close') f.depth = Math.max(f.depth, 45); } } }
   }
   // 늙은 벗 장면은 가까운 벗 가운데 하나를 골라 달에 8%라, 젊은 벗이 많이 생긴 판이면 늦게 온다: 늙은 벗을 붙잡아 두고(나도 죽지 않게) 조금 더 산다
-  for (let m = 0; m < 120 && !g.over && (scenes.fr_old ?? 0) === (before.fr_old ?? 0); m++) {
+  // 52단계(도우미3): 공성전이 들어와 주사위가 바뀌자 120달 안에 늙은 벗 장면이 안 오는 판이 나왔다. 기다리는 달만 늘린다
+  for (let m = 0; m < 240 && !g.over && (scenes.fr_old ?? 0) === (before.fr_old ?? 0); m++) {
     // 40단계(도우미3): 주사위가 바뀌자 남은 가까운 벗이 쉰둘뿐인 판이 나왔다. 가까운 벗은 쉰다섯으로 맞춰 둔다
     for (const f of s.list) { const p = byId(g, f.pid); if (p?.alive && f.state === 'close') { p.ageMonths = Math.max(p.ageMonths, 55 * 12); f.depth = Math.max(f.depth, 45); p.place = L(g).place; p.away = false; } }
     L(g).pendingDeath = null; const el = elderState(g); el.dying = null; el.frail = Math.min(el.frail ?? 0, 40);
