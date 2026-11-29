@@ -129,7 +129,7 @@ function draw(year, month, famine, plague, place, calamity, era) {
   grain(ctx);
   land.width = land.height = 0;
   const url = canvasUrl(cv, 'image/jpeg', 0.88);
-  noteMotion(url, { kind: 'scene', w: W, h: H, weather, tod, wins: e.lit, smoke: e.smokeOn, water: takeWater(), embers: D.culture === 'demon' });
+  noteMotion(url, { kind: 'scene', w: W, h: H, weather, tod, wins: e.lit, smoke: e.smokeOn, water: takeWater(), embers: D.culture === 'demon', month, hz: HZ });
   return url;
 }
 

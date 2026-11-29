@@ -499,7 +499,7 @@ function draw(kind, year, month, place) {
   paintFinish(ctx, W, H, { ...S, tod: S.tod === 'day' ? 'dusk' : S.tod }, { hz: 0.62, land: false, strength: 0.9, edgeK: 1.4 });
   grain(ctx);
   const url = canvasUrl(cv, 'image/jpeg', 0.88);
-  noteMotion(url, { kind: 'scene', w: W, h: H, weather: 'clear', tod: S.tod, wins: e.wins.slice(0, 24) });
+  noteMotion(url, { kind: 'scene', w: W, h: H, weather: 'clear', tod: S.tod, wins: e.wins.slice(0, 24), indoor: true });
   return url;
 }
 
