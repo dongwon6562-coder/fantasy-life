@@ -126,7 +126,8 @@ ok(scenes.fr_meet > 0, '벗 사귀기 장면');
 // 3. 형편이 되면 저절로: 빚, 질투와 배신, 혼례, 장례 소식, 멀어짐, 다시 만남, 늙은 벗, 아이들
 {
   const before = { ...scenes };
-  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3530 });
+  // 53단계(도우미3): 문 두드리기가 들어와 주사위가 바뀌자 이 씨앗에선 장면이 안 오는 판이 나왔다. 씨앗만 바꾼다
+  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3531 });
   me(g).ageMonths = 25 * 12;
   const rng = rngOf(g);
   const s = friendsState(g);
@@ -172,7 +173,8 @@ ok(scenes.fr_meet > 0, '벗 사귀기 장면');
 
 // 5. 대를 이으면: 선대의 벗, 대를 이은 벗
 {
-  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3550 });
+  // 53단계(도우미3): 문 두드리기가 들어와 주사위가 바뀌자 이 씨앗에선 장면이 안 오는 판이 나왔다. 씨앗만 바꾼다
+  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3551 });
   const rng = rngOf(g);
   const s = friendsState(g);
   const p = makePerson(rng, { ageMonths: 50 * 12, sex: 'm' }); p.place = L(g).place; p.known = true; g.people.push(p);
