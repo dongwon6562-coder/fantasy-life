@@ -231,11 +231,11 @@ const MOODS = {
   sick: { smile: -0.55, lid: 0.38, bags: 1, browIn: -0.7, pale: 1 },
   grief: { smile: -1.25, lid: 0.32, bags: 0.8, browIn: -2.5, redEye: 1, wet: 1, sad: 1 },
   fierce: { smile: -0.6, lid: 0.28, browIn: 2.9, furrow: 1.5, flare: 1, lowLid: 0.42, sneer: 1 },
-  proud: { smile: 0.1, lid: 0.4, browIn: -0.2, smirk: 1.6, chinUp: 1, browUp: 1 },
+  proud: { smile: 0.1, lid: 0.4, browIn: -0.2, smirk: 0.7, chinUp: 1, browUp: 1 },
   // 53단계: 사건 글 분위기를 따르는 얼굴. 기쁨(이가 보이게 웃음) · 두려움(커진 눈, 벌어진 입) · 화(이를 드러냄) · 지침(고개가 떨어짐)
-  joy: { smile: 2.1, lid: 0.08, browIn: -0.7, cheek: 1, lowLid: 0.3, open: 0.7, teeth: 1 },
-  fear: { smile: -0.75, wide: 1, browIn: -2.4, browLift: 1.4, open: 0.55, pale: 1, furrow: 0.5, back: 1 },
-  anger: { smile: -1.05, lid: 0.2, browIn: 3.3, furrow: 1.7, flare: 1, lowLid: 0.45, sneer: 1, open: 0.42, teeth: 2, lean: 1 },
+  joy: { smile: 1.9, lid: 0.1, browIn: -0.7, cheek: 1, lowLid: 0.34, open: 0.3, teeth: 1 },
+  fear: { smile: -0.8, wide: 1, browIn: -2.6, browLift: 1.5, open: 0.16, pale: 1, furrow: 0.6, back: 1, lines: 1, sad: 0.5 },
+  anger: { smile: -1.15, lid: 0.24, browIn: 3.4, furrow: 1.8, flare: 1, lowLid: 0.5, sneer: 1, lean: 1, tight: 1 },
   weary: { smile: -0.65, lid: 0.72, bags: 1.15, browIn: -0.9, droop: 1.3 },
 };
 MOODS.tired.droop = 0.7; MOODS.grief.droop = 1; MOODS.sick.droop = 0.6;
@@ -621,6 +621,8 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
     }
   }
   if (M.furrow && stage !== 'baby') P.push(`<path d="M${f(cx - 1.3)} ${f(browY - 0.6)} q0.5 1.6 0.2 3.2 M${f(cx + 1.3)} ${f(browY - 0.6)} q-0.5 1.6 -0.2 3.2" fill="none" stroke="${sh2}" stroke-width="0.5" stroke-linecap="round" opacity="${f(0.75 * M.furrow)}"/>`);
+  if (M.lines && stage !== 'baby' && !kid) P.push(`<path d="M${f(cx - hw * 0.44)} ${f(top + hh * 0.5)} Q${cx} ${f(top + hh * 0.42)} ${f(cx + hw * 0.44)} ${f(top + hh * 0.5)} M${f(cx - hw * 0.36)} ${f(top + hh * 0.6)} Q${cx} ${f(top + hh * 0.53)} ${f(cx + hw * 0.36)} ${f(top + hh * 0.6)}" fill="none" stroke="${sh2}" stroke-width="0.5" stroke-linecap="round" opacity="0.6"/>`); // 놀라 치켜뜬 눈썹 위로 잡히는 이마 주름
+  if (M.tight && stage !== 'baby') for (const s of [-1, 1]) P.push(dab(cx + s * hw * (jawW - 0.1), cy + hh * 0.5, hw * 0.16, hh * 0.16, 'd', 0.7)); // 악문 턱
   if (M.pale) P.push(`<rect ${box} fill="#6f7a5e" opacity="0.07"/>`);
   if (beast && p.beast === 'tiger') {
     let st = '';
