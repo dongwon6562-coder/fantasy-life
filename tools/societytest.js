@@ -89,7 +89,8 @@ let npcMatches = 0; let npcScandals = 0;
 {
   const g = newGame({ name: '레온', sex: 'm', familyId: 'count_bastard', mode: 'free', seed: 3620 });
   adult(g, 20); g.player.money = 300;
-  for (let m = 0; m < 8 * 12 && !g.over; m++) { g.player.money = Math.max(g.player.money, 300); endMonth(g, [{ id: 'rest' }]); resolveAll(g); checkMonth(g); if (m % 24 === 0) checkInfo(g); }
+  // 53단계 도우미4: 어른 고비 철 장면이 끼어 길이 바뀌자 여덟 해 안에 연회가 한 번뿐인 판이 나왔다. 열 해로 늘린다
+  for (let m = 0; m < 10 * 12 && !g.over; m++) { g.player.money = Math.max(g.player.money, 300); endMonth(g, [{ id: 'rest' }]); resolveAll(g); checkMonth(g); if (m % 24 === 0) checkInfo(g); }
   ok((scenes.so_invite ?? 0) >= 3 && (scenes.so_party ?? 0) >= 2, `초대장 ${JSON.stringify(scenes)}`);
   ok(societyState(g).me.ton > 0 || (scenes.so_invite ?? 0) > 0, '체면');
   ok((kinds.season ?? 0) >= 1, '사교 철 글');

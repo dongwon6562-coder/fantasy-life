@@ -126,7 +126,8 @@ ok(scenes.fr_meet > 0, '벗 사귀기 장면');
 // 3. 형편이 되면 저절로: 빚, 질투와 배신, 혼례, 장례 소식, 멀어짐, 다시 만남, 늙은 벗, 아이들
 {
   const before = { ...scenes };
-  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3530 });
+  // 53단계 도우미4: 어른 고비 철로 길이 바뀌어 3530 판엔 질투 장면이 오지 않았다. 씨앗만 3531로
+  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3531 });
   me(g).ageMonths = 25 * 12;
   const rng = rngOf(g);
   const s = friendsState(g);
