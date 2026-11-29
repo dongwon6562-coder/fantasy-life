@@ -319,9 +319,10 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
   const r = rngFrom(hashStr('s' + key));
   const uid = 'p' + hashStr(key + race + Math.floor(age) + mood + (detail ? 'D' : 'S') + life.key + (bust ? 'B' : '') + era).toString(36) + '_'; // 48단계: 해시 끝 'nu'에 'll' 꼬리가 붙어 'null'로 읽히던 일(portraittest 거짓 경보)을 막는 칸막이
   const male = p.sex === 'm';
-  const M = mood ? (MOODS[mood] ?? {}) : restFace(p, stage);
+  let M = mood ? (MOODS[mood] ?? {}) : restFace(p, stage);
   const kid = stage === 'baby' ? 1 : stage === 'child' ? lerp(0.8, 0.42, clamp((age - 3) / 10)) : stage === 'teen' ? lerp(0.32, 0.06, clamp((age - 13) / 5)) : 0;
   const old = clamp((age - 35) / 44); // 46단계: 38→35, 주름이 조금 일찍 천천히
+  if (mood && old > 0.4 && M.browIn) M = { ...M, browIn: M.browIn * (1 + old * 0.35) }; // 늙은 얼굴은 눈썹을 더 크게 움직여야 주름 사이에서 읽힌다
   const mature = clamp((age - 20) / 16);      // 서른 즈음부터 자리 잡는 얼굴
   const ancient = clamp((age - 66) / 22);     // 일흔을 넘긴 얼굴
   const worn = clamp(old + life.weather * 0.16 + life.hard * 0.12); // 주름은 나이만이 아니라 볕과 고생으로도 깊어진다
@@ -620,7 +621,7 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
       P.push(`<g fill="${sh2}" opacity="0.32">${spots}</g>`);
     }
   }
-  if (M.furrow && stage !== 'baby') P.push(`<path d="M${f(cx - 1.3)} ${f(browY - 0.6)} q0.5 1.6 0.2 3.2 M${f(cx + 1.3)} ${f(browY - 0.6)} q-0.5 1.6 -0.2 3.2" fill="none" stroke="${sh2}" stroke-width="0.5" stroke-linecap="round" opacity="${f(0.75 * M.furrow)}"/>`);
+  if (M.furrow && stage !== 'baby') P.push(`<path d="M${f(cx - 1.3)} ${f(browY - 0.6)} q0.5 1.6 0.2 3.2 M${f(cx + 1.3)} ${f(browY - 0.6)} q-0.5 1.6 -0.2 3.2" fill="none" stroke="${sh2}" stroke-width="0.5" stroke-linecap="round" opacity="${f(Math.min(1, 0.75 * M.furrow) * (1 - kid * 0.65))}"/>`); // 아이 미간은 엷게
   if (M.lines && stage !== 'baby' && !kid) P.push(`<path d="M${f(cx - hw * 0.44)} ${f(top + hh * 0.5)} Q${cx} ${f(top + hh * 0.42)} ${f(cx + hw * 0.44)} ${f(top + hh * 0.5)} M${f(cx - hw * 0.36)} ${f(top + hh * 0.6)} Q${cx} ${f(top + hh * 0.53)} ${f(cx + hw * 0.36)} ${f(top + hh * 0.6)}" fill="none" stroke="${sh2}" stroke-width="0.5" stroke-linecap="round" opacity="0.6"/>`); // 놀라 치켜뜬 눈썹 위로 잡히는 이마 주름
   if (M.tight && stage !== 'baby') for (const s of [-1, 1]) P.push(dab(cx + s * hw * (jawW - 0.1), cy + hh * 0.5, hw * 0.16, hh * 0.16, 'd', 0.7)); // 악문 턱
   if (M.pale) P.push(`<rect ${box} fill="#6f7a5e" opacity="0.07"/>`);
@@ -774,7 +775,7 @@ function drawFace(game, p, age, stage, scars, ring, mood, detail, life, bust = f
   }
 
   /* ----- 입 ----- */
-  const smile = (M.smile ?? 0) + (0.5 - g.mouth) * 0.3 - old * 0.25;
+  const smile = (M.smile ?? 0) * (1 + (mood ? old * 0.35 : 0)) + (0.5 - g.mouth) * 0.3 - old * (M.smile > 1 ? 0.05 : 0.25); // 53단계 셋째: 늙은 얼굴은 처진 입에 표정이 묻히지 않게 조금 더 크게
   const cornerDy = -smile * 1.45;
   const lipCol = mixHex(skin, race === 'demon' ? '#5a3050' : '#8f3a33', (male ? 0.3 : 0.48) * (1 - old * 0.35) + kid * 0.08);
   const thin = (1 - old * 0.5) * (male ? 0.82 : 1.05) * (M.smile < 0 ? 0.88 : 1);
