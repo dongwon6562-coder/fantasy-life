@@ -175,7 +175,8 @@ const checkInfo = (g) => {
   }
   ok(came >= 2 && took >= 2, `child came ${came} took ${took}`);
   // 저절로 찾아온다
-  const g = adult(25, { sex: 'm', age: 50 });
+  // 53단계 도우미4: 고비 철로 길이 바뀌어 25 판에선 숨긴 자식이 스물에 죽었다. 씨앗만 27로
+  const g = adult(27, { sex: 'm', age: 50 });
   const p = affair(g);
   scene(g, 'secret_bastard', { pid: p.id }, idxOf(/달마다/));
   const s = sec(g, 'bastard');

@@ -1,6 +1,7 @@
 // 어른 삶의 큰 고비 여섯 (53단계 도우미4): 일터를 잃음·큰 기회·큰 병·이사할 까닭·집안 큰일·전쟁의 손.
 // 한 고비는 몇 달 이어진다. 첫 달 'open', 사이 달마다 'mids' 가운데 하나, 마지막 달 끝맺음(outcome을 정하고 'close' 장면).
 // 고른 것은 무겁다: 모은 돈의 몫, 일자리, 사는 곳, 몸, 식구의 마음이 걸린다. 끝은 고른 것(score·flags)에 따라 갈린다.
+import { TRADES } from '../craft/core.js';
 import { L, note, chron, tired, stress, check } from '../adventure/core.js';
 import { gainStat, playerAge } from '../game.js';
 import { J } from '../narrative/text.js';
@@ -29,6 +30,7 @@ function nearPlace(g, rng) {
   return near.length ? rng.pick(near) : null;
 }
 
+const CRAFT_JOBS = new Set(Object.values(TRADES).map((t) => t.job));
 export const KINDS = {};
 const def = (id, d) => { KINDS[id] = { id, ...d }; };
 
@@ -36,11 +38,12 @@ const def = (id, d) => { KINDS[id] = { id, ...d }; };
 def('job', {
   name: () => '일터를 잃은 철',
   len: [3, 5],
-  // 솜씨가 붙은 사람일수록 내보내질 일이 드물다
-  weight: (g) => (L(g).job && !jobDef(g)?.faction && !jobDef(g)?.lodging ? [2.2, 1.2, 0.5, 0.3][jobRank(g)] ?? 0.3 : 0),
+  // 솜씨가 붙은 사람일수록 내보내질 일이 드물다. 제 손으로 먹고사는 장인(농사·요리·대장일·약초·가게)은 내보낼 사람이 없다
+  weight: (g) => (L(g).job && !jobDef(g)?.faction && !jobDef(g)?.lodging && !CRAFT_JOBS.has(L(g).job.id) ? [2.2, 1.2, 0.5, 0.3][jobRank(g)] ?? 0.3 : 0),
   begin(g, rng, a) {
     const jd = jobDef(g);
     a.flags.was = L(g).job.id; a.flags.wasName = jd?.name ?? '하던';
+    a.flags.wasJob = { months: L(g).job.months ?? 0, merit: L(g).job.merit ?? 0 }; // 같은 일을 다시 얻으면 쌓인 경력은 그대로
     a.sub = rng.pick(['shut', 'owner', 'blame']);
     a.flags.money0 = means(g);
     leaveJob(g, `${a.flags.wasName} 일자리를 잃었다.`);
@@ -188,7 +191,7 @@ def('job', {
     },
   ],
   outcome(g, rng, a) {
-    if (a.flags.back && WORK[a.flags.was]?.places?.includes(L(g).place)) { takeJob(g, a.flags.was); return { end: '옛 일터로 돌아갔다', text: `다시 ${a.flags.wasName} 일을 한다. 예전과 같은 자리, 같은 연장인데 같은 사람은 아닌 것 같다. 이번 일로 모아 둔 돈이 얼마나 쉽게 사라지는지 알았다.` }; }
+    if (a.flags.back && WORK[a.flags.was]?.places?.includes(L(g).place)) { takeJob(g, a.flags.was, a.flags.wasJob ?? {}); return { end: '옛 일터로 돌아갔다', text: `다시 ${a.flags.wasName} 일을 한다. 예전과 같은 자리, 같은 연장인데 같은 사람은 아닌 것 같다. 이번 일로 모아 둔 돈이 얼마나 쉽게 사라지는지 알았다.` }; }
     if (a.flags.own) {
       const ok = check(rng, (st(g, 'cha') + st(g, 'int')) / 2 + a.score * 6, 48);
       if (ok) { const n = earn(g, Math.round(a.flags.own * rng.float(1.6, 2.4))); L(g).renown += 1; chron(g, `${g.player.name}, 일터를 잃고 ${placeNm(g)}에 제 손으로 작은 일을 벌이다.`); return { end: '내 손으로 벌인 일이 자리를 잡았다', text: `처마 밑 한 칸에 손님이 하나둘 들기 시작했다. 넉 달 만에 들인 돈이 돌아오고도 남았다(은화 ${n}닢). 남 밑에서 일할 때와는 다른 무게가 어깨에 얹혔다.` }; }
@@ -201,7 +204,7 @@ def('job', {
     }
     // 같은 일을 하는 다른 일터가 이 고장에 있으면 거기부터 (솜씨는 그대로 간다)
     if (a.score >= 2 && WORK[a.flags.was]?.places?.includes(L(g).place) && !WORK[a.flags.was].req?.(g) && a.sub !== 'blame') {
-      takeJob(g, a.flags.was);
+      takeJob(g, a.flags.was, a.flags.wasJob ?? {});
       return { end: '다른 일터에서 같은 일을 얻었다', text: `몇 달을 헤맨 끝에 같은 ${a.flags.wasName} 일을 하는 다른 집에 들어갔다. 손에 익은 일이라 첫날부터 어색하지 않았다. 다시는 모아 둔 돈 없이 살지 않겠다고 다짐했다.` };
     }
     if (a.score >= 2) {
@@ -292,9 +295,8 @@ def('chance', {
       text: (g, s, a) => (a.flags.real ? '일이 생각보다 잘 풀린다. 조금만 더 넣으면 두 배로 키울 수 있다고 한다. 장부의 숫자가 날마다 불어난다.' : '조금만 더 넣으면 곧 큰 물건이 들어온다고 한다. 앞서 넣은 돈을 찾으려면 지금이 고비라고.'),
       choices: (g) => {
         const n = share(g, 0.35, 4);
-        const out = [];
+        const out = [{ label: '그대로 둔다', key: 'keep' }];
         if (means(g) >= 4) out.push({ label: `더 넣는다 (은화 ${n}닢)`, key: 'more', n });
-        out.push({ label: '그대로 둔다', key: 'keep' });
         out.push({ label: '여기서 손을 턴다', key: 'out' });
         return out;
       },
@@ -462,7 +464,7 @@ function rng0(g) { return 8 + ((g.date.year * 7 + g.date.month * 3) % 7); }
 def('move', {
   name: (a) => ({ evict: '방을 빼야 하는 철', flood: '물이 든 철', feud: '고장 사람들과 틀어진 철', call: '먼 데서 부르는 철' })[a.sub] ?? '떠날까 하는 철',
   len: [3, 4],
-  weight: (g) => (L(g).home === 'own' ? 0.4 : 0.9) + (calamityAt(g) ? 1.4 : 0),
+  weight: (g) => (L(g).home === 'own' ? 0.15 : 0.45) + (calamityAt(g) ? 1.2 : 0),
   begin(g, rng, a) {
     const subs = ['feud', 'call'];
     if (L(g).home === 'rent' || L(g).home === 'inn') subs.push('evict', 'evict');
@@ -508,7 +510,7 @@ def('move', {
       id: 'neigh',
       title: () => '이웃의 말',
       text: (g, s, a) => (a.flags.go ? '떠난다는 말이 퍼지자 이웃 하나가 찾아왔다. 여기 사람들이 모질어도 버리지는 않는다고, 남으라고 했다.' : '이웃 하나가 찾아왔다. 이 고장은 이제 틀렸다고, 자기는 떠날 거라고, 같이 가자고 했다.'),
-      choices: () => [{ label: '마음이 흔들린다', key: 'sway' }, { label: '정한 대로 한다', key: 'firm' }, { label: '이웃을 붙잡는다', key: 'hold' }],
+      choices: () => [{ label: '정한 대로 한다', key: 'firm' }, { label: '이웃을 붙잡는다', key: 'hold' }, { label: '마음이 흔들린다', key: 'sway' }],
       resolve(g, rng, s, key, a) {
         if (key === 'sway') { a.flags.go = a.flags.go ? 0 : 1; return a.flags.go ? '밤새 뒤척이다 떠나기로 마음을 바꿨다.' : '풀던 짐을 다시 묶지 않았다. 남기로 했다.'; }
         if (key === 'hold') { deed(g, 'kind', 1, null); a.score += 1; return '이웃의 손을 잡고 오래 이야기했다. 둘 다 남을지는 모르지만, 혼자는 아니라는 걸 알았다.'; }
@@ -540,7 +542,7 @@ def('move', {
     }
     if (a.score >= 2) { gainStat(g, 'wil', 0.6); if (a.sub === 'feud') deed(g, 'loyal', 1, `${J(placeNm(g), '을/를')} 끝내 떠나지 않은 사람이 있다더라`); return { end: '남아서 버텼다', text: `고비를 넘기고 ${placeNm(g)}에 남았다. 사람들이 나를 보는 눈이 조금 달라졌다. 쉽게 떠나지 않는 사람이라는 눈이다.` }; }
     stress(g, 10);
-    if (a.sub === 'evict' && (L(g).home === 'rent' || L(g).home === 'inn')) { L(g).home = 'street'; return { end: '방을 잃었다', text: '방을 비우는 날까지 새 방을 구하지 못했다. 짐을 맡기고 처마 밑에서 잔다. 다시 방값을 모아야 한다.' }; }
+    if (a.sub === 'evict' && (L(g).home === 'rent' || L(g).home === 'inn')) { const n = lose(g, share(g, 0.2, 4, 40)); return { end: '웃돈을 얹고 방을 지켰다', text: `방을 비우는 날까지 새 방을 구하지 못했다. 결국 집주인에게 은화 ${n}닢을 웃돈으로 얹어 주고 몇 해를 더 살기로 했다. 속이 쓰리다.` }; }
     return { end: '남았지만 상처가 남았다', text: `남기는 남았다. 다만 ${J(placeNm(g), '이/가')} 예전 같지 않다. 웃으며 지나던 길을 고개 숙이고 지난다.` };
   },
 });
@@ -553,7 +555,8 @@ function famSubs(g) {
   const par = parentsOf(g);
   if (small.length) out.push(['kidsick', small[0]]);
   if (grownKid.length) out.push(['wed', grownKid[0]]);
-  if (par.length) out.push(['debt', par[0]]);
+  // 부모님 빚은 한 삶에 자주 오지 않게 (지난 열 해 안에 있었으면 빼기)
+  if (par.length && !(g.arc?.past ?? []).some((x) => x.sub === 'debt' && g.date.year - x.y < 10)) out.push(['debt', par[0]]);
   if (spouseOf(g)) out.push(['rift', spouseOf(g)]);
   return out;
 }

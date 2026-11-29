@@ -4,7 +4,7 @@
 // 화면이 '지난달 그대로'·'석 달 보내기'를 앞에 둔다(quietSuggest). 조용한 철에도 한 해 한 번쯤 작은 고비가 있다.
 // 화면: arcInfo(g) 고비 띠, arcStop(g) 석 달 보내기를 멈출 달.
 import { HOOKS } from '../hooks.js';
-import { defineScene, queueScene, note, stress } from '../adventure/core.js';
+import { L, defineScene, queueScene, note, stress } from '../adventure/core.js';
 import { gainStat } from '../game.js';
 import { J } from '../narrative/text.js';
 import { A, mi, busy, grown, ownRng } from './state.js';
@@ -17,8 +17,8 @@ export { catOf, tailFor, varyResults } from './vary.js';
 const safe = (f, d = null) => { try { return f(); } catch { return d; } };
 
 // 큰 고비 사이 간격(달), 작은 고비 간격(달)
-export const GAP = [20, 34];
-export const SMALL_GAP = [9, 15];
+export const GAP = [14, 24];
+export const SMALL_GAP = [6, 10];
 
 /* ---------- 장면: 큰 고비 ---------- */
 for (const K of Object.values(KINDS)) {
@@ -60,8 +60,9 @@ defineScene('ar_small', {
 
 /* ---------- 한 달 ---------- */
 function startCrisis(g, rng, a, t) {
-  const last = a.past.at(-1)?.kind;
-  const list = Object.values(KINDS).map((K) => [K, safe(() => K.weight(g), 0) * (K.id === last ? 0.25 : 1)]).filter(([, w]) => w > 0);
+  // 바로 앞 고비와 같은 갈래는 드물게, 그 앞 것도 조금 덜
+  const last = a.past.at(-1)?.kind, prev = a.past.at(-2)?.kind;
+  const list = Object.values(KINDS).map((K) => [K, safe(() => K.weight(g), 0) * (K.id === last ? 0.15 : K.id === prev ? 0.5 : 1)]).filter(([, w]) => w > 0);
   if (!list.length) return false;
   const [K] = rng.weighted(list, ([, w]) => w);
   Object.assign(a, { phase: 'crisis', kind: K.id, sub: null, flags: {}, score: 0, start: t, step: 0, out: null, startedAt: t, len: rng.int(K.len[0], K.len[1]) });
@@ -73,7 +74,7 @@ function startCrisis(g, rng, a, t) {
 function finish(g, rng, a, t, out, show) {
   const K = KINDS[a.kind], name = safe(() => K.name(a), '고비');
   a.out = out;
-  a.past.push({ name, kind: a.kind, y: g.date.year, end: out.end });
+  a.past.push({ name, kind: a.kind, sub: a.sub, y: g.date.year, end: out.end });
   if (a.past.length > 12) a.past.shift();
   Object.assign(a, { phase: 'after', endAt: t, endName: name, endLine: out.end, nextAt: t + rng.int(GAP[0], GAP[1]) });
   a.smallAt = Math.max(a.smallAt ?? 0, t + rng.int(4, 8));
@@ -103,8 +104,11 @@ HOOKS.afterMonth.push((g) => {
   if (a.phase === 'crisis') { stepCrisis(g, rng, a, t); return; }
   if (a.phase === 'after' && t - a.endAt >= 2) { a.phase = 'calm'; a.calmFrom = t; }
   if (busy(g)) return;
+  // 고비는 다른 일이 밀려 있지 않은 달에 찾아온다 (다른 갈래 장면을 밀어내지 않게)
+  const q = L(g).queue.length;
+  if (q >= 2) return;
   if (a.phase === 'calm' && t >= a.nextAt) { if (startCrisis(g, rng, a, t)) return; a.nextAt = t + 3; }
-  if (a.phase === 'calm' && t >= a.smallAt) {
+  if (a.phase === 'calm' && t >= a.smallAt && !q) {
     if (a.nextAt - t <= 3) { a.smallAt = a.nextAt + rng.int(5, 9); return; }
     const ok = SMALL.filter((x) => x.id !== a.lastSmall && (!x.need || safe(() => x.need(g), false)));
     if (ok.length) { const x = rng.pick(ok); a.lastSmall = x.id; a.smalls = (a.smalls ?? 0) + 1; a.smallShown = t; queueScene(g, 'ar_small', { which: x.id }); }
