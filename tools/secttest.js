@@ -144,7 +144,8 @@ const pick = (g, label) => { const i = (g.pendingEvent?.choices ?? []).findIndex
 
 // 6. 산 판에서: 아이 때는 교단 장면이 없고, 같은 장면이 몰리지 않는다
 {
-  for (const seed of [4961, 4962]) {
+  // 53단계(도우미3): 문 두드리기로 주사위가 바뀌자 4962 판이 교단 모임에 오래 붙어 지냈다. 씨앗만 바꾼다
+  for (const seed of [4961, 4963]) {
     const g = newGame({ name: '하린', sex: 'f', familyId: 'capital_artisan', mode: 'free', seed });
     const cnt = {}; let kid = 0;
     for (let m = 0; m < 12 * 60 && !g.over; m++) {

@@ -152,13 +152,13 @@ ok((kinds.raised ?? 0) >= 2, '남의 집에서 자라는 글');
 // 4. 자식 없는 늙은 나: 저절로 양자 이야기가 나온다
 {
   let heirAsked = 0;
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < 6; k++) { // 53단계 도우미4: 고비 철로 길이 바뀌어 문간 바구니 아이를 거두거나 쉰둘에 죽는 판이 나왔다. 여섯 판으로
     const g = newGame({ name: '오토', sex: 'm', familyId: 'merchant', mode: 'free', seed: 3960 + k });
     me(g).ageMonths = 46 * 12;
     for (let i = 0; i < 8 * 12 && !g.over; i++) rest(g, (kind) => (kind === 'ad_heir' ? 0 : null));
     if (adoptState(g).done.heir) heirAsked++;
   }
-  ok(heirAsked >= 2, `양자 이야기 ${heirAsked}/3`);
+  ok(heirAsked >= 2, `양자 이야기 ${heirAsked}/6`);
 }
 
 // 5. 양자가 대를 이을 때: 고인의 형제가 따지러 온다

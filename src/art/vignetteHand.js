@@ -112,3 +112,35 @@ export function handFinish(ctx, w, h, S, o = {}) {
   ctx.putImageData(img, 0, 0);
   ctx.restore();
 }
+
+/* ---------- 풍경에 얹는 엷은 손그림 결 ----------
+ * 풍경은 달마다 다시 그리므로 점마다 돌지 않는다. 물 얼룩·붓결·종이 알갱이를 한 번만 만들어 두고(반 크기) 그림 위에 엷게 겹친다. */
+let VEIL = null;
+function veilOf() {
+  if (VEIL) return VEIL;
+  const w = 600, h = 300, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x2 = c.getContext('2d'), img = x2.createImageData(w, h), d = img.data;
+  const GW = 48, GH = 24;
+  const wash = sampler(noiseGrid(GW, GH, 91), GW, GH, 46), wash2 = sampler(noiseGrid(GW, GH, 92), GW, GH, 17), streak = sampler(noiseGrid(GW, GH, 93), GW, GH, 7);
+  let hs = 977;
+  for (let y = 0, j = 0; y < h; y++) for (let x = 0; x < w; x++, j += 4) {
+    hs = (Math.imul(hs, 1103515245) + 12345) >>> 0;
+    const hv = (hs >>> 16 & 255) / 255 - 0.5;
+    let v = 128 + wash(x, y) * 34 + wash2(x, y) * 20 + streak(x * 0.14, y * 1.5) * 16 + hv * 22;
+    if (hv < -0.47) v += 46; // 물감이 앉지 않은 종이 알갱이
+    d[j] = v + 4; d[j + 1] = v; d[j + 2] = v - 8; d[j + 3] = 255;
+  }
+  x2.putImageData(img, 0, 0);
+  VEIL = c;
+  return c;
+}
+/** ctx(w×h) 위에 손그림 결을 엷게 얹는다. k: 세기(0~1) */
+export function handVeil(ctx, w, h, k = 0.5) {
+  if (!ctx || typeof document === 'undefined') return;
+  try {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = k;
+    ctx.drawImage(veilOf(), 0, 0, w, h);
+    ctx.restore();
+  } catch { /* 결 없이도 그림은 된다 */ }
+}

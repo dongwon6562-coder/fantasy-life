@@ -60,6 +60,9 @@ import { stepLines } from '../stepfamily/index.js';
 import { adoptLines } from '../adopt/index.js';
 import { placeName } from '../places.js';
 import { esc } from './util.js';
+import { freshLines } from '../rumor/seldom.js';
+import { sortNews, newsAct } from '../rumor/near.js';
+import { availableActions } from '../game.js';
 
 const safe = (fn, d = null) => { try { return fn() ?? d; } catch (e) { console.error(e); return d; } };
 const arr = (v) => (Array.isArray(v) ? v : v ? [v] : []).filter((x) => typeof x === 'string' ? x.trim() : x?.text);
@@ -84,33 +87,52 @@ export const TODAY_SOURCES = {
 
 const pick = (kind, game) => TODAY_SOURCES[kind].flatMap((fn) => safe(() => arr(fn(game)), []));
 
+/** 이번 달 맨 위 카드에 실을 줄들 (53단계 도우미3: 화면과 tools/newswatch.js가 같이 쓴다)
+ *  풍경(lead)과 소문(heard)은 한 해 반 안에 보인 글을 건너뛰고 다음 줄을 싣는다.
+ *  소식(news)은 가까운 것(내 고장·이웃·내 나라·내 사람)을 앞에, 먼 나라 일은 크게 터진 것만 펼치고 나머지는 접는다. */
+export function todayLines(game) {
+  const lead = safe(() => isJailed(game)) ? freshLines(game, arr(safe(() => sceneLine(game))), 1, 6) : freshLines(game, pick('lead', game), 3, 18);
+  const heard = freshLines(game, pick('heard', game), 4, 12);
+  const sorted = safe(() => sortNews(game, game.news ?? []), { near: game.news ?? [], farBig: [], farFold: [] });
+  // 나와 닿는 소식에는 내 쪽에서 할 수 있는 일을 붙인다 (지금 할 수 있는 것만)
+  const acts = safe(() => availableActions(game), []), avail = new Set(acts.map((a) => a.id));
+  const near = sorted.near.map((n) => { const id = safe(() => newsAct(game, n, avail)); return id ? { ...n, act: { id, name: acts.find((a) => a.id === id)?.name ?? '' } } : n; });
+  return { lead, heard, near, farBig: sorted.farBig, farFold: sorted.farFold, acts: [...new Set(near.filter((n) => n.act).map((n) => n.act.id))] };
+}
+
 /** 이번 달 맨 위 카드. parts: { results: 지난달 한 일 html, summary: 지난달 한눈에 html, world: 정세 접은 줄 html, season, cond, reveal } */
 export function renderToday(game, parts = {}) {
   let i = 0;
   const ln = (c = '') => `class="ln${c ? ` ${c}` : ''}" style="--ln:${i++}"`;
-  const lead = safe(() => isJailed(game)) ? arr(safe(() => sceneLine(game))) : pick('lead', game).slice(0, 3); // 갇혀 있으면 바깥 거리 풍경은 안 보인다
+  const T = todayLines(game); // 갇혀 있으면 바깥 거리 풍경은 안 보인다
+  const lead = T.lead;
   const did = pick('did', game)[0];
   const feast = safe(() => rumorInfo(game).feast); // 이달 이 고장 축제
   const met = pick('met', game).slice(0, 3);
-  const heard = pick('heard', game).slice(0, 4);
-  const news = game.news ?? [];
-  const quiet = !news.length && !met.length && !heard.length;
+  const heard = T.heard;
+  const news = [...T.near, ...T.farBig];
+  const quiet = !news.length && !met.length && !heard.length && !T.farFold.length;
   // 소식이 많으면(여러 달 건너뛰었거나 난리 난 해) 가까운 사람 일과 소문 다섯만 펼치고 나머지는 접는다
   const heardList = () => {
-    const all = [...news.map((n) => ({ text: n.text, cls: n.rel >= 40 ? 'close' : '', w: n.rel >= 40 ? 2 : 0 })), ...heard.map((x) => ({ text: txt(x), cls: (typeof x === 'object' && x.cls) || 'rumor', w: 1 }))];
+    // 53단계: 가까운 소식(내 사람 일은 'close')이 먼저, 그다음 크게 터진 먼 일, 소문
+    const all = [...news.map((n) => ({ text: n.text, cls: n.rel >= 40 && n.rel !== 60 ? 'close' : '', w: n.rel >= 40 && n.rel !== 60 ? 3 : T.farBig.includes(n) ? 1 : 2, act: n.act })), ...heard.map((x) => ({ text: txt(x), cls: (typeof x === 'object' && x.cls) || 'rumor', w: 1 }))];
+    const far = T.farFold.map((n) => ({ text: n.text, cls: 'far' }));
+    const fold = (rest, label) => (rest.length ? `<details class="td-more"><summary>${label} ${rest.length}가지</summary><ul class="news">${rest.map((x) => `<li${x.cls ? ` class="${esc(x.cls)}"` : ''}>${esc(x.text)}</li>`).join('')}</ul></details>` : '');
     // 51단계: 첫 화면이 길어 할 일이 멀었다. 펼쳐 두는 소식은 셋까지
-    if (all.length <= 4) return `<ul class="news">${all.map((x) => li(x)).join('')}</ul>`;
+    if (all.length <= 4) return `<ul class="news">${all.map((x) => li(x)).join('')}</ul>${fold(far, '먼 소식')}`;
     const top = new Set([...all].sort((a, b) => b.w - a.w).slice(0, 3));
     const shown = all.filter((x) => top.has(x)), rest = all.filter((x) => !top.has(x));
-    return `<ul class="news">${shown.map((x) => li(x)).join('')}</ul><details class="td-more"><summary>그 밖의 소식 ${rest.length}가지</summary><ul class="news">${rest.map((x) => `<li${x.cls ? ` class="${esc(x.cls)}"` : ''}>${esc(x.text)}</li>`).join('')}</ul></details>`;
+    return `<ul class="news">${shown.map((x) => li(x)).join('')}</ul>${fold(rest, '그 밖의 소식')}${fold(far, '먼 소식')}`;
   };
-  const li = (x, cls = '') => { const c = (typeof x === 'object' && x.cls) || cls; return `<li class="ln${c ? ` ${esc(c)}` : ''}" style="--ln:${i++}">${esc(txt(x))}</li>`; };
+  // 53단계: 나와 닿는 소식 끝에 '할 수 있는 일' 꼬리 (누르면 그 할 일 칸으로: data-act)
+  const actTag = (x) => (x?.act?.name ? ` <span class="td-act" data-act="${esc(x.act.id)}" style="opacity:.78;font-size:.9em;white-space:nowrap">→ ${esc(x.act.name)}</span>` : '');
+  const li = (x, cls = '') => { const c = (typeof x === 'object' && x.cls) || cls; return `<li class="ln${c ? ` ${esc(c)}` : ''}" style="--ln:${i++}">${esc(txt(x))}${actTag(x)}</li>`; };
   const body = `
     <header class="td-head ln" style="--ln:${i++}"><span class="td-eye">${esc(parts.when || '이번 달')}</span><h2>${esc(safe(() => placeName(game), '') || '이 고장')}</h2></header>
     ${lead.length ? `<div class="td-lead">${lead.map((x) => `<p class="ln" style="--ln:${i++}">${esc(txt(x))}</p>`).join('')}</div>` : ''}
     ${feast ? `<p class="td-feast ln" style="--ln:${i++}"><b>${esc(feast.name)}</b> ${esc(feast.text)}</p>` : ''}
     ${met.length ? `<div class="td-sec td-met"><h3 ${ln('sub')}>마주친 사람들</h3><ul class="news">${met.map((x) => li(x)).join('')}</ul></div>` : ''}
-    ${news.length || heard.length ? `<div class="td-sec td-heard"><h3 ${ln('sub')}>들려온 소식</h3>${heardList()}</div>` : ''}
+    ${news.length || heard.length || T.farFold.length ? `<div class="td-sec td-heard"><h3 ${ln('sub')}>들려온 소식</h3>${heardList()}</div>` : ''}
     ${quiet ? `<p class="note ln" style="--ln:${i++}">조용한 달이었다. 별다른 소문은 없다.</p>` : ''}
     ${parts.summary && !parts.results ? `<div class="td-sec td-sum ln" style="--ln:${i++}">${parts.summary}</div>` : ''}
     ${parts.world ? `<div class="ln" style="--ln:${i++}">${parts.world}</div>` : ''}`;

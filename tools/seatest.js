@@ -62,6 +62,7 @@ function scene(g, kind, re, data = {}) {
   const pl0 = L(g).place;
   for (let i = 0; i < 6 && !done && !g.over; i++) {
     crimeState(g).jailed = null; // 다른 갈래 사건으로 갇히면 부두에 못 나간다: 이 점검은 배 타기 자체만 본다
+    if (L(g).travel && L(g).travel.from === pl0 && !L(g).travel.sea) L(g).travel = null; // 53단계(도우미3): 주사위가 바뀌자 다른 사건으로 뭍길을 떠난 판이 나왔다. 뭍길 여행이면 부두로 되돌린다
     if (L(g).place !== pl0 && !L(g).travel) L(g).place = pl0; // 다른 사건으로 고장을 옮겼으면 부두로 되돌린다 (난수에 따라 갈리지 않게)
     if (!L(g).queue.some((x) => x.kind === kind) && L(g).scene?.kind !== kind) queueScene(g, kind, data, { first: true });
     month(g, ['rest'], (k, labels) => { if (k !== kind) return -1; done = true; return labels.findIndex((l) => re.test(l)); });

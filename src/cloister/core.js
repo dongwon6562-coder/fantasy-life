@@ -73,7 +73,7 @@ export function logC(g, text) {
   if (s.log.length > 30) s.log.splice(0, s.log.length - 30);
 }
 export const vowed = (g) => !!C(g).vow;
-export const inHouse = (g) => vowed(g) && HOUSES[C(g).vow.house].place === here(g) && !L(g).travel;
+export const inHouse = (g) => vowed(g) && HOUSES[C(g)?.vow?.house]?.place === here(g) && !L(g).travel;
 export const hermitHere = (g) => !!C(g).hermit && C(g).hermit.place === here(g) && !L(g).travel;
 export const houseOf = (g) => (C(g).vow ? C(g).houses[C(g).vow.house] : null);
 

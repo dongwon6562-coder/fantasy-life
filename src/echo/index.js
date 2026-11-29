@@ -41,6 +41,8 @@ export function echoState(g) {
   s.seq ??= 1;
   s.sceneAt ??= -99;
   s.recentAt ??= {};  // 같은 장면에서 빚이 몰리지 않게: 장면 id → 달
+  s.came ??= {};      // 온 사람 → { at 달, n 번 }: 한 사람이 줄지어 오지 않게
+  s.rot ??= {};       // 글 묶음 → 마지막으로 쓴 자리 (돌려 쓰기)
   s.returned ??= 0;
   s.tally ??= { returned: 0, mine: 0, inherited: 0, recorded: 0, repay: 0, reckon: 0, due: 0, faded: 0 };
   return s;
@@ -183,6 +185,10 @@ function monthTick(g) {
   if (!comer) { // 갚을 사람도 따질 사람도 남지 않았다
     s.owed = s.owed.filter((x) => x !== due); s.tally.faded += 1; return;
   }
+  // 한 사람이 줄지어 오지 않게: 열 해 안에 왔던 사람의 다른 빚은 뒤로 미루고, 두 번 온 사람의 빚은 흐려진다
+  const wk = comer.byId ?? `n:${comer.by}`, seen = (s.came ??= {})[wk];
+  if (seen && seen.n >= 2) { s.owed = s.owed.filter((x) => x !== due); s.tally.faded += 1; return; }
+  if (seen && now - seen.at < 120) { due.due = seen.at + 120 + (due.id % 24); return; }
   s.sceneAt = now;
   queueScene(g, due.kind === 'promise' ? 'ec_due' : (due.bad ? 'ec_reckon' : 'ec_repay'), { oid: due.id, ...comer });
 }
@@ -211,20 +217,30 @@ function cOf(g, s, o) {
   return { by: s.by, by1: s.by1 ?? s.by, here: o.place === (L(g).place ?? 'ern'), dead: s.dead, orig: s.orig, what: o.what, ago: agoWord(g, o), place: placeName(o.place), inh: o.inh, pw: o.pw ?? '', pn: o.pn ?? '', gift: s.gift ?? 0, fine: s.fine ?? 0 };
 }
 const fillT = (str, c) => String(str).replace(/\$\{(\w+)(?::([^}]+))?\}/g, (_, k, js) => { const v = String(c[k] ?? ''); return js ? J(v, js) : v; });
+// 돌려 쓰기: 같은 글 묶음에서 바로 앞에 쓴 것을 다시 쓰지 않는다 (한 삶에 스무 번 돌아와도 글이 줄지어 되풀이되지 않게)
+function rot(g, key, arr) {
+  const r = (S(g).rot ??= {});
+  const i = (r[key] = ((r[key] ?? -1) + 1)) % arr.length;
+  return arr[i];
+}
+const rotIx = (g, s, key, arr) => (s[`_${key}`] ??= Math.max(0, arr.indexOf(rot(g, key, arr))));
 function openText(g, s, o) {
   const c = cOf(g, s, o);
   const key = o.kind === 'blind' ? (o.bad ? 'blindBad' : 'blindGood') : o.kind;
   const arr = T.OPEN[key] ?? T.OPEN.help;
   // 무슨 일이었는지는 늘 한 줄로 밝힌다 ("그때 그 일, 529년 가을, 바르카에서 … 일이었다.")
-  return `${arr[(o.id + o.gen) % arr.length](c)} 그때 그 일, ${J(o.what, '이었/였')}다.`;
+  return `${arr[rotIx(g, s, `o_${key}`, arr)](c)} 그때 그 일, ${J(o.what, '이었/였')}다.`;
 }
 const tagOf = (g, s, o, kind) => ({ echo: { what: o.inh ? `${o.pw} ${o.pn}: ${o.what}` : o.what, who: s.by1 ?? s.by ?? null, kind, ago: Math.max(0, Math.round((mi(g) - (o.y * 12 + o.m)) / 12)), inherited: !!o.inh } });
 const need = (g, s) => !!owedOf(g, s);
+const titleOf = (g, s, key) => T.TITLES[key][rotIx(g, s, `t_${key}`, T.TITLES[key])];
 function closeOut(g, s, o, kind, text) {
   const st = S(g);
   st.owed = st.owed.filter((x) => x !== o);
   st.returned += 1; st.tally.returned += 1; st.tally[kind] = (st.tally[kind] ?? 0) + 1;
   if (o.inh) st.tally.inherited += 1; else st.tally.mine += 1;
+  const wk = s.byId ?? `n:${s.by}`, seen = (st.came ??= {})[wk];
+  st.came[wk] = { at: mi(g), n: (seen?.n ?? 0) + 1 };
   st.back.unshift({ what: o.what, who: s.by1 ?? s.by ?? null, kind, y: g.date.year, m: g.date.month, text, inherited: !!o.inh });
   if (st.back.length > 16) st.back.length = 16;
 }
@@ -235,8 +251,8 @@ const deedAx = (o) => T.KINDS[o.kind]?.deed ?? 'kind';
 
 defineScene('ec_repay', {
   need,
-  title: (g, s) => (owedOf(g, s).inh ? '대를 넘어 돌아온 빚' : '그때 그 일이 돌아오다'),
-  text: (g, s) => { const o = owedOf(g, s); s.gift ??= giftOf(g, o); return `${openText(g, s, o)} ${T.REPAY_OFFER[o.id % T.REPAY_OFFER.length](cOf(g, s, o))}`; },
+  title: (g, s) => titleOf(g, s, owedOf(g, s).inh ? 'repayInh' : 'repay'),
+  text: (g, s) => { const o = owedOf(g, s); s.gift ??= giftOf(g, o); return `${openText(g, s, o)} ${T.REPAY_OFFER[rotIx(g, s, 'offer', T.REPAY_OFFER)](cOf(g, s, o))}`; },
   extra: (g, s) => tagOf(g, s, owedOf(g, s), 'repay'),
   choices: () => [
     { label: '고맙게 받는다', key: 'take' },
@@ -246,9 +262,9 @@ defineScene('ec_repay', {
   resolve(g, rng, s, key) {
     const o = owedOf(g, s), c = cOf(g, s, o), p = byId(g, s.byId);
     let t;
-    if (key === 'take') { g.player.money += c.gift; t = T.RESULT.takeGift[o.id % T.RESULT.takeGift.length]; }
-    else if (key === 'refuse') { deed(g, 'generous', 4, `${g.player.name}에게 은혜를 갚으러 갔더니 받지 않더라는 이야기가 돈다.`); if (p) rel(p).affection = clamp((p.affection ?? 0) + 15, -100, 100); t = T.RESULT.refuse[o.id % T.RESULT.refuse.length]; }
-    else { g.player.money += Math.round(c.gift / 2); stress(g, -6); if (p) rel(p).affection = clamp((p.affection ?? 0) + 10, -100, 100); t = T.RESULT.favor[o.id % T.RESULT.favor.length]; }
+    if (key === 'take') { g.player.money += c.gift; t = rot(g, 'takeGift', T.RESULT.takeGift); }
+    else if (key === 'refuse') { deed(g, 'generous', 4, `${g.player.name}에게 은혜를 갚으러 갔더니 받지 않더라는 이야기가 돈다.`); if (p) rel(p).affection = clamp((p.affection ?? 0) + 15, -100, 100); t = rot(g, 'refuse', T.RESULT.refuse); }
+    else { g.player.money += Math.round(c.gift / 2); stress(g, -6); if (p) rel(p).affection = clamp((p.affection ?? 0) + 10, -100, 100); t = rot(g, 'favor', T.RESULT.favor); }
     deed(g, deedAx(o), 2, null);
     if (p) remember(g, p, `${g.player.name}에게 그때의 빚을 갚았다`, 1, { tag: `echo${o.id}` });
     const out = fillT(t, { by: s.by });
@@ -259,8 +275,8 @@ defineScene('ec_repay', {
 
 defineScene('ec_reckon', {
   need,
-  title: (g, s) => (owedOf(g, s).inh ? '대를 넘어 따지러 온 사람' : '그때 그 일을 따지러 오다'),
-  text: (g, s) => { const o = owedOf(g, s); s.fine ??= fineOf(g, o); return `${openText(g, s, o)} ${T.RECKON_ASK[o.id % T.RECKON_ASK.length](cOf(g, s, o))}`; },
+  title: (g, s) => { const o = owedOf(g, s); return titleOf(g, s, o.inh ? 'reckonInh' : o.kind === 'witness' ? 'witness' : 'reckon'); },
+  text: (g, s) => { const o = owedOf(g, s); s.fine ??= fineOf(g, o); return `${openText(g, s, o)} ${T.RECKON_ASK[rotIx(g, s, 'ask', T.RECKON_ASK)](cOf(g, s, o))}`; },
   extra: (g, s) => tagOf(g, s, owedOf(g, s), 'reckon'),
   choices: (g, s) => [
     { label: o_inh(g, s) ? '집안을 대신해 고개를 숙인다' : '고개를 숙이고 사과한다', key: 'sorry' },
@@ -271,13 +287,13 @@ defineScene('ec_reckon', {
     const o = owedOf(g, s), p = byId(g, s.byId);
     let t;
     if (key === 'pay' && !spend(g, s.fine)) key = 'sorry';
-    if (key === 'pay') { t = T.RESULT.pay[o.id % 2]; if (p) rel(p).affection = clamp((p.affection ?? 0) + 5, -100, 100); }
+    if (key === 'pay') { t = rot(g, 'pay', T.RESULT.pay); if (p) rel(p).affection = clamp((p.affection ?? 0) + 5, -100, 100); }
     else if (key === 'sorry') {
-      if (check(rng, statOf(g, 'cha') + (o.inh ? 10 : 0) + (o.kind === 'snub' || o.kind === 'insult' ? 6 : 0), 30)) { t = (o.inh ? T.RESULT.sorryInh : T.RESULT.sorryOk)[o.id % 2]; deed(g, 'honest', 3, null); if (p) rel(p).affection = clamp((p.affection ?? 0) + 10, -100, 100); }
-      else { t = T.RESULT.sorryBad[o.id % 2]; stress(g, 6); deed(g, deedAx(o), -5, `${o.inh ? `${g.player.name}네 집안이` : J(g.player.name, '이/가')} 예전에 한 일이 들춰졌다.`); if (p) addGrudge(g, p, 15, o.kind === 'betray' ? '배신' : '묵은 일'); }
+      if (check(rng, statOf(g, 'cha') + (o.inh ? 10 : 0) + (o.kind === 'snub' || o.kind === 'insult' ? 6 : 0), 30)) { t = (o.inh ? rot(g, 'sorryInh', T.RESULT.sorryInh) : rot(g, 'sorryOk', T.RESULT.sorryOk)); deed(g, 'honest', 3, null); if (p) rel(p).affection = clamp((p.affection ?? 0) + 10, -100, 100); }
+      else { t = rot(g, 'sorryBad', T.RESULT.sorryBad); stress(g, 6); deed(g, deedAx(o), -5, `${o.inh ? `${g.player.name}네 집안이` : J(g.player.name, '이/가')} 예전에 한 일이 들춰졌다.`); if (p) addGrudge(g, p, 15, o.kind === 'betray' ? '배신' : '묵은 일'); }
     } else {
-      if (check(rng, statOf(g, 'wil') + statOf(g, 'cha') / 2, 42)) { t = T.RESULT.standWin[0]; deed(g, 'brave', 3, null); }
-      else { t = T.RESULT.stand[o.id % 2]; stress(g, 4); deed(g, deedAx(o), -6, `${o.inh ? `${g.player.name}네 집안이` : J(g.player.name, '이/가')} 예전에 한 일을 두고 말이 많다.`); if (p) addGrudge(g, p, 25, o.kind === 'betray' ? '배신' : '묵은 일'); }
+      if (check(rng, statOf(g, 'wil') + statOf(g, 'cha') / 2, 42)) { t = rot(g, 'standWin', T.RESULT.standWin); deed(g, 'brave', 3, null); }
+      else { t = rot(g, 'stand', T.RESULT.stand); stress(g, 4); deed(g, deedAx(o), -6, `${o.inh ? `${g.player.name}네 집안이` : J(g.player.name, '이/가')} 예전에 한 일을 두고 말이 많다.`); if (p) addGrudge(g, p, 25, o.kind === 'betray' ? '배신' : '묵은 일'); }
     }
     const out = fillT(t, { by: s.by, pw: o.pw ?? '부모' });
     closeOut(g, s, o, 'reckon', out);
@@ -288,8 +304,8 @@ const o_inh = (g, s) => !!owedOf(g, s)?.inh;
 
 defineScene('ec_due', {
   need,
-  title: () => '오래된 약속',
-  text: (g, s) => { const o = owedOf(g, s); s.fine ??= clamp(fineOf(g, o) - 10, 10, 50); return `${openText(g, s, o)} ${T.DUE_ASK[o.id % 2](cOf(g, s, o))}`; },
+  title: (g, s) => titleOf(g, s, 'due'),
+  text: (g, s) => { const o = owedOf(g, s); s.fine ??= clamp(fineOf(g, o) - 10, 10, 50); return `${openText(g, s, o)} ${T.DUE_ASK[rotIx(g, s, 'dueask', T.DUE_ASK)](cOf(g, s, o))}`; },
   extra: (g, s) => tagOf(g, s, owedOf(g, s), 'reckon'),
   choices: (g, s) => [
     ...(canSpend(g, s.fine ?? 10) ? [{ label: `약속을 지킨다 (은화 ${s.fine ?? 10}닢)`, key: 'keep' }] : []),
@@ -299,10 +315,10 @@ defineScene('ec_due', {
   resolve(g, rng, s, key) {
     const o = owedOf(g, s), p = byId(g, s.byId);
     if (key === 'keep' && !spend(g, s.fine)) key = 'break';
-    if (key === 'delay') { o.tries += 1; o.due = mi(g) + 12; return fillT(T.RESULT.delay[0], { by: s.by }); }
+    if (key === 'delay') { o.tries += 1; o.due = mi(g) + 12; return fillT(rot(g, 'delay', T.RESULT.delay), { by: s.by }); }
     let t;
-    if (key === 'keep') { tired(g, 15); deed(g, 'honest', 5, `${J(g.player.name, '은/는')} 한 번 한 약속은 지킨다는 말이 돈다.`); if (p) rel(p).affection = clamp((p.affection ?? 0) + 15, -100, 100); t = T.RESULT.keep[o.id % 2]; }
-    else { deed(g, 'honest', -6, `${J(g.player.name, '이/가')} 오래전 약속을 저버렸다는 말이 돈다.`); if (p) addGrudge(g, p, 12, '저버린 약속'); t = T.RESULT.breakIt[0]; }
+    if (key === 'keep') { tired(g, 15); deed(g, 'honest', 5, `${J(g.player.name, '은/는')} 한 번 한 약속은 지킨다는 말이 돈다.`); if (p) rel(p).affection = clamp((p.affection ?? 0) + 15, -100, 100); t = rot(g, 'keep', T.RESULT.keep); }
+    else { deed(g, 'honest', -6, `${J(g.player.name, '이/가')} 오래전 약속을 저버렸다는 말이 돈다.`); if (p) addGrudge(g, p, 12, '저버린 약속'); t = rot(g, 'breakIt', T.RESULT.breakIt); }
     const out = fillT(t, { by: s.by });
     closeOut(g, s, o, key === 'keep' ? 'repay' : 'reckon', out);
     S(g).tally.due += 1;
