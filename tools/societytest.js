@@ -90,7 +90,8 @@ let npcMatches = 0; let npcScandals = 0;
   const g = newGame({ name: '레온', sex: 'm', familyId: 'count_bastard', mode: 'free', seed: 3620 });
   adult(g, 20); g.player.money = 300;
   // 53단계 도우미4: 어른 고비 철 장면이 끼어 길이 바뀌자 여덟 해 안에 연회가 한 번뿐인 판이 나왔다. 열 해로 늘린다
-  for (let m = 0; m < 10 * 12 && !g.over; m++) { g.player.money = Math.max(g.player.money, 300); endMonth(g, [{ id: 'rest' }]); resolveAll(g); checkMonth(g); if (m % 24 === 0) checkInfo(g); }
+  // 54단계 도우미2: 아무거나 고르다 보면 '떠날까' 장면(ar_move)에서 에른으로 옮겨 가 사교 철이 끊기는 판이 나왔다. 이 점검은 왕도·성읍에 사는 삶만 보므로 베르덴에 붙잡아 둔다
+  for (let m = 0; m < 10 * 12 && !g.over; m++) { g.player.money = Math.max(g.player.money, 300); endMonth(g, [{ id: 'rest' }]); resolveAll(g); checkMonth(g); if (L(g).place !== 'verden' && !L(g).travel) L(g).place = 'verden'; if (m % 24 === 0) checkInfo(g); }
   ok((scenes.so_invite ?? 0) >= 3 && (scenes.so_party ?? 0) >= 2, `초대장 ${JSON.stringify(scenes)}`);
   ok(societyState(g).me.ton > 0 || (scenes.so_invite ?? 0) > 0, '체면');
   ok((kinds.season ?? 0) >= 1, '사교 철 글');
