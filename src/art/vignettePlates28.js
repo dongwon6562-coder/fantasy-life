@@ -231,10 +231,14 @@ export const PLATES28 = {
   filial(v) { return (FILIAL28[v.variant] ?? flBedside)(v); },
 };
 
-// 장면 → 판. 공성(sg_·siege_)과 부모 모시기 장면 id는 도우미3·2 PR이 들어오면 표에 채운다. 그 전에는 낱말로 고른다.
+// 장면 → 판. 공성(sg_·siege_) 장면 id는 도우미3 PR이 들어오면 표에 채운다. 그 전에는 낱말로 고른다.
 export const FO_ART = { fo_kiln: 'forest:kiln', fo_poacher: 'forest:keeper', fo_feller: 'forest:fell', fo_fire: 'forest:fire', fo_caught: 'forest:keeper', fo_taboo: 'forest:grove' };
 export const SG_ART = {};
-export const FL_ART = {};
+export const FL_ART = {
+  fi_who: 'filial:quarrel', fi_nurse: 'filial:bedside', fi_fog: 'filial:bedside', fi_letter: 'filial:letter', fi_quarrel: 'filial:quarrel',
+  fi_missed: 'filial:letter', fi_wish: 'filial:bedside', fi_words: 'filial:bedside', fi_share: 'filial:quarrel', fi_elf: 'filial:bedside',
+  filial_visit: 'filial:bedside', filial_care: 'filial:bedside', filial_send: 'filial:letter',
+};
 const SG_WORDS = [[/굶|배급|식량|빵|쥐|곡식|창고|hunger|ration/, 'siege:hunger'], [/진지|참호|투석기|땅굴|공성|사절|camp|trebuchet/, 'siege:camp']];
 const FL_WORDS = [[/편지|멀리|객지|소식|letter/, 'filial:letter'], [/형제|누가 모실|다툼|몫|나누|quarrel/, 'filial:quarrel']];
 const byWords = (table, ...texts) => { for (const t of texts) for (const [re, art] of table) if (re.test(t)) return art; return null; };
