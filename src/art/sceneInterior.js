@@ -498,7 +498,7 @@ function draw(kind, year, month, place) {
   interiorNear(ctx, kind, e); // 51단계: 내 앞 탁자·의자 등받이·들보 (폰에 보이는 가운데)
   nearEdge(ctx, '#0b0705');
   paintFinish(ctx, W, H, { ...S, tod: S.tod === 'day' ? 'dusk' : S.tod }, { hz: 0.62, land: false, strength: 0.9, edgeK: 1.4 });
-  handVeil(ctx, cv.width, cv.height, 0.55); // 53단계: 손그림 결을 엷게
+  handVeil(ctx, cv.width, cv.height, 0.3); // 53단계: 손그림 결을 엷게 (헤드: 0.55는 폰에서 안개 낀 듯 흐려 보여 0.3으로)
   grain(ctx);
   const url = canvasUrl(cv, 'image/jpeg', 0.88);
   noteMotion(url, { kind: 'scene', w: W, h: H, weather: 'clear', tod: S.tod, wins: e.wins.slice(0, 24), indoor: true });

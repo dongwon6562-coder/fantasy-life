@@ -127,7 +127,7 @@ function draw(year, month, famine, plague, place, calamity, era) {
   gradeScene(ctx, S, { month, lit: e.lit, blight: !!P.blight, dry: !!P.dry }); // 46단계: 대비·계절 색·하늘 빛·밤 불빛
   paintFinish(ctx, W, H, S, { hz: HZ / H });
   nearStage(ctx, S, P, D, layout, rng(D.seed * 13 + 7), wr); // 51단계: 폰에 보이는 가운데에 가까운 나무와 둔덕 (먼 곳 안개 뒤에 그린다)
-  handVeil(ctx, cv.width, cv.height, 0.55); // 53단계: 손그림 결을 엷게
+  handVeil(ctx, cv.width, cv.height, 0.3); // 53단계: 손그림 결을 엷게 (헤드: 0.55는 폰에서 안개 낀 듯 흐려 보여 0.3으로)
   grain(ctx);
   land.width = land.height = 0;
   const url = canvasUrl(cv, 'image/jpeg', 0.88);
