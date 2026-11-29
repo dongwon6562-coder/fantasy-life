@@ -136,11 +136,12 @@ ok((scenes.pe_young ?? 0) + (scenes.pe_parting ?? 0) >= 1, `어린 시절 장면
   let gave = false, repaid = false;
   for (let k = 0; k < 400 && !repaid; k++) {
     endMonth(h2, [{ id: 'rest' }]);
-    if (!gave) { c2.lastMet = Math.min(c2.lastMet, -999); c2.place = L(h2).place; c2.alive = true; } // 49단계: 내가 다른 고장으로 옮겨 가도 따라오게 (씨앗 하나에 매이지 않게)
+    if (!gave) { c2.lastMet = Math.min(c2.lastMet, -999); c2.place = L(h2).place; c2.alive = true; if (h2.friends?.list) h2.friends.list = h2.friends.list.filter((f) => f.pid !== c2.pid); } // 53단계 도우미4: 이 동세대와 가까운 벗이 되어 버리면 '마주침' 장면에서 빠진다(흐름이 바뀌어 그런 판이 나옴). 벗 사이는 잠시 지운다 // 49단계: 내가 다른 고장으로 옮겨 가도 따라오게 (씨앗 하나에 매이지 않게)
     for (let j = 0; j < 8 && h2.pendingEvent; j++) {
       const kind = L(h2).scene?.kind ?? h2.pendingEvent.id;
       let idx = 0;
-      if (kind === 'pe_cross' || kind === 'pe_ask') { idx = 1; if (L(h2).scene?.mode === 'down' || kind === 'pe_ask') gave = true; }
+      // 53단계 도우미4: 길이 바뀌어 돈을 준 뒤 다시 만난 자리에서 둘째 선택(부탁하기)으로 빚이 뒤집히는 판이 나왔다. 준 뒤에는 첫 선택
+      if ((kind === 'pe_cross' && !gave) || kind === 'pe_ask') { idx = 1; if (L(h2).scene?.mode === 'down' || kind === 'pe_ask') gave = true; }
       if (kind === 'pe_repay') repaid = true;
       resolveEvent(h2, rngOf(h2), kind === 'heir' ? 0 : idx);
     }

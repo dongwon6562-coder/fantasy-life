@@ -122,7 +122,7 @@ const checkInfo = (g) => {
 // 1) 징집되고, 전쟁이 끝나면 돌아오거나 돌아오지 못한다
 {
   let drafted = 0, dead = 0, widows = 0, orphans = 0, back = 0, ruins = 0, foreign = 0, returns = 0;
-  for (let t = 0; t < 6; t++) {
+  for (let t = 0; t < 7; t++) { // 53단계 도우미4: 고비 철로 길이 바뀌어 적국 출신 이웃이 한 판에만 왔다. 여섯 판 → 일곱 판
     const g = adult(10 + t);
     for (let i = 0; i < 6; i++) family(g);
     const v = aftermathState(g);

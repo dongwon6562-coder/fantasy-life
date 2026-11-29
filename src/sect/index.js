@@ -418,6 +418,7 @@ defineScene('sx_gather', {
   resolve(g, rng, s, key) {
     const st = S(g), x = mySect(g), m = st.me;
     const nt = m.nights = (m.nights ?? 0) + 1; // 같은 밤 글이 잇달아 나오지 않게 돌린다
+    if (key === 'give' && g.player.money < 5) return '바구니 앞에서 주머니를 뒤졌지만 은화 다섯 닢이 없었다. 손을 거두고 고개만 숙였다.'; // 53단계: 장면이 뜬 뒤 돈이 줄면 음수가 되던 것
     if (key === 'give') { g.player.money -= 5; x.purse += 5; m.gave += 5; m.zeal = clamp(m.zeal + 5, 0, 100); return '은화를 바구니에 넣었다. 누가 얼마를 넣는지 아무도 보지 않았다. 그게 이 모임에서 제일 좋은 점이었다.'; }
     if (key === 'bring') {
       const p = living(g).filter((q) => q.known && !q.isPlayer && !q.sect && !q.away && (q.place ?? 'ern') === here(g) && q.ageMonths >= 16 * 12 && (q.affection ?? 0) >= 20)[0];
