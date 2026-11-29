@@ -65,8 +65,15 @@ export function renderPeople(game, ui) {
   const fold = (f === 'all' || f === 'family') && sort !== 'name';
   const goneAll = fold ? list.filter((p) => !isHere(p)) : [];
   const useFold = goneAll.length > 3 && goneAll.length < list.length;
-  const here = useFold ? list.filter(isHere) : list;
+  const here0 = useFold ? list.filter(isHere) : list;
   const gone = useFold ? goneAll : [];
+  // 54단계: 오래 살면 사는 사람도 수십 명. '모두'에서는 식구·정 깊은 사람·원수·한 해 안에 본 사람만 위에, 나머지는 '먼 사람'으로 접는다
+  const now = game.date.year * 12 + game.date.month;
+  const near = (p) => isFamily(game, p) || p.id === game.player.spouseId || Math.abs(p.affection) >= 30 || (p.rivalry ?? 0) >= 40 || p.bond === 'lover' || p.bond === 'enemy' || (p.lastSeen != null && now - p.lastSeen <= 12) || p.id === ui.person;
+  const farAll = f === 'all' && sort !== 'name' ? here0.filter((p) => isHere(p) && !near(p)) : [];
+  const useFar = farAll.length > 6 && farAll.length < here0.length;
+  const here = useFar ? here0.filter((p) => !farAll.includes(p)) : here0;
+  const far = useFar ? farAll : [];
   const card = (p) => personCard(game, ui, p, q);
   return `
   <section class="card notebook">
@@ -80,7 +87,7 @@ export function renderPeople(game, ui) {
       <label class="p-sort"><span class="sr">늘어놓기</span><select id="people-sort">${SORTS.map(([id, name]) => `<option value="${id}"${sort === id ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
     </div>
     <p class="note p-count" aria-live="polite">${q ? (shown ? `찾은 사람 ${shown}명` : '그런 사람은 이 칸에 없다.') : ''}</p>` : ''}
-    ${list.length ? `<div class="people">${here.map(card).join('')}</div>${gone.length ? `<details class="p-gone"${q || (sel && gone.includes(sel)) ? ' open' : ''}><summary>떠난 사람 ${gone.length}명 <small>세상을 떠났거나 마을을 떠난 사람</small></summary><div class="people">${gone.map(card).join('')}</div></details>` : ''}` : '<p class="note">아직 이 칸에 적힌 사람이 없다.</p>'}
+    ${list.length ? `<div class="people">${here.map(card).join('')}</div>${far.length ? `<details class="p-gone p-far"${q ? ' open' : ''}><summary>먼 사람 ${far.length}명 <small>한 해 넘게 못 봤고 정도 미움도 옅은 사람</small></summary><div class="people">${far.map(card).join('')}</div></details>` : ''}${gone.length ? `<details class="p-gone"${q || (sel && gone.includes(sel)) ? ' open' : ''}><summary>떠난 사람 ${gone.length}명 <small>세상을 떠났거나 마을을 떠난 사람</small></summary><div class="people">${gone.map(card).join('')}</div></details>` : ''}` : '<p class="note">아직 이 칸에 적힌 사람이 없다.</p>'}
     <p class="note">만난 사람은 여기에 적히고, 그 사람의 삶이 바뀌면 기록도 함께 바뀐다.</p>
   </section>`;
 }

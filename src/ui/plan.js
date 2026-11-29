@@ -1,5 +1,5 @@
 // 이번 달 계획: 위에 칸(주), 아래에 행동 카드. 칸을 누르고 카드를 누르면 들어간다.
-import { J } from '../narrative/text.js';
+import { J, splitResult } from '../narrative/text.js';
 import { availableActions, slotsFor, knownPeople, fullName } from '../game.js';
 import { ACTIONS } from '../actions.js';
 import { actionIcon, icon } from '../art/icons.js';
@@ -87,7 +87,7 @@ function bindTpl(game, ui, rerender) {
   $$('[data-tpl]').forEach((b) => b.onclick = () => {
     const k = b.dataset.tpl;
     if (k === 'last') applyTpl(game, ui, ui.lastPlan, true);
-    else { const t = tpls()[+k]; if (t) applyTpl(game, ui, t.plan, t.life === lifeId(game)); }
+    else { const t = tpls()[+k]; if (t) applyTpl(game, ui, t.plan, t.life === lifeKey(game)); }
     rerender();
   });
   const open = $('#tpl-open');
@@ -99,7 +99,7 @@ function bindTpl(game, ui, rerender) {
     const name = ($('#tpl-name')?.value ?? '').trim() || tplDefaultName(ui.plan);
     const list = tpls();
     if (list.length >= TPL_MAX) return;
-    list.push({ name: name.slice(0, 20), plan: ui.plan.map((c) => (c.target != null ? { id: c.id, target: c.target } : { id: c.id })), life: lifeId(game) });
+    list.push({ name: name.slice(0, 20), plan: ui.plan.map((c) => (c.target != null ? { id: c.id, target: c.target } : { id: c.id })), life: lifeKey(game) });
     setPref('planTpls', list);
     ui.tplEdit = false; ui.tplNote = null;
     rerender();
@@ -207,6 +207,27 @@ const PLACE_ACTS = {
 const PLACE_GROUP = Object.fromEntries(Object.entries(PLACE_ACTS).flatMap(([g, ids]) => ids.map((id) => [id, g])));
 const groupIndex = (id) => (PLACE_GROUP[id] ? GROUPS.findIndex(([g]) => g === PLACE_GROUP[id]) : GROUPS.findIndex(([, , re]) => re.test(id)));
 export const groupNameOf = (id) => GROUPS[groupIndex(id)]?.[1] ?? '그 밖';
+// 54단계: 묶음 순서는 요즘 자주 한 것부터. 두 해 넘게 손대지 않은 묶음(새로 생긴 일 없는)은 맨 아래 '그 밖에' 하나로 모은다.
+const OLD_MONTHS = 24;
+function orderGroups(game, groups, many, ui) {
+  try {
+    if (!many) return { groups, old: [] };
+    const use = useMap(game), d = ui.actDone, now = game.date.year * 12 + game.date.month;
+    const seen = seenMap(game) ?? {};
+    const score = (l) => l.reduce((t, a) => t + (use[a.id] ?? 0), 0);
+    const pin = (gid) => gid === 'crisis' || gid === 'dark';
+    const tracked = d && now - (d.since ?? now) >= OLD_MONTHS;
+    const isOld = (gid, l) => tracked && !pin(gid) && !l.some((a) => a.id === 'rest' || ui.newActs?.has(a.id) || (use[a.id] ?? 0) > 0
+      || (d.at?.[a.id] != null && now - d.at[a.id] < OLD_MONTHS)) && Math.max(...l.map((a) => seen[a.id] ?? 0)) >= OLD_MONTHS;
+    const keep = [], old = [];
+    for (const g of groups) (isOld(g[0], g[2]) ? old : keep).push(g);
+    const head = keep.filter(([gid]) => gid === 'crisis');
+    const tail = keep.filter(([gid]) => gid === 'dark');
+    const mid = keep.filter(([gid]) => !pin(gid)).map((g, i) => [g, score(g[2]), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(([g]) => g);
+    if (old.length < 2) return { groups: [...head, ...mid, ...old, ...tail], old: [] };
+    return { groups: [...head, ...mid, ...tail], old };
+  } catch (e) { console.error(e); return { groups, old: [] }; }
+}
 function groupActs(acts) {
   const out = GROUPS.map(([id, name]) => [id, name, []]);
   const etc = ['etc', '그 밖', []];
@@ -216,18 +237,29 @@ function groupActs(acts) {
   }
   return [...out, etc].filter(([, , l]) => l.length);
 }
-const actCard = (a, ui, counts, why = '') => `<button class="act${ui.newActs?.has(a.id) ? ' is-new' : ''}" data-act="${a.id}" aria-pressed="${ui.plan[ui.active].id === a.id}">
+// 54단계: 설명은 처음 몇 번만 길게. 세 번 넘게 해 본 일은 지난 결과 수치 한 줄, 없으면 설명을 접는다 (40년에 쉬기 설명 272번 되풀이)
+const DESC_FULL = 3;
+function descOf(a, ui) {
+  const d = ui.actDone;
+  const n = d?.c?.[a.id] ?? 0;
+  if (n < DESC_FULL || a.id?.startsWith?.('crisis')) return `<span class="ds">${esc(a.desc ?? '')}</span>`;
+  const g = d.last?.[a.id];
+  return g ? `<span class="ds ds-last">지난번 ${esc(g)}</span>` : '';
+}
+const actCard = (a, ui, counts, why = '') => `<button class="act${ui.newActs?.has(a.id) ? ' is-new' : ''}${(ui.actDone?.c?.[a.id] ?? 0) >= DESC_FULL ? ' is-known' : ''}" title="${esc(a.desc ?? '')}" data-act="${a.id}" aria-pressed="${ui.plan[ui.active].id === a.id}">
           <span class="ic">${actionIcon(a, 30)}</span>
           <span class="nm">${esc(a.name)}${ui.newActs?.has(a.id) ? '<i class="new-tag">새로</i>' : ''}${why ? `<i class="why-tag">${esc(why)}</i>` : ''}</span>
-          <span class="ds">${esc(a.desc ?? '')}</span>
+          ${descOf(a, ui)}
           ${counts[a.id] ? `<span class="cnt" aria-label="${counts[a.id]}칸에 들어 있음">${counts[a.id]}</span>` : ''}
         </button>`;
 
 // 자주 하는 일: 이 삶에서 달마다 고른 일을 기억해 두고(이 기기, 오래된 달은 옅어진다) 맨 위에 모아 보인다.
 // 보여 주는 방식만 바꾼다: 할 수 있는 일 목록(available)은 그대로.
+// 이 삶의 열쇠. uid가 없는 예전 저장은 lifeId의 태어난 해가 생일 앞뒤로 한 해씩 흔들려 해마다 기록이 지워졌다(54단계에 찾음)
+const lifeKey = (game) => (game.uid ? lifeId(game) : `${game.player?.id}|${game.player?.familyId ?? ''}|${game.mode}`);
 function useMap(game) {
   const u = prefs().actUse;
-  return u && u.life === lifeId(game) && u.c && typeof u.c === 'object' ? u.c : {};
+  return u && u.life === lifeKey(game) && u.c && typeof u.c === 'object' ? u.c : {};
 }
 export function noteActUse(game, plan) {
   noteActSeen(game);
@@ -235,7 +267,7 @@ export function noteActUse(game, plan) {
     const c = { ...useMap(game) };
     for (const k of Object.keys(c)) { c[k] = Math.round(c[k] * 0.85 * 100) / 100; if (c[k] < 0.3) delete c[k]; }
     for (const s of plan ?? []) if (s?.id && s.id !== 'rest') c[s.id] = (c[s.id] ?? 0) + 1;
-    setPref('actUse', { life: lifeId(game), c });
+    setPref('actUse', { life: lifeKey(game), c });
   } catch (e) { console.error(e); }
 }
 const usualActs = (game, acts) => {
@@ -244,15 +276,35 @@ const usualActs = (game, acts) => {
 };
 
 // 53단계: 이 삶에서 몇 달이나 보였는지(이 기기). 한 번도 못 본 일은 '새로', 드물게 보이는 일은 지금 형편에서 생긴 기회로 본다.
+// 해 본 횟수와 지난 결과 수치 (이 삶, 이 기기). 달을 보낸 뒤 game.lastResults로 적는다
+function doneMap(game) {
+  const u = prefs().actDone;
+  return u && u.life === lifeKey(game) && u.c && typeof u.c === 'object' ? u : null;
+}
+export function noteActDone(game) {
+  try {
+    const now = game.date.year * 12 + game.date.month;
+    const d = doneMap(game) ?? { c: {}, last: {}, at: {}, since: now };
+    const c = { ...d.c }, last = { ...(d.last ?? {}) }, at = { ...(d.at ?? {}) };
+    for (const r of game.lastResults ?? []) {
+      if (!r?.id || r.skip) continue;
+      c[r.id] = Math.min(999, (c[r.id] ?? 0) + 1);
+      at[r.id] = now;
+      const g = (splitResult(r.text).gains || '').split(/,\s*/).filter((x) => x && !/[+-]0(\.0)?$/.test(x.trim())).join(', '); // '+0.0'은 빼고
+      if (g) last[r.id] = g.length > 40 ? g.slice(0, 38) + '…' : g; else delete last[r.id];
+    }
+    setPref('actDone', { life: lifeKey(game), c, last, at, since: d.since ?? now });
+  } catch (e) { console.error(e); }
+}
 function seenMap(game) {
   const u = prefs().actSeen;
-  return u && u.life === lifeId(game) && u.c && typeof u.c === 'object' ? u.c : null;
+  return u && u.life === lifeKey(game) && u.c && typeof u.c === 'object' ? u.c : null;
 }
 function noteActSeen(game) {
   try {
     const c = { ...(seenMap(game) ?? {}) };
     for (const a of availableActions(game)) c[a.id] = Math.min(999, (c[a.id] ?? 0) + 1);
-    setPref('actSeen', { life: lifeId(game), c });
+    setPref('actSeen', { life: lifeKey(game), c });
   } catch (e) { console.error(e); }
 }
 /** 이번 달 처음 보는 할 일 (이 삶에서 처음 고를 수 있게 된 것). 기록이 없으면(첫 달·예전 저장) 아무것도 새로 치지 않는다 */
@@ -302,9 +354,12 @@ export function renderPlan(game, ui) {
   const activeAct = ACTIONS.find((a) => a.id === ui.plan[ui.active].id);
   const counts = {};
   ui.plan.forEach((c) => { counts[c.id] = (counts[c.id] ?? 0) + 1; });
-  const groups = groupActs(acts);
+  const groups0 = groupActs(acts);
   // 53단계: 할 일이 많으면 '권할 일' 여섯 남짓만 위에 펼치고, 나머지 묶음은 모두 접힌 타일로 (펼친 묶음은 기억한다)
   ui.newActs = newActsOf(game, acts);
+  ui.actDone = doneMap(game);
+  const { groups, old } = orderGroups(game, groups0, acts.length > 12, ui);
+  const learned = Object.values(ui.actDone?.c ?? {}).reduce((t, n) => t + n, 0) >= 12; // 54단계: 석 달쯤 해 보면 안내 글을 접는다
   const rec = acts.length > 12 ? recommend(game, acts, ui.newActs) : null;
   const usual = [];
   const folded = Array.isArray(prefs().foldActs) ? prefs().foldActs : [];
@@ -322,7 +377,7 @@ export function renderPlan(game, ui) {
 
   return `
   <section class="card plan">
-    <h2>이번 달 계획 <small class="hint-wide">칸을 고르고, 아래에서 할 일을 누른다</small><small class="hint-narrow">할 일을 누르면 아래 칸에 차례로 들어간다</small></h2>
+    <h2>이번 달 계획${learned ? '' : ' <small class="hint-wide">칸을 고르고, 아래에서 할 일을 누른다</small><small class="hint-narrow">할 일을 누르면 아래 칸에 차례로 들어간다</small>'}</h2>
     ${many ? '' : `<div class="ways-row">${waysButton()}<span class="note">지금 해 볼 수 있는 일과 갈 수 있는 길</span></div>`}
     <div class="slotbar" role="tablist" aria-label="이번 달의 칸" style="--n:${n}">
       ${ui.plan.map((c, i) => {
@@ -353,7 +408,7 @@ export function renderPlan(game, ui) {
         <label class="act-find"><span class="pb-ic" aria-hidden="true">${icon('eye', 18)}</span><input type="search" id="act-q" value="${esc(ui.actQ ?? '')}" placeholder="할 일 ${acts.length}가지에서 찾기" aria-label="할 일 찾기" autocomplete="off"><span class="note" id="act-q-n" hidden></span></label>
         <div class="pb-tools">${waysButton('갈 수 있는 길')}${groups.length > 3 ? `<button class="ghost sm" id="act-fold" data-fold="${allFolded ? 0 : 1}">${allFolded ? '다 펼치기' : '다 접기'}</button>` : ''}<button class="ghost sm" id="act-compact" aria-pressed="${compact}">${compact ? '설명 보기' : '이름만'}</button></div>
       </div>` : ''}
-      ${rec?.list.length ? `<div class="act-group act-rec" id="ag-rec"><h4><span class="ag-ic">${icon('compass', 18)}</span>이번 달 권할 일</h4><p class="note">지금 형편에 맞춰 골랐다. 다른 일은 아래 묶음 ${groups.length}가지 안에 있다.</p><div class="act-grid">${rec.list.map((a) => actCard(a, ui, counts, rec.why[a.id])).join('')}</div></div>` : ''}
+      ${rec?.list.length ? `<div class="act-group act-rec" id="ag-rec"><h4><span class="ag-ic">${icon('compass', 18)}</span>이번 달 권할 일</h4>${learned ? '' : `<p class="note">지금 형편에 맞춰 골랐다. 다른 일은 아래 묶음 ${groups.length}가지 안에 있다.</p>`}<div class="act-grid">${rec.list.map((a) => actCard(a, ui, counts, rec.why[a.id])).join('')}</div></div>` : ''}
       ${usual.length >= 2 ? `<div class="act-group act-usual" id="ag-usual"><h4><span class="ag-ic">${icon('hourglass', 18)}</span>자주 하는 일</h4><div class="act-grid">${usual.map((a) => actCard(a, ui, counts)).join('')}</div></div>` : ''}
       ${groups.length > 3 && acts.length > 12 && !manyGroups ? `<nav class="act-jump" aria-label="할 일 묶음으로 가기">${groups.map(([gid, name, list]) => `<button class="ghost sm" data-act-jump="${gid}">${esc(name)} <small>${list.length}</small></button>`).join('')}</nav>` : ''}
       ${groups.map(([gid, name, list], gi) => {
@@ -367,6 +422,11 @@ export function renderPlan(game, ui) {
         const peek = list.length > 1 ? `<span class="ag-peek" aria-hidden="true">${list.slice(1, 5).map((a) => actionIcon(a, 15)).join('')}</span>` : `<span class="ag-peek one">${esc(list[0].name)}</span>`;
         return `<details class="act-group${gid === 'dark' ? ' dark' : ''}" id="ag-${gid}" data-ag="${gid}"${open ? ' open' : ''}><summary><h4>${gic}${name}</h4><span class="note">${list.length}가지${fresh ? ` <i class="new-tag">새로 ${fresh}</i>` : ''}</span>${gid === 'dark' ? '' : peek}</summary><div class="act-grid">${cards}</div></details>`;
       }).join('')}
+      ${old.length ? (() => {
+        const list = old.flatMap(([, , l]) => l);
+        const open = opened.includes('old') || list.some((a) => counts[a.id] && !(rec?.list.includes(a)));
+        return `<details class="act-group act-old" id="ag-old" data-ag="old"${open ? ' open' : ''}><summary><h4><span class="ag-ic">${icon('hourglass', 18)}</span>그 밖에 <small>몇 해 안 한 일</small></h4><span class="note">${old.slice(0, 3).map(([, n]) => n).join(' · ')}${old.length > 3 ? ` 외 ${old.length - 3}묶음` : ''} · ${list.length}가지</span></summary><div class="act-grid">${list.map((a) => actCard(a, ui, counts)).join('')}</div></details>`;
+      })() : ''}
     </div>
     ${renderTpl(game, ui)}
     <div class="actions-row plan-tools">
