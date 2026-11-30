@@ -525,7 +525,9 @@ function renderWorldMini() {
   const rows = worldHere();
   if (!rows.length) return '';
   const hot = rows.filter(([, v]) => ALARM.test(v));
-  const head = hot.length ? hot.map(([k, v]) => `${k} ${v}`).join(' · ') : '큰 변고는 없다';
+  // 54단계 헤드: 조용할 때 '큰 변고는 없다'가 한 삶에 백 번 넘게 섰다. 조용한 달엔 정세 줄 하나를 달마다 돌려 보여 준다.
+  const calm = rows.filter(([k, v]) => k && v && String(v).length <= 28);
+  const head = hot.length ? hot.map(([k, v]) => `${k} ${v}`).join(' · ') : calm.length ? (([k, v]) => `${k} ${v}`)(calm[(game.date.year * 12 + game.date.month) % calm.length]) : '큰 변고는 없다';
   // 접어 둔다: 큰 일은 접힌 줄에도 붉게 보인다 (폰에서 계획까지 덜 굴리게)
   return `<details class="world-mini">
     <summary><span class="lbl">${esc(safeTitle())}</span><span class="hd ${hot.length ? 'alarm' : ''}">${esc(head)}</span></summary>
