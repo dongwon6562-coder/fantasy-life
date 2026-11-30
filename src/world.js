@@ -3,6 +3,7 @@
 // 상태는 game.realm 하나에 모두 들어 있다. 사건(events/)이 이 값을 읽고, 가끔 바꾼다.
 import { J } from './narrative/text.js';
 import { newsNear } from './rumor/near.js';
+import { since, phaseOf, byTurn, yearsWord } from './rumor/phase.js';
 import { HOOKS } from './hooks.js';
 import { TECH, ERA_KEYS } from './techtree/nodes.js';
 
@@ -224,6 +225,12 @@ function tick(g, rng) {
     }
   } else {
     b.warMonths += 1;
+    // 54단계 도우미3: 해가 바뀔 때마다 전쟁이 어디쯤 왔는지 한 줄 (같은 '밀고 밀리는' 소식만 이어지지 않게)
+    if (b.warMonths % 12 === 0) say([
+      `전쟁이 ${yearsWord(b.warMonths - 1).replace(' 해째', ' 해')}를 넘겼다. 처음에 석 달이면 끝난다던 사람들은 이제 말이 없다.`,
+      `전쟁이 해를 넘겼다. 마을마다 돌아오지 않은 젊은이 이름을 세는 일이 늘었다.`,
+      `전쟁이 또 한 해를 넘겼다. 장터에서 전쟁 이야기를 꺼내면 다들 고개를 돌린다. 지겹다는 것이다.`,
+    ][Math.min(2, Math.floor(b.warMonths / 12) - 1)]);
     const winter = g.date.month <= 2 || g.date.month === 12;
     if (!winter) b.front += rng.normal(r.succession === 'civilwar' ? -0.6 : -0.15, 1.6);
     if (rng.chance(0.3)) say(fresh(g, rng, b.front < -3 ? [
@@ -271,6 +278,7 @@ function tick(g, rng) {
     }
     if (n.war) {
       n.warMonths += 1;
+      if (n.warMonths % 12 === 0) say(n.warMonths >= 24 ? '북부 전쟁이 또 해를 넘겼다. 변경백의 원군 요청 편지가 이제는 읽히지도 않고 쌓인다고 한다.' : '북부 전쟁이 해를 넘겼다. 그라우벨 성벽은 아직 서 있지만, 북쪽에서 내려오는 피란 수레가 끊이지 않는다.'); // 54단계 도우미3
       if (rng.chance(0.25)) say(fresh(g, rng, [
         '북부 소식: 성채도시 그라우벨의 바깥 성벽이 불탔다고 한다.',
         '북부 소식: 마족 장군 하나가 변경 기사단과 맞붙어 쓰러졌다. 대신 기사단의 절반이 돌아오지 못했다.',
@@ -381,17 +389,60 @@ function crown(g, rng, who, say, record) {
   record(`${name} 즉위`);
 }
 
+
+/* ---------- 54단계 도우미3: 오래 가는 일은 시작·한창·지침·끝 무렵으로 (정세 줄이 달마다 똑같지 않게) ---------- */
+// 화면의 경고 빛(ALARM)이 낱말로 잡으니 '전쟁'·'위독'·'내전'은 늘 남긴다
+function balhartWarWord(g) {
+  const b = g.realm.balhart, m = b.warMonths ?? 0, f = b.front ?? 0;
+  const ph = phaseOf(m, Math.abs(f) >= 6);
+  if (ph === 'start') return byTurn(g, ['전쟁이 막 터졌다', '전쟁 첫머리 · 국경에서 첫 싸움'], 1);
+  if (ph === 'end') return f < 0 ? byTurn(g, ['전쟁 끝 무렵 · 강화 말이 돈다', '전쟁 끝 무렵 · 요새를 내줄 판'], 2) : byTurn(g, ['전쟁 끝 무렵 · 제국군이 물러설 기색', '전쟁 끝 무렵 · 승전보를 기다린다'], 2);
+  const lean = f < -3 ? byTurn(g, ['밀리는 중', '요새가 하나씩 포위된다', '피란 수레가 내려온다'], 2) : f > 3 ? byTurn(g, ['우세', '제국군을 밀어붙인다', '기사단이 이긴다는 말'], 2) : byTurn(g, ['팽팽함', '밀고 밀리는 중', '전선이 꿈쩍 않는다'], 2);
+  if (ph === 'tired') return `전쟁 ${yearsWord(m)} · ${byTurn(g, ['다들 지쳤다', '징집할 사람이 바닥났다', '휴전 말이 오간다', lean], 2)}`;
+  return `전쟁 한창 · ${lean}`;
+}
+function northWarWord(g) {
+  const m = g.realm.north.warMonths ?? 0, ph = phaseOf(m);
+  if (ph === 'start') return '마왕군과 전쟁 · 봉화가 올랐다';
+  if (ph === 'tired') return `마왕군과 전쟁 ${yearsWord(m)} · ${byTurn(g, ['변경이 지쳐 간다', '성채 종까지 녹였다', '원군은 끝내 안 온다'], 2)}`;
+  return `마왕군과 전쟁 · ${byTurn(g, ['성채가 버틴다', '해협에서 싸운다', '모험가까지 불려 갔다'], 2)}`;
+}
+function brinkWord(g) {
+  const m = since(g, 'brink'), ph = phaseOf(m);
+  if (ph === 'start') return '일촉즉발';
+  if (ph === 'tired') return `${['한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][Math.max(0, Math.min(9, Math.floor(m / 12) - 1))]} 해 넘게 일촉즉발 · ${byTurn(g, ['사람들이 무뎌졌다', '오늘내일하다 해가 갔다', '국경 마을만 애가 탄다', '장사꾼들은 벌써 셈을 끝냈다', '전쟁 날 듯 안 난다'], 2)}`;
+  return `일촉즉발 · ${byTurn(g, ['국경 요새에 군대가 모인다', '제국 첩자 소문이 돈다', '기병이 국경을 넘나든다', '사신이 오가지 않는다'], 2)}`;
+}
+function massingWord(g) {
+  const m = since(g, 'massing'), ph = phaseOf(m);
+  if (ph === 'start') return '마왕군 집결';
+  if (ph === 'tired') return `마왕군 집결 ${yearsWord(m)} · ${byTurn(g, ['해협 건너 불빛이 꺼지지 않는다', '변경백의 편지가 잦아졌다', '오기만 하면 큰일이다'], 2)}`;
+  return `마왕군 집결 · ${byTurn(g, ['해협 건너 검은 돛이 늘었다', '변경 봉화대가 땔감을 쌓는다', '북쪽 피란민이 늘었다'], 2)}`;
+}
+function kingIllWord(g) {
+  const m = since(g, 'kingill'), ph = phaseOf(m);
+  if (ph === 'start') return '위독';
+  if (ph === 'tired') return byTurn(g, ['오래 위독', '위독한 채 해를 넘겼다', '위독 · 왕도는 기다림에 지쳤다', '위독 · 왕자들이 눈치만 본다', '위독 · 오늘내일한 지 오래'], 2);
+  return byTurn(g, ['위독 · 사제들이 곁을 지킨다', '위독 · 왕도가 숨죽였다', '위독 · 국상 채비 말이 돈다'], 2);
+}
+function civilWarWord(g) {
+  const m = g.realm.civilWarMonths ?? 0, ph = phaseOf(m);
+  if (ph === 'start') return '내전이 막 터졌다';
+  if (ph === 'tired') return `내전 ${yearsWord(m)} · ${byTurn(g, ['땅이 갈라졌다', '양쪽 다 지쳤다', '누가 이겨도 남는 게 없다'], 2)}`;
+  return `내전 한창 · ${byTurn(g, ['귀족들이 편을 갈랐다', '길마다 검문', '세금이 두 번 걷힌다'], 2)}`;
+}
+
 // 지금 정세를 한눈에 보여 주는 글 (화면에서 쓸 수 있게)
 export function worldSummary(g) {
   const r = g.realm;
   if (!r) return [];
   const lines = [];
-  lines.push(`국왕: ${rulerName(g)}${r.ruler === 'oswald' ? (r.king.health < 25 ? ' (위독)' : ' (병중)') : ''}`);
+  lines.push(`국왕: ${rulerName(g)}${r.ruler === 'oswald' ? (r.king.health < 25 ? ` (${kingIllWord(g)})` : ' (병중)') : ''}`);
   if (r.succession === 'contest') lines.push(`후계 다툼: 루돌프 왕자 ${Math.round(r.rudolf.support)} : 에릭 왕자 ${Math.round(100 - r.rudolf.support)}`);
-  if (r.succession === 'civilwar') lines.push(`내전 ${r.civilWarMonths}개월째`);
+  if (r.succession === 'civilwar') lines.push(`나라 안: ${civilWarWord(g)}`);
   lines.push(`영주: ${lordName(g)} (${LORD_TEMPER_NAME[r.lord.temper]})`);
-  lines.push(`발하르트: ${r.balhart.war ? `전쟁 중 (${r.balhart.front < -3 ? '밀리는 중' : r.balhart.front > 3 ? '우세' : '팽팽함'})` : r.balhart.tension > 70 ? '일촉즉발' : r.balhart.tension > 50 ? '냉랭함' : '잠잠함'}`);
-  lines.push(`북부: ${r.north.fallen ? '변경 붕괴' : r.north.war ? '마왕군과 전쟁 중' : r.north.garbes > 60 ? '마왕군 집결' : '경계 중'}`);
+  lines.push(`발하르트: ${r.balhart.war ? balhartWarWord(g) : r.balhart.tension > 70 ? brinkWord(g) : r.balhart.tension > 50 ? '냉랭함' : '잠잠함'}`);
+  lines.push(`북부: ${r.north.fallen ? '변경 붕괴' : r.north.war ? northWarWord(g) : r.north.garbes > 60 ? massingWord(g) : '경계 중'}`);
   lines.push(`마물: ${r.monsters > 70 ? '창궐' : r.monsters > 50 ? '잦음' : r.monsters > 30 ? '늘어나는 중' : '드묾'}`);
   lines.push(`빵값: 평년의 ${r.bread.toFixed(1)}배 · 세금 ${r.tax.toFixed(2)}배`);
   lines.push(`시대: ${ERAS[r.era].name}`);

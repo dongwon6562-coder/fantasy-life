@@ -7,10 +7,11 @@ import { PLACES } from '../places.js';
 import { ERAS } from '../world.js';
 import { RS, mi, here, dist, isTown, isPort, realmAt, rumorRng, placeName, fill } from './state.js';
 import { KINDS, take, diff, originOf } from './facts.js';
-import { streetPick, feastAt } from './street.js';
+import { streetPick, feastAt, feastYear } from './street.js';
+import { seenRecently, markSeen } from './seldom.js';
 
 export { KINDS as RUMOR_KINDS } from './facts.js';
-export { feastAt, streetCandidates, weatherOf } from './street.js';
+export { feastAt, feastYear, streetCandidates, weatherOf } from './street.js';
 export { dist as rumorDist } from './state.js';
 export const rumorState = RS;
 
@@ -147,7 +148,9 @@ export function rumorMonth(g) {
   const st = streetPick(g, rumorRng(g, 11), pl, R.recent);
   R.recent.push(st.key);
   if (R.recent.length > 10) R.recent.shift();
-  const fe = feastAt(g, pl);
+  let fe = feastAt(g, pl);
+  // 54단계 도우미3: 풀이는 처음(또는 열 해 만에) 한 번만, 그 밖의 해엔 그해의 작은 일
+  if (fe) { const key = `축제:${fe.name}`; if (seenRecently(g, key, 120)) fe = { name: fe.name, text: [feastYear(g, fe.name), ...(fe.extra ?? [])].join(' ') }; else { markSeen(g, key); fe = { name: fe.name, text: fe.text }; } }
   R.now = { mi: mi(g), pl, street: st.text, skey: st.key, feast: fe, heard };
 }
 HOOKS.afterMonth.push((g) => rumorMonth(g));

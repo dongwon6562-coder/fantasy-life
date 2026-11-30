@@ -14,6 +14,10 @@ import { freshLines, pickFresh, seenRecently, markSeen } from '../src/rumor/seld
 import { doorsFor } from '../src/rumor/knock.js';
 import { todayLines, renderToday } from '../src/ui/today.js';
 import { sceneLine } from '../src/senses/index.js';
+import { worldSummary } from '../src/world.js';
+import { famineLine, natureLine, natureInfo } from '../src/nature/index.js';
+import { trackRuns, phaseOf } from '../src/rumor/phase.js';
+import { rumorInfo } from '../src/rumor/index.js';
 
 const T0 = Date.now();
 SCENE_STRICT.on = true;
@@ -115,6 +119,48 @@ const next = (g) => { g.date.month = g.date.month % 12 + 1; if (g.date.month ===
     }
   }
   check(knocks >= 4 && knocks <= 12, `열 해에 문 두드림 ${knocks}번`);
+}
+
+// 54단계: 오래 가는 세상 일은 시작·한창·지침·끝 무렵으로, 정세·흉년 줄이 달마다 똑같지 않게
+{
+  check(phaseOf(1) === 'start' && phaseOf(5) === 'peak' && phaseOf(20) === 'tired' && phaseOf(8, true) === 'end', '단계 가르기');
+  const g = mk(54); grown(g, 20); stay(g, 'ern');
+  const r = g.realm; r.balhart.war = true; r.balhart.warMonths = 0; r.balhart.front = 0;
+  g.world.famine = true; g.world.famineMonths = 30; r.king.health = 10;
+  const seenW = new Set(), seenF = new Set(), phases = new Set();
+  for (let m = 0; m < 40; m++) {
+    g.date.month += 1; if (g.date.month > 12) { g.date.month = 1; g.date.year += 1; }
+    r.balhart.warMonths = m; r.balhart.front = m > 34 ? 7 : 0; g.world.famineMonths = 40 - m;
+    trackRuns(g);
+    const war = worldSummary(g).find((x) => x.startsWith('발하르트')), king = worldSummary(g).find((x) => x.startsWith('국왕'));
+    check(/전쟁/.test(war) && !BAD.test(war), `전쟁 줄: ${war}`);
+    check(/위독/.test(king) && !BAD.test(king), `왕 줄: ${king}`);
+    seenW.add(war);
+    const f = famineLine(g), nl = natureLine(g);
+    check(/흉년|흉년/.test(f + nl) && !BAD.test(f) && !BAD.test(nl), `흉년 줄: ${f} | ${nl}`);
+    seenF.add(f);
+    phases.add(/막 터졌다|첫머리/.test(war) ? 'start' : /끝 무렵/.test(war) ? 'end' : /해째/.test(war) ? 'tired' : 'peak');
+  }
+  check(phases.size === 4, `전쟁 줄이 네 단계를 지난다 ${[...phases]}`);
+  check(seenW.size >= 10, `마흔 달 전쟁 줄 갈래 ${seenW.size}`);
+  check(seenF.size >= 7, `마흔 달 흉년 줄 갈래 ${seenF.size}`);
+  r.succession = 'civilwar'; r.civilWarMonths = 5;
+  check(!worldSummary(g).some((x) => /내전: 내전/.test(x)), '내전 줄이 겹치지 않는다');
+  // 철 하늘 줄: 한 해 열두 달, 같은 철 같은 달이라도 해마다 다르게
+  const sky = new Set();
+  for (let y = 0; y < 3; y++) { g.date.year += 1; g.date.month = 7; sky.add(natureInfo(g).sky); }
+  g.world.famine = false; g.nature.active = [];
+  const sky2 = new Set();
+  for (let y = 0; y < 3; y++) { g.date.year += 1; g.date.month = 7; sky2.add(natureInfo(g).sky); }
+  check(sky2.size === 3, `여름 일곱째 달 하늘이 해마다 다르다 ${[...sky2]}`);
+  // 축제: 풀이는 처음 한 번, 이듬해부터는 그해의 작은 일
+  const h = mk(55); stay(h, 'ern'); h.date.month = 3;
+  const feastOf = () => { for (const f of HOOKS.afterMonth) { try { f(h, makeRng({ s: 3 })); } catch {} } return rumorInfo(h).feast; };
+  h.date.month = 4; const f1 = feastOf();
+  h.date.year += 1; h.date.month = 4; const f2 = feastOf();
+  h.date.year += 1; h.date.month = 4; const f3 = feastOf();
+  check(f1 && f2 && f3 && f1.name === f2.name, `축제 이름 ${f1?.name} ${f2?.name}`);
+  check(f1 && f2 && f1.text !== f2.text && f2.text !== f3.text && !BAD.test(f2.text), `축제 글이 해마다 다르다: ${f1?.text} / ${f2?.text} / ${f3?.text}`);
 }
 
 console.log(fail ? `neartest: 실패 ${fail}` : `neartest: 통과 (${Date.now() - T0}ms)`);

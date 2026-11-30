@@ -61,6 +61,8 @@ import { adoptLines } from '../adopt/index.js';
 import { placeName } from '../places.js';
 import { esc } from './util.js';
 import { freshLines } from '../rumor/seldom.js';
+// 54단계 도우미3: 소문 없는 달의 한 줄이 한 삶에 쉰 번 넘게 똑같았다
+const QUIET_NEWS = ['조용한 달이었다. 별다른 소문은 없다.', '이번 달엔 귀에 들어온 소식이 없다.', '장터에도 새 이야기가 없었다. 다들 지난달 이야기를 또 했다.', '바깥소식이 뜸했다. 길이 조용했다는 뜻이다.', '소문 하나 없이 한 달이 갔다.', '들려온 소식이 없다. 이웃들은 날씨 이야기만 했다.', '새 소식 없이 지나간 달이다. 주점에서도 같은 이야기만 돌았다.', '전령도 장사꾼도 들르지 않은 달이었다.'];
 import { sortNews, newsAct } from '../rumor/near.js';
 import { availableActions } from '../game.js';
 
@@ -133,7 +135,7 @@ export function renderToday(game, parts = {}) {
     ${feast ? `<p class="td-feast ln" style="--ln:${i++}"><b>${esc(feast.name)}</b> ${esc(feast.text)}</p>` : ''}
     ${met.length ? `<div class="td-sec td-met"><h3 ${ln('sub')}>마주친 사람들</h3><ul class="news">${met.map((x) => li(x)).join('')}</ul></div>` : ''}
     ${news.length || heard.length || T.farFold.length ? `<div class="td-sec td-heard"><h3 ${ln('sub')}>들려온 소식</h3>${heardList()}</div>` : ''}
-    ${quiet ? `<p class="note ln" style="--ln:${i++}">조용한 달이었다. 별다른 소문은 없다.</p>` : ''}
+    ${quiet ? `<p class="note ln" style="--ln:${i++}">${esc(freshLines(game, QUIET_NEWS, 1, 30)[0] ?? QUIET_NEWS[0])}</p>` : ''}
     ${parts.summary && !parts.results ? `<div class="td-sec td-sum ln" style="--ln:${i++}">${parts.summary}</div>` : ''}
     ${parts.world ? `<div class="ln" style="--ln:${i++}">${parts.world}</div>` : ''}`;
   // 51단계 둘째 판: '지난달 한 일'은 이번 달 화면에서 제일 먼저 읽는 글이라, 풍경 카드 위 따로 밝은 기록지 카드로 펼쳐 둔다.

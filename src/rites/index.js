@@ -15,7 +15,8 @@ import { PLACES } from '../places.js';
 import { raceOf } from '../races/index.js';
 import { L, defineScene, queueScene, sceneQueued, traveling, note, chron, stress, tired, spend, canSpend, check } from '../adventure/core.js';
 import { isJailed, crimeState } from '../crime.js';
-import { feastAt } from '../rumor/index.js';
+import { feastAt, feastYear } from '../rumor/index.js';
+import { seenRecently, markSeen } from '../rumor/seldom.js';
 import { deed } from '../repute/index.js';
 import { makeRng } from '../rng.js';
 import * as T from './data.js';
@@ -472,7 +473,7 @@ function monthTick(g) {
   if (fs.length) {
     const f = fs[0];
     // 나라 축제의 줄은 세상의 소리(feastLine)가 맡는다: 여기선 고장 축제와 내가 만든 놀이만
-    for (const x of fs.filter((y) => y.local)) line(g, 'feast', x.mine ? `${x.name}: 올해도 열렸다. 아이들이 벌써 규칙을 다 외운다.` : `${x.name}: ${x.text.split('. ')[0]}.`);
+    for (const x of fs.filter((y) => y.local)) line(g, 'feast', x.mine ? `${x.name}: 올해도 열렸다. 아이들이 벌써 규칙을 다 외운다.` : seenRecently(g, `축제:${x.name}`, 120) ? `${x.name}: ${feastYear(g, x.name)}` : (markSeen(g, `축제:${x.name}`), `${x.name}: ${x.text.split('. ')[0]}.`)); // 54단계 도우미3: 풀이는 처음 한 번, 그 뒤 해마다 그해 한 줄
     if (settled && age >= 8 && now - s.feastAt >= 20 && now - s.sceneAt >= 3 && L(g).queue.length === 0 && !L(g).scene && !g.pendingEvent && rng.chance(0.35)) {
       const sc = feastScene(g, rng, f);
       if (sc) { s.feastAt = now; q(sc[0], sc[1], false); }
