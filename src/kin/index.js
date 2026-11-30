@@ -32,6 +32,8 @@ export function kinState(g) {
   return k;
 }
 const K = kinState;
+// 54단계: 같은 결과 글을 차례로 돌려 쓴다
+const cycle = (g, key, arr) => { const t = (K(g).turn ??= {}); t[key] = ((t[key] ?? -1) + 1) % arr.length; return arr[t[key]]; };
 const rec = (g, id) => K(g).kids[id] ?? null;
 function newRec(rng, p, { adopted = false } = {}) {
   const age = ageYears(p);
@@ -177,7 +179,7 @@ ACTIONS.push({
       cands.push({ sex, age: rng.int(1, 11), temper: rng.pick(Object.keys(TEMPERS)), story: rng.pick(stories), seed: rng.int(1, 1e9) });
     }
     queueScene(g, 'kin_adopt', { cands });
-    return '예배당 뒤뜰에서 아이들이 빨래를 개고 있었다. 사제가 아이들의 이름을 하나씩 불러 주었다.';
+    return cycle(g, 'adopt', ['예배당 뒤뜰에서 아이들이 빨래를 개고 있었다. 사제가 아이들의 이름을 하나씩 불러 주었다.', '고아원 마당에서 아이들이 돌차기를 하고 있었다. 한 아이가 나를 보더니 놀이를 멈췄다.', '사제를 따라 아이들 방을 둘러보았다. 침상마다 이름 대신 숫자가 새겨져 있었다.', '저녁 기도 시간에 들렀다. 아이들의 목소리가 제각각 높았다 낮았다 했다.']);
   },
 });
 defineScene('kin_adopt', {
@@ -223,7 +225,7 @@ ACTIONS.push({
   run(g) {
     tired(g, 3);
     queueScene(g, 'kin_will', {});
-    return '사제를 증인으로 불러 양피지를 펼쳤다. 펜을 쥔 손이 생각보다 오래 멈춰 있었다.';
+    return cycle(g, 'will', ['사제를 증인으로 불러 양피지를 펼쳤다. 펜을 쥔 손이 생각보다 오래 멈춰 있었다.', '유언장을 꺼내 다시 읽었다. 몇 해 사이 바뀐 것이 많았다.', '등잔 아래서 유언장을 펼쳤다. 이름 하나를 쓰고 한참을 앉아 있었다.', '서기를 불러 유언장을 고쳐 쓰게 했다. 서기는 아무 표정 없이 받아 적었다.']);
   },
 });
 defineScene('kin_will', {
@@ -247,7 +249,7 @@ defineScene('kin_will', {
   resolve(g, rng, s, key) {
     const k = K(g);
     const kids = myKids(g).sort((a, b) => b.ageMonths - a.ageMonths);
-    if (key === 'none') { k.will = null; return '양피지를 다시 말아 두었다. 아직은 아니다.'; }
+    if (key === 'none') { k.will = null; return cycle(g, 'willno', ['양피지를 다시 말아 두었다. 아직은 아니다.', '펜을 내려놓았다. 누구에게 무엇을 남길지 아직 마음이 서지 않았다.', '유언장을 서랍에 넣었다. 다음 해에 다시 보기로 했다.']); }
     if (key === 'eldest') {
       k.will = { mode: 'eldest', heirId: kids[0].id, at: mi(g) };
       for (const p of kids.slice(1)) { addBond(g, p, -4); const r = rec(g, p.id); if (r) r.grudge[kids[0].id] = (r.grudge[kids[0].id] ?? 0) + 10; }

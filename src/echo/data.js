@@ -69,7 +69,7 @@ export const MEM = {
 };
 
 // 이 갈래들은 스스로 돌려준다(원한·맹세·재판·사랑·가족) 또는 무게 있는 선택이 아니다
-export const DENY = /^(sib_|farm_|cuisine_|duel_|st_|beast_|lineage_motto|love_|order_|oath_|omen_|ec_|fi_|feud_|law_|haunt_|research_|trade_market|trade_toll|army_|housing|school_|realm_office|ad_|kin_|sib_estate|sib_trade|dragon_|ruin_|rt_|poor_chance|cn_|sx_vote|exile_|border|pilgrim_|gather_|frontier_|estate_|beast|wilds_buyer|poor_bond|poor_boss|na_guild|spread_)/;
+export const DENY = /^(cl_|sib_|farm_|cuisine_|duel_|st_|beast_|lineage_motto|love_|order_|oath_|omen_|ec_|fi_|feud_|law_|haunt_|research_|trade_market|trade_toll|army_|housing|school_|realm_office|ad_|kin_|sib_estate|sib_trade|dragon_|ruin_|rt_|poor_chance|cn_|sx_vote|exile_|border|pilgrim_|gather_|frontier_|estate_|beast|wilds_buyer|poor_bond|poor_boss|na_guild|spread_)/;
 
 // 다른 장면에서 쓰는 낱말로 어림한다 (위 표에 없을 때)
 export const WORDS = [

@@ -61,6 +61,8 @@ export function oathState(g) {
   return v;
 }
 const O = oathState;
+// 54단계: 거절·미룸 같은 결과 글을 차례로 돌려 쓴다 (한 삶에 같은 줄이 스무 번 넘게 나오던 것)
+const cycle = (g, key, arr) => { const t = (O(g).turn ??= {}); t[key] = ((t[key] ?? -1) + 1) % arr.length; return arr[t[key]]; };
 function log(g, text) { const v = O(g); v.log.push({ y: g.date.year, m: g.date.month, text }); if (v.log.length > 24) v.log.shift(); }
 const bondsOf = (g, kind) => O(g).bonds.filter((b) => b.kind === kind && alive(byId(g, b.pid)));
 const liegeBond = (g) => O(g).bonds.find((b) => b.kind === 'liege') ?? null;
@@ -139,7 +141,7 @@ defineScene('oath_blood', {
     return [...ps.map((p) => ({ label: `${J(p.name, '과/와')} 피를 섞자고 한다`, key: `p:${p.id}` })), { label: '아직 그만한 사이는 아니다', key: 'no' }];
   },
   resolve(g, rng, s, key) {
-    if (key === 'no') return '술만 마시고 일어났다. 맹세는 가볍게 할 것이 아니다.';
+    if (key === 'no') return cycle(g, 'blood', ['술만 마시고 일어났다. 맹세는 가볍게 할 것이 아니다.', '잔을 비우고 손을 거두었다. 피로 묶는 일은 한 번 더 생각하기로 했다.', '웃으며 사양했다. 그 사람이 서운한 얼굴을 하다가 이내 잔을 채워 주었다.', '오늘은 아니라고 했다. 칼을 꺼내던 손이 멈췄다.']);
     const p = byId(g, Number(key.slice(2)));
     if (!alive(p)) return '그 사람은 이미 곁에 없었다.';
     const v = O(g);
@@ -466,14 +468,14 @@ defineScene('oath_vow', {
     return [...out, { label: '아직 바칠 것이 없다', key: 'none' }];
   },
   resolve(g, rng, s, key) {
-    if (key === 'none') return '일어나 나왔다. 서원은 가볍게 세우는 것이 아니다.';
+    if (key === 'none') return cycle(g, 'vowno', ['일어나 나왔다. 서원은 가볍게 세우는 것이 아니다.', '무릎을 펴고 일어섰다. 지킬 수 있을지 모르는 말은 하지 않기로 했다.', '사제에게 다음에 오겠다고 했다. 사제는 그것도 지혜라고 했다.']);
     const v = O(g), V = VOWS[key];
     v.vow = { kind: key, since: mi(g), until: V.months ? mi(g) + V.months : null, kills: L(g).stats?.kills ?? 0, tests: 0 };
     const f = faithState(g); f.devotion = clamp((f.devotion ?? 0) + 8, 0, 100);
     log(g, `${J(V.name, '을/를')} 세웠다.`);
     note(g, `${J(V.name, '을/를')} 세웠다.`);
     if (key === 'poverty' && g.player.money > 50) { const give = g.player.money - 50; g.player.money = 50; deed(g, 'generous', 4, '가진 것을 가난한 이들에게 나눠 주었다더라'); return `서원을 세우고, 은화 ${give}닢을 예배당 구휼함에 넣었다. 주머니가 가벼워지자 걸음도 가벼워졌다.`; }
-    return `"${V.line}." 사제가 내 이마에 성유를 발랐다. 이제 이 말은 신의 장부에 적혔다.`;
+    return `"${V.line}." ${cycle(g, 'r1', ['사제가 내 이마에 성유를 발랐다. 이제 이 말은 신의 장부에 적혔다.', '제단 앞 촛불이 한 번 흔들렸다. 사제가 고개를 끄덕였다. 말은 이제 내 것이 아니다.', '사제가 내 손을 경전 위에 얹게 했다. 손바닥이 차가웠다. 오늘부터다.', '예배당은 비어 있었다. 사제 하나와 나뿐이었다. 그래도 말은 위로 올라갔다.'])}`;
   },
 });
 function endVow(g, how) {

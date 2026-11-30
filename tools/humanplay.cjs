@@ -38,34 +38,38 @@ fs.mkdirSync(out, { recursive: true });
   };
   let lastAge = -1;
   for (let i = 0; i < 6000 && months < (+process.env.HP_MONTHS || 600); i++) {
+    // 54단계 헤드: 요소 손잡이(ElementHandle)를 버리지 않으면 그때의 화면 전체가 메모리에 붙들려, 400달쯤 브라우저가 6.9GB로 터졌다. 다 쓰면 바로 버린다.
     const choices = await p.$$('[data-choice]');
+    const drop = () => Promise.all(choices.map((h) => h.dispose().catch(() => {})));
+    if (!choices.length) await drop();
     if (choices.length) {
       const txt = await p.evaluate(() => { const m = document.querySelector('.event, .ev-box, dialog, [role=dialog]') || document.querySelector('#app'); return m.innerText; }).catch(() => '');
       const k = Math.floor(rnd() * choices.length);
       const label = await choices[k].innerText().catch(() => '?');
       log.push(`\n### 사건 (${months}달)\n${txt.slice(0, 1500)}\n>> 고름: ${label.replace(/\s+/g, ' ')}`);
       await choices[k].click().catch(() => {});
+      await drop();
       await p.waitForTimeout(30);
       const after = await p.evaluate(() => { const m = document.querySelector('.event, .ev-box, dialog, [role=dialog]'); return m ? m.innerText : ''; }).catch(() => '');
       if (after) log.push(`-- 결과: ${after.slice(0, 800)}`);
-      const c = await p.$('#ev-close'); if (c) await c.click().catch(() => {});
+      const c = await p.$('#ev-close'); if (c) { await c.click().catch(() => {}); await c.dispose().catch(() => {}); }
       continue;
     }
     const close = await p.$('#ev-close');
-    if (close) { await close.click(); continue; }
+    if (close) { await close.click(); await close.dispose().catch(() => {}); continue; }
     const a = await age();
     if (a !== lastAge && shotAges.has(a)) { await shoot(`a${String(a).padStart(2, '0')}`); }
     lastAge = a;
     // 할 일 고르기: 칸마다 무작위 행동
-    const slots = await p.$$('[data-slot-i]');
-    for (let s = 0; s < slots.length; s++) {
+    const nSlots = await p.$$eval('[data-slot-i]', (x) => x.length).catch(() => 0);
+    for (let s = 0; s < nSlots; s++) {
       await p.evaluate((s) => document.querySelector(`[data-slot-i="${s}"]`)?.click(), s);
       const acts = await p.$$eval('[data-act]', (bs) => bs.map((b) => b.dataset.act));
       if (acts.length) {
         const id = acts[Math.floor(rnd() * acts.length)];
         await p.evaluate((id) => document.querySelector(`[data-act="${id}"]`)?.click(), id);
-        const tg = await p.$$('[data-target]');
-        if (tg.length) await p.evaluate((k) => document.querySelectorAll('[data-target]')[k]?.click(), Math.floor(rnd() * tg.length));
+        const tg = await p.$$eval('[data-target]', (x) => x.length).catch(() => 0);
+        if (tg) await p.evaluate((k) => document.querySelectorAll('[data-target]')[k]?.click(), Math.floor(rnd() * tg));
       }
     }
     const plan = await p.evaluate(() => [...document.querySelectorAll('.slotchip')].map((b) => b.innerText.replace(/\s+/g, ' ')).join(' | ')).catch(() => '');
@@ -76,6 +80,7 @@ fs.mkdirSync(out, { recursive: true });
       const top = await p.evaluate(() => { const r = document.querySelector('#go').getBoundingClientRect(); const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return `go ${JSON.stringify(r)} disabled=${document.querySelector('#go').disabled} top=${el?.outerHTML.slice(0, 300)}`; }).catch((x) => String(x));
       log.push('!! #go 못 누름: ' + top); console.log('stuck', months, top); break;
     }
+    await go.dispose().catch(() => {});
     months++;
     const now = await p.evaluate(() => (document.querySelector('main')?.innerText || '').slice(0, 1800)).catch(() => '');
     log.push(`\n## ${months}달 (${a}살) 할 일: ${plan}\n${now}`);
