@@ -24,7 +24,7 @@ import { splitResult, J } from '../narrative/text.js';
 import { $, $$, esc, root } from './util.js';
 import { renderPlan, bindPlan, noteActUse, noteActDone } from './plan.js';
 import { snapshot, diffSummary, summaryBody } from './summary.js';
-import { renderToday, revealSpans } from './today.js';
+import { renderToday, revealSpans, bindTdPages } from './today.js';
 import { renderPeople, bindPeople } from './people.js';
 import { yearFold, yearSpan } from './yearfold.js';
 import { applyPrefs, prefs, setPref, reducedMotion, revealOn, smoothOn, renderSettings, bindSettings } from './settings.js';
@@ -547,7 +547,8 @@ function renderNews() {
   const res = !rows.length ? '' : rows.length <= 2 ? `<ul class="results">${rows.join('')}</ul>`
     : `<ul class="results">${rows.slice(0, 1).join('')}</ul><details class="td-more"><summary>그 밖에 한 일 ${rows.length - 1}가지</summary><ul class="results">${rows.slice(1).join('')}</ul></details>`;
   const mi = monthInfo(game);
-  return renderToday(game, { results: res, summary: summaryBody(ui.summary), world: renderWorldMini(), reveal, when: `${mi.name}의 장면 · ${mi.season}` });
+  if (ui.tdPageKey !== key) { ui.tdPageKey = key; ui.tdPage = 0; } // 달이 바뀌면 지난달 쪽부터
+  return renderToday(game, { results: res, summary: summaryBody(ui.summary), world: renderWorldMini(), reveal, page: ui.tdPage, when: `${mi.name}의 장면 · ${mi.season}` });
 }
 
 // 같은 일을 같은 글로 여러 칸 했으면 한 줄로 (감옥에서 '견디기' 네 칸 같은 것)
@@ -982,6 +983,7 @@ function bindGame() {
   if (al) al.onclick = () => { const t = document.querySelector('[data-tpl="last"]'); if (t) t.click(); else { const p = document.querySelector('.card.plan'); p?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   bindPlan(game, ui, rePlan);
   bindSame();
+  bindTdPages(ui);
   bindPeople(game, ui, rerender);
   bindPolitics(ui, rerender);
   bindWorld(game, ui, rerender);
