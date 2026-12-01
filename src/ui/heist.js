@@ -26,7 +26,8 @@ export function renderHeistNow(game, ui = {}) {
   }
   const crew = (m) => `<li><div class="wd-row kn-row"><span><strong>${esc(m.name)}</strong> · ${esc(m.role)} · 솜씨 ${m.skill}${m.greed >= 60 ? ' · <b class="warn">욕심이 크다</b>' : ''}</span>${bar(m.loyal, m.loyal < 30 ? 'low' : 'kin')}</div></li>`;
   const day = P.monthsToDay != null ? (P.monthsToDay > 0 ? `그날까지 ${P.monthsToDay}달` : '<b class="warn">그날이다</b>') : '';
-  return `<details class="card workshop heist-card"${ui.heistOpen ? ' open' : ''}>
+  // 55단계: 여섯 달 넘게 멈춘 꾸미는 일(도우미2 plan.stalled)은 '그대로인 일'로 접힌다
+  return `<details class="card workshop heist-card"${ui.heistOpen ? ' open' : ''}${P.stalled ? ' data-stalled="1"' : ''}>
     <summary>
       <span class="ws-title"><span class="lbl">꾸미는 일</span><strong>${esc(P.name)}</strong></span>
       <span class="ws-demand ${P.ready >= 60 ? 'up' : 'down'}">준비 ${P.ready} · 일행 ${P.crew.length}명${day ? ` · ${day.replace(/<[^>]+>/g, '')}` : ''}</span>
