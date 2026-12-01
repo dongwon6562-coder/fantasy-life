@@ -30,6 +30,7 @@ function clue(g, rng, c, how, target = null) {
     line = `${how}에서 나온 것이 ${J(cul.name, '을/를')} 가리킨다.`;
   } else line = `${how}에서 이상한 것을 찾았다. 사람의 짓이라고 하기엔 너무 깨끗하다.`;
   c.clues.push(line);
+  c.probedAt = g.date.year * 12 + g.date.month; M(g).probedAt = c.probedAt; // 55단계: 마지막으로 캔 달
   if (c.clues.length > 8) c.clues.shift();
   return line;
 }

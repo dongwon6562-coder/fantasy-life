@@ -18,6 +18,10 @@ import { worldSummary } from '../src/world.js';
 import { famineLine, natureLine, natureInfo } from '../src/nature/index.js';
 import { trackRuns, phaseOf } from '../src/rumor/phase.js';
 import { rumorInfo } from '../src/rumor/index.js';
+import { M as MY, makeCase } from '../src/mystery/core.js';
+import { mysteryStatus } from '../src/mystery/index.js';
+import { frontierLine, frontierInfo } from '../src/frontier/index.js';
+import { FS } from '../src/frontier/state.js';
 
 const T0 = Date.now();
 SCENE_STRICT.on = true;
@@ -161,6 +165,32 @@ const next = (g) => { g.date.month = g.date.month % 12 + 1; if (g.date.month ===
   h.date.year += 1; h.date.month = 4; const f3 = feastOf();
   check(f1 && f2 && f3 && f1.name === f2.name, `축제 이름 ${f1?.name} ${f2?.name}`);
   check(f1 && f2 && f1.text !== f2.text && f2.text !== f3.text && !BAD.test(f2.text), `축제 글이 해마다 다르다: ${f1?.text} / ${f2?.text} / ${f3?.text}`);
+}
+
+// 55단계: 오래 진전 없는 일은 맺거나 접힌다
+{
+  const g = mk(55); grown(g, 20); stay(g, 'verden');
+  const step = () => { g.date.month += 1; if (g.date.month > 12) { g.date.month = 1; g.date.year += 1; } for (const f of HOOKS.afterMonth) { try { f(g, makeRng({ s: g.date.month })); } catch {} } stay(g, 'verden'); };
+  // 풀리지 않은 일: 손대지 않으면 열여덟 달에 흐지부지
+  const c = makeCase(g, makeRng({ s: 9 }), 'verden');
+  for (let m = 0; m < 7; m++) step();
+  check(mysteryStatus(g).open.find((x) => x.id === c.id)?.stalled === true, '손 안 댄 사건은 여섯 달 뒤 stalled');
+  for (let m = 0; m < 13; m++) step();
+  check(c.state === 'cold', `손 안 댄 사건은 열여덟 달에 식는다 ${c.state}`);
+  check(MY(g).log.some((x) => /흐지부지|잊혀|덮었다|묻지 않게/.test(x.text ?? x)), '맺는 한 줄이 기록에');
+  // 개척단: 0집은 한 해 뒤 흩어진다, 손대면 다시 센다
+  const F = FS(g); F.party = { site: Object.keys(F.sites)[0], settlers: 0, food: 0, tools: false, guards: false, legal: true, going: false };
+  step();
+  check(!!frontierLine(g), '갓 꾸린 개척단 줄');
+  for (let m = 0; m < 7; m++) step();
+  check(!frontierLine(g) && frontierInfo(g).party?.stalled, `여섯 달 손 안 댄 개척단은 이번 달 줄에서 빠진다 ${frontierLine(g)}`);
+  for (let m = 0; m < 6; m++) step();
+  check(!F.party, '0집 개척단은 한 해 뒤 흩어진다');
+  F.party = { site: Object.keys(F.sites)[0], settlers: 10, food: 3, tools: false, guards: false, legal: true, going: false };
+  for (let m = 0; m < 20; m++) step();
+  check(!!F.party, '모은 집이 있으면 더 기다린다');
+  for (let m = 0; m < 20; m++) step();
+  check(!F.party, '세 해 손대지 않으면 열 집도 흩어진다');
 }
 
 console.log(fail ? `neartest: 실패 ${fail}` : `neartest: 통과 (${Date.now() - T0}ms)`);

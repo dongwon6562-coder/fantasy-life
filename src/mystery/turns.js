@@ -12,19 +12,38 @@ import { conclude } from './probe.js';
 
 const hashOf = (s) => [...s].reduce((a, ch) => a + ch.charCodeAt(0), 0);
 const scapegoat = (c) => c.suspects.find((s) => !s.guilty && !s.cleared) ?? c.suspects.find((s) => !s.guilty) ?? null;
+const FADE = [
+  (t) => `${t}: 아무도 풀지 못한 채 잊혀 갔다. 이제 그 이야기를 꺼내는 사람이 없다.`,
+  (t) => `${t}: 흐지부지 끝났다. 장터에서는 다른 소문이 그 자리를 차지했다.`,
+  (t) => `${t}: 관청이 서류를 덮었다. 사람들은 '그 일'이라고만 부른다.`,
+  (t) => `${t}: 한 해 반이 지나자 아무도 묻지 않게 되었다. 아는 사람은 입을 다문 채 늙어 간다.`,
+];
 export const offerOf = (c) => Math.round(40 * (bigTown(c.place) ? 1.5 : 1));
 
 HOOKS.afterMonth.push((g, rng) => {
   if (g.over || !g.player) return;
   const m = M(g), pl = here(g), now = mi(g);
   // 1) 새 사건: 고장마다 정해진 달에 (rng를 아무 달에나 쓰지 않는다)
-  if (pl && free(g) && playerAge(g) >= 14 && !openHere(g) && m.cases.length < 3 && (now + hashOf(pl)) % 19 === 0) {
+  // 55단계 도우미3: 다섯 해 넘게 한 번도 캐지 않았으면 사건이 세 배 드물게 (안 캐는 삶에 '아직 단서가 없다'가 마흔 해 내내 서지 않게)
+  if (playerAge(g) >= 14 && m.watchFrom == null) m.watchFrom = now; // 사건이 생기기 시작한 달(열네 살)
+  if (m.watchPid !== g.player.id) { m.watchPid = g.player.id; m.watchFrom = now; } // 대를 이으면 새로
+  const idle = now - (m.probedAt ?? m.watchFrom ?? now) >= 60 && now - (m.watchFrom ?? now) >= 60;
+  if (pl && free(g) && playerAge(g) >= 14 && !openHere(g) && m.cases.length < 3 && (now + hashOf(pl)) % (idle ? 57 : 19) === 0) {
     const c = makeCase(g, rng, pl);
     if (Array.isArray(g.news)) g.news.unshift({ text: `${placeName(pl)}에 ${kindName(c)} 소문이 돈다. ${caseTitle(c)}.`, rel: 70 });
     logMystery(g, `${caseTitle(c)}: ${kindName(c)} 사건이 벌어졌다.`);
   }
   // 2) 오래 묵은 사건은 식는다
-  for (const c of [...m.cases]) if (c.state === 'open' && now - c.at > 36) { closeCase(g, c, 'cold'); logMystery(g, `${caseTitle(c)}: 아무도 풀지 못한 채 잊혀 갔다.`); }
+  // 55단계 도우미3: 아무도(나도) 손대지 않은 사건은 열여덟 달이면 흐지부지 맺는다. 캐던 사건은 마지막으로 캔 뒤 서른여섯 달
+  for (const c of [...m.cases]) {
+    if (c.state !== 'open') continue;
+    const touched = !!c.clues?.length;
+    if (now - (touched ? c.probedAt ?? c.at : c.at) <= (touched ? 36 : 18)) continue;
+    closeCase(g, c, 'cold');
+    const end = touched ? `${caseTitle(c)}: 캐다 만 채 해가 갔다. 모은 단서는 수첩에만 남았다.` : FADE[(c.id + c.year) % FADE.length](caseTitle(c));
+    logMystery(g, end);
+    if (c.place === pl && Array.isArray(g.news)) g.news.push({ text: end.replace(/^[^:]+: /, ''), rel: 45 });
+  }
   // 3) 진범이 움직인다 (그 고장에 있을 때)
   const c = openHere(g);
   const cul = c && culpritOf(c);

@@ -102,11 +102,12 @@ defineScene('frontier_gather', {
     if (key.startsWith('to:')) {
       const id = key.slice(3);
       if (!SITES[id] || site(g, id).stage !== 0) return '그 땅에는 이미 누가 들어갔다.';
-      F.party = { site: id, settlers: 0, food: 0, tools: false, guards: false, legal: F.charter?.site === id || !SITES[id].claim, going: false };
+      F.party = { site: id, settlers: 0, food: 0, tools: false, guards: false, legal: F.charter?.site === id || !SITES[id].claim, going: false, touched: mi(g) };
       return `${landOf(id)}. ${SITES[id].desc} 이제 사람을 모은다.`;
     }
     const p = F.party;
     if (!p) return '모으던 개척단이 없다.';
+    if (key !== 'leave') p.touched = mi(g); // 55단계: 손댄 달 (오래 손대지 않으면 흩어진다)
     if (key === 'disband') { F.party = null; return `모았던 사람들에게 미안하다고 했다. ${p.settlers ? '몇은 욕을 했고, 몇은 안도했다.' : ''}`.trim(); }
     if (key === 'recruit') {
       if (!spend(g, recruitCost(g))) return '돈이 모자랐다.';
@@ -156,6 +157,18 @@ function arrive(g) {
 HOOKS.afterMonth.push((g) => {
   if (!g.frontier || g.over || !g.life) return;
   const F = FS(g), p = F.party;
+  if (p && !p.going) {
+    // 55단계 도우미3: 모으다 만 개척단이 몇 해씩 '0집'으로 남았다. 손대지 않으면 흩어진다(아무도 없으면 한 해, 모은 집이 있으면 세 해)
+    p.touched ??= mi(g);
+    const idle = mi(g) - p.touched;
+    if (idle >= (p.settlers ? 36 : 12)) {
+      F.party = null;
+      const land = landOf(p.site);
+      const msg = p.settlers ? `${J(land, '으로/로')} 가자던 개척단은 흐지부지되었다. 기다리다 지친 ${p.settlers}집이 하나둘 다른 길을 찾아 떠났다.${p.food ? ' 사 둔 식량은 그들이 나눠 가졌다.' : ''}` : `${J(land, '으로/로')} 가자고 붙였던 방은 비바람에 찢겨 나갔다. 개척단 이야기는 그걸로 끝났다.`;
+      note(g, msg); flog(g, msg);
+      return;
+    }
+  }
   if (p?.going && here(g) === p.site && !L(g).travel) arrive(g);
   else if (p?.going && !L(g).travel && here(g) !== p.site) { p.going = false; } // 길에서 돌아섰다
   // 사는 개척촌의 겨울
