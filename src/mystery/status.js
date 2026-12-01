@@ -6,7 +6,8 @@ const view = (c, g) => ({
   suspects: c.suspects.map((s) => ({ name: s.name, role: s.role, motive: s.motive, cleared: !!s.cleared, pointed: !!s.pointed })),
   clues: [...(c.clues ?? [])], heat: c.heat ?? 0,
   // 55단계 도우미3: 여섯 달 넘게 아무 진전이 없으면 stalled (화면이 접을 수 있게), fadesIn: 흐지부지 맺기까지 남은 달
-  stalled: c.state === 'open' && mi(g) - (c.probedAt ?? c.at) >= 6,
+  // 다섯 해 넘게 한 번도 캐지 않은 삶이면 새 사건도 처음부터 stalled (안 캐는 삶에 카드가 마흔 해 서지 않게)
+  stalled: c.state === 'open' && (mi(g) - (c.probedAt ?? c.at) >= 6 || (!c.clues?.length && mi(g) - (M(g).probedAt ?? -999) >= 60)),
   fadesIn: c.state === 'open' ? Math.max(0, (c.clues?.length ? 36 : 18) - (mi(g) - (c.probedAt ?? c.at))) : null,
 });
 

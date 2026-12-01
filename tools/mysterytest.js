@@ -115,8 +115,7 @@ function crack(g, c) {
   const g = adult(81000);
   placeAt(g, 'verden');
   let n = 0;
-  // 55단계: 다섯 해 넘게 한 번도 안 캔 삶은 사건이 드물다. 여기선 캐 온 사람처럼 마지막으로 캔 달을 달마다 새로 둔다
-  for (let m = 0; m < 60 && !g.over; m++) { M(g).probedAt = g.date.year * 12 + g.date.month; placeAt(g, 'verden'); runHooks('afterMonth', g, R(g)); g.date.month = g.date.month % 12 + 1; if (g.date.month === 1) g.date.year++; if (openHere(g)) { n++; seen.kinds[openHere(g).kind] = 1; M(g).cases = []; } }
+  for (let m = 0; m < 60 && !g.over; m++) { placeAt(g, 'verden'); runHooks('afterMonth', g, R(g)); g.date.month = g.date.month % 12 + 1; if (g.date.month === 1) g.date.year++; if (openHere(g)) { n++; seen.kinds[openHere(g).kind] = 1; M(g).cases = []; } }
   if (n < 2) fail('cases did not appear', n);
   const { g: g2, c } = fresh(81100);
   c.at -= 40; runHooks('afterMonth', g2, R(g2));

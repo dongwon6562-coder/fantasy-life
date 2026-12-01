@@ -57,7 +57,8 @@ export function omenLine(g) {
   if (c && !chosenStalled(g, c)) parts.push(`${PROPHECIES[c.pro].name} 속 사람: ${c.p.id === g.player.id ? '나' : c.p.name}`); // 55단계: 이름이 오른 첫 해와 두 해마다 한 달만
   const s = pending(g).filter((x) => mi(g) - x.start <= 2).pop();
   if (s) parts.push(`징조: ${s.short}`);
-  const t = prophetTitle(OS(g).me);
-  if (t) parts.push(t);
+  const t = prophetTitle(OS(g).me), me = OS(g).me;
+  // 55단계 도우미3: 예언자 이름은 마지막으로 외친 뒤 한 해 동안만, 그 뒤엔 해마다 한 달만
+  if (t && (mi(g) - (me.lastAt ?? -999) <= 12 || g.date.month === 1 || me.approved)) parts.push(t);
   return parts.join(' · ');
 }

@@ -24,11 +24,7 @@ HOOKS.afterMonth.push((g, rng) => {
   if (g.over || !g.player) return;
   const m = M(g), pl = here(g), now = mi(g);
   // 1) 새 사건: 고장마다 정해진 달에 (rng를 아무 달에나 쓰지 않는다)
-  // 55단계 도우미3: 다섯 해 넘게 한 번도 캐지 않았으면 사건이 세 배 드물게 (안 캐는 삶에 '아직 단서가 없다'가 마흔 해 내내 서지 않게)
-  if (playerAge(g) >= 14 && m.watchFrom == null) m.watchFrom = now; // 사건이 생기기 시작한 달(열네 살)
-  if (m.watchPid !== g.player.id) { m.watchPid = g.player.id; m.watchFrom = now; } // 대를 이으면 새로
-  const idle = now - (m.probedAt ?? m.watchFrom ?? now) >= 60 && now - (m.watchFrom ?? now) >= 60;
-  if (pl && free(g) && playerAge(g) >= 14 && !openHere(g) && m.cases.length < 3 && (now + hashOf(pl)) % (idle ? 57 : 19) === 0) {
+  if (pl && free(g) && playerAge(g) >= 14 && !openHere(g) && m.cases.length < 3 && (now + hashOf(pl)) % 19 === 0) {
     const c = makeCase(g, rng, pl);
     if (Array.isArray(g.news)) g.news.unshift({ text: `${placeName(pl)}에 ${kindName(c)} 소문이 돈다. ${caseTitle(c)}.`, rel: 70 });
     logMystery(g, `${caseTitle(c)}: ${kindName(c)} 사건이 벌어졌다.`);
