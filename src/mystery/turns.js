@@ -12,6 +12,12 @@ import { conclude } from './probe.js';
 
 const hashOf = (s) => [...s].reduce((a, ch) => a + ch.charCodeAt(0), 0);
 const scapegoat = (c) => c.suspects.find((s) => !s.guilty && !s.cleared) ?? c.suspects.find((s) => !s.guilty) ?? null;
+const FADE = [
+  (t) => `${t}: 아무도 풀지 못한 채 잊혀 갔다. 이제 그 이야기를 꺼내는 사람이 없다.`,
+  (t) => `${t}: 흐지부지 끝났다. 장터에서는 다른 소문이 그 자리를 차지했다.`,
+  (t) => `${t}: 관청이 서류를 덮었다. 사람들은 '그 일'이라고만 부른다.`,
+  (t) => `${t}: 한 해 반이 지나자 아무도 묻지 않게 되었다. 아는 사람은 입을 다문 채 늙어 간다.`,
+];
 export const offerOf = (c) => Math.round(40 * (bigTown(c.place) ? 1.5 : 1));
 
 HOOKS.afterMonth.push((g, rng) => {
@@ -24,7 +30,16 @@ HOOKS.afterMonth.push((g, rng) => {
     logMystery(g, `${caseTitle(c)}: ${kindName(c)} 사건이 벌어졌다.`);
   }
   // 2) 오래 묵은 사건은 식는다
-  for (const c of [...m.cases]) if (c.state === 'open' && now - c.at > 36) { closeCase(g, c, 'cold'); logMystery(g, `${caseTitle(c)}: 아무도 풀지 못한 채 잊혀 갔다.`); }
+  // 55단계 도우미3: 아무도(나도) 손대지 않은 사건은 열여덟 달이면 흐지부지 맺는다. 캐던 사건은 마지막으로 캔 뒤 서른여섯 달
+  for (const c of [...m.cases]) {
+    if (c.state !== 'open') continue;
+    const touched = !!c.clues?.length;
+    if (now - (touched ? c.probedAt ?? c.at : c.at) <= (touched ? 36 : 18)) continue;
+    closeCase(g, c, 'cold');
+    const end = touched ? `${caseTitle(c)}: 캐다 만 채 해가 갔다. 모은 단서는 수첩에만 남았다.` : FADE[(c.id + c.year) % FADE.length](caseTitle(c));
+    logMystery(g, end);
+    if (c.place === pl && Array.isArray(g.news)) g.news.push({ text: end.replace(/^[^:]+: /, ''), rel: 45 });
+  }
   // 3) 진범이 움직인다 (그 고장에 있을 때)
   const c = openHere(g);
   const cul = c && culpritOf(c);

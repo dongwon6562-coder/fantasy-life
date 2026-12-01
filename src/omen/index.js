@@ -34,7 +34,7 @@ export function omenInfo(g) {
         chosen: c ? { name: c.id === g.player.id ? '나' : byId(g, c.id)?.name ?? c.name, by: BY_NAME[c.by] ?? '', stance: c.stance ? STANCE_NAME[c.stance] : '아직 답하지 않았다' } : null,
       };
     }),
-    mine: chosenOfMine(g).map((c) => ({ pro: PROPHECIES[c.pro].name, who: c.p.id === g.player.id ? '나' : c.p.name })),
+    mine: chosenOfMine(g).map((c) => ({ pro: PROPHECIES[c.pro].name, who: c.p.id === g.player.id ? '나' : c.p.name, stalled: chosenStalled(g, c) })),
     comets: [...O.comets],
     belief: Math.round(O.belief), beliefWord: beliefWord(O.belief),
     lore: Math.round(O.lore), loreWord: loreWord(O.lore),
@@ -44,13 +44,21 @@ export function omenInfo(g) {
 }
 
 // 한 줄 요약: 내 집안에 예언 속 사람이 있거나, 새 징조가 돌 때
+/** 55단계 도우미3: 예언 속 이름이 오른 지 한 해가 지나 아무 일 없으면 이번 달 줄에서 쉰다(두 해마다 한 달은 다시 떠올린다) */
+function chosenStalled(g, c) {
+  const at = c?.P?.chosen?.at;
+  if (at == null) return false;
+  const d = mi(g) - at;
+  return d > 12 && d % 24 !== 0;
+}
 export function omenLine(g) {
   const parts = [];
   const c = chosenOfMine(g)[0];
-  if (c) parts.push(`${PROPHECIES[c.pro].name} 속 사람: ${c.p.id === g.player.id ? '나' : c.p.name}`);
+  if (c && !chosenStalled(g, c)) parts.push(`${PROPHECIES[c.pro].name} 속 사람: ${c.p.id === g.player.id ? '나' : c.p.name}`); // 55단계: 이름이 오른 첫 해와 두 해마다 한 달만
   const s = pending(g).filter((x) => mi(g) - x.start <= 2).pop();
   if (s) parts.push(`징조: ${s.short}`);
-  const t = prophetTitle(OS(g).me);
-  if (t) parts.push(t);
+  const t = prophetTitle(OS(g).me), me = OS(g).me;
+  // 55단계 도우미3: 예언자 이름은 마지막으로 외친 뒤 한 해 동안만, 그 뒤엔 해마다 한 달만
+  if (t && (mi(g) - (me.lastAt ?? -999) <= 12 || g.date.month === 1 || me.approved)) parts.push(t);
   return parts.join(' · ');
 }

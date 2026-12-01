@@ -2,7 +2,7 @@
 // 개척촌이 마을이 되고 고을이 되는 세월(플레이어 없이도 새 마을이 생긴다), 이름 붙이기.
 // 화면용: frontierInfo(g), frontierLine(g)
 import {
-  FS, SITES, SITE_IDS, NATIVES, FOUNDERS, STAGES, siteName, stageName, moraleWord, foodWord, safeWord, nativeWord, syncNames,
+  FS, SITES, SITE_IDS, NATIVES, FOUNDERS, STAGES, siteName, stageName, moraleWord, foodWord, safeWord, nativeWord, syncNames, mi,
 } from './state.js';
 import './world.js';
 import './life.js';
@@ -52,17 +52,19 @@ export function frontierInfo(g) {
     near: SITE_IDS.filter((id) => SITES[id].near === pl).map((id) => view(g, id)),
     mine: SITE_IDS.filter((id) => F.sites[id].mine || F.sites[id].chief).map((id) => view(g, id)),
     charter: F.charter ? { land: SITES[F.charter.site]?.land ?? '', legal: F.charter.legal !== false } : null,
-    party: F.party ? { land: SITES[F.party.site]?.land ?? '', settlers: F.party.settlers, food: F.party.food, tools: !!F.party.tools, guards: !!F.party.guards } : null,
+    party: F.party ? { land: SITES[F.party.site]?.land ?? '', settlers: F.party.settlers, food: F.party.food, tools: !!F.party.tools, guards: !!F.party.guards, stalled: partyStalled(g) } : null,
     me: { ...F.me },
     log: F.log.slice(-10).reverse(),
   };
 }
 // 머리글 한 줄: 개척지에 있거나, 내 개척촌이 있거나, 개척단을 모으는 중일 때만
+/** 55단계 도우미3: 모으던 개척단을 여섯 달 넘게 손대지 않았나 */
+export const partyStalled = (g) => { const p = FS(g).party; return !!p && !p.going && mi(g) - (p.touched ?? mi(g)) >= 6; };
 export function frontierLine(g) {
   const F = FS(g), pl = L(g).place;
   if (SITES[pl] && F.sites[pl].stage) { const s = F.sites[pl]; return `${siteName(pl, s)}: ${STAGES[s.stage]}, ${s.pop}명, ${foodWord(s.food)}`; }
   const mine = SITE_IDS.find((id) => F.sites[id].chief || F.sites[id].mine);
   if (mine) { const s = F.sites[mine]; return `내 개척지 ${J(siteName(mine, s), '은/는')} ${STAGES[s.stage]}, ${s.pop}명`; }
-  if (F.party) return `개척단: ${SITES[F.party.site]?.land ?? ''}, ${F.party.settlers}집`;
+  if (F.party && !partyStalled(g)) return `개척단: ${SITES[F.party.site]?.land ?? ''}, ${F.party.settlers}집`; // 55단계: 여섯 달 손대지 않은 개척단은 이번 달 줄에서 뺀다(지도·나 화면엔 남음)
   return null;
 }
