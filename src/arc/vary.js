@@ -4,15 +4,22 @@
 //  - 올해의 일터 사정: 해마다 하나를 골라, 철마다 한 마디씩 이어지는 작은 이야기 (해마다 다른 일)
 //  - 고비 철이면 그 고비가 일하는 손에 얹힌 무게
 //  - 그 밖엔 철(달)의 풍경 한 마디 + 내 곁 사람이나 손에 익은 일 한 마디
-// 쉬기·감옥·헛걸음 글은 도우미3이 따로 다룬다(여기서 건드리지 않는다).
+// 55단계: 쉬기·옥살이·찾아가기·잠자리 글도 같은 꼬리를 단다(한 삶 결과 글 되풀이의 대부분이 이쪽이었다).
+//  꼬리는 철 풍경(옥살이는 옥 안의 철) + 손에 익은 일·나이·고장·곁 사람 한 마디. 붙인 글도 본 적 있으면 다른 꼬리로 다시 고른다.
 import { HOOKS } from '../hooks.js';
 import { J } from '../narrative/text.js';
 import { A, mi, grown, spouseOf, kidsOf, friendOf, ageOf, ownRng } from './state.js';
+import { L } from '../adventure/core.js';
+import { PLACES } from '../places.js';
+import { playerAge } from '../game.js';
 
 const TRAIN = /^(train_body|meditate|study|sword_|magic_|spell_study|sw_form|sp_chant|school_study|law_study|research|harfen_dojo|leocast_dojo|harfen_library|leocast_library)/;
 const TRADE = /^(trade_|open_shop|shop_manage|estate_|household_|house_|credit_|era_shop|company_manage|inn_manage)|_(sell|market|shop)$/;
 const WORK = /^(work|day_labor|help_home|inn_|farm_|nature_|herd_(work|tend)|harbor_|cloth_|mine_|fo_|builder_|carrier_|hunter_go|cuisine_|brew_|apo_|herbs|voc_|af_|sv_|ut_|works_labor|poor_labor|frontier_work|cloister_(work|labor)|ld_work|sc_(copy|job)|mj_tutor|tower_(craft|duty)|shipyard|sea_deck|wilds_hunt|watch_gate|order_duty|beast_care)/;
-export const catOf = (id) => (!id ? null : TRADE.test(id) ? 'trade' : TRAIN.test(id) ? 'train' : WORK.test(id) ? 'work' : null);
+const JAIL = /^(jail_|bondage_)/;
+export const catOf = (id, name) => (!id ? (name === '잠자리' ? 'lodge' : null) : id === 'rest' ? 'rest' : id === 'visit' ? 'visit' : JAIL.test(id) ? 'jail' : TRADE.test(id) ? 'trade' : TRAIN.test(id) ? 'train' : WORK.test(id) ? 'work' : null);
+// 일·장사·단련 (53단계 몫, 재는 도구가 따로 센다)
+export const WORK_CATS = new Set(['work', 'trade', 'train']);
 
 // 달마다 철의 풍경 (한 달에 둘)
 const MONTH = [
@@ -48,6 +55,51 @@ const HAND = {
     '오늘은 마음이 들떠 잘 되지 않았다', '끝내고 나니 손바닥에 새 굳은살이 앉았다', '한 번도 쉬지 않고 끝까지 해냈다',
   ],
 };
+// 55단계: 쉬기·옥살이·찾아가기·잠자리
+Object.assign(HAND, {
+  rest: [
+    '낮잠에서 깨니 해가 한 뼘 기울어 있었다', '오랜만에 손톱을 깎고 머리를 감았다', '창가에 앉아 지나가는 사람들 발소리를 셌다',
+    '해진 옷 단을 꿰맸다', '아무것도 안 하니 오히려 하루가 길었다', '묵은 편지를 꺼내 다시 읽었다', '부엌에서 오래 끓인 국을 천천히 먹었다',
+    '처마 밑 거미줄에 이슬이 맺힌 걸 한참 보았다', '골목 아이들 노는 소리를 들으며 졸았다', '등을 펴고 누우니 뼈마디가 소리를 냈다',
+    '시장 끝 국숫집에서 국수 한 그릇을 사 먹었다', '오래 미뤄 둔 신발을 기웠다', '눈을 감고 지난 몇 해를 하나씩 떠올렸다',
+  ],
+  jail: [
+    '옆방 죄수가 밤새 같은 노래를 불렀다', '벽에 금을 하나 더 그었다', '간수가 바뀌었다. 새 간수는 말이 없다',
+    '죽 그릇에 오늘은 콩이 몇 알 떠 있었다', '창살 그림자로 시간을 가늠했다', '쥐 한 마리가 이제 내 발치까지 와서 앉는다',
+    '바깥 종소리를 세며 날을 셌다', '누군가 벽 너머로 두드려 말을 걸었다', '짚단을 뒤집어 깔았다. 냄새는 그대로다',
+    '손바닥 굳은살을 손톱으로 뜯었다', '꿈에서 고향 길을 걸었다',
+  ],
+  visit: [
+    '돌아오는 길에 노을이 길었다', '헤어질 때 다음 장날을 약속했다', '그 집 개가 이제 나를 보고 짖지 않는다',
+    '찻잔이 식을 때까지 이야기가 끝나지 않았다', '옛날 이야기가 나오자 둘 다 말이 많아졌다', '대문 앞에서 한참을 더 서서 이야기했다',
+    '싸 준 떡을 들고 돌아왔다', '오는 길에 같은 이야기를 혼자 다시 떠올리며 웃었다',
+  ],
+  lodge: [
+    '밤새 옆방 코 고는 소리가 들렸다', '창틈으로 새는 바람을 헝겊으로 막았다', '빗소리에 몇 번이나 깼다',
+    '이불을 털어 볕에 널었다', '새벽 닭 울음에 눈을 떴다', '처마 밑 고양이와 자리를 나눠 썼다',
+  ],
+});
+// 옥 안의 철
+const JAIL_MONTH = [
+  ['돌벽에 성에가 끼었다', '입김이 하얗게 피었다', '짚을 한 줌 더 달라고 빌었다'],
+  ['창살 틈으로 들어온 바람이 조금 순해졌다', '어디선가 꽃 냄새가 실려 왔다', '벽 틈에 풀 한 포기가 돋았다'],
+  ['옥 안이 찜통 같았다', '모기가 밤새 귀 옆에서 울었다', '물 한 바가지가 귀했다'],
+  ['바깥에서 낙엽 쓰는 소리가 들렸다', '밤이 길어졌다', '창살에 서리가 앉았다'],
+];
+// 나이에 따른 한 마디
+const AGE = {
+  young: ['몸은 아직 쌩쌩하다', '하고 싶은 일이 많아 마음이 바빴다', '젊은 날이 이렇게 가는구나 싶었다'],
+  mid: ['허리가 예전 같지 않다', '이제 하루를 아껴 쓰는 법을 안다', '거울 속 얼굴에 주름이 하나 늘었다'],
+  old: ['계단 하나에도 숨을 골랐다', '옛 동무들 얼굴이 하나둘 떠올랐다', '손등에 검버섯이 늘었다', '젊은이들 웃음소리가 듣기 좋았다'],
+};
+const ageBand = (g) => { const y = playerAge(g); return y < 30 ? 'young' : y < 50 ? 'mid' : 'old'; };
+// 고장 이름이 든 한 마디
+function placeLine(g, rng) {
+  const nm = PLACES[L(g).place]?.name;
+  if (!nm) return null;
+  return rng.pick([`${nm} 골목 냄새가 이제 몸에 뱄다`, `${nm} 장터 소리가 멀리서 들렸다`, `${nm}에 온 지도 꽤 되었다`, `${nm} 하늘에 새 떼가 지나갔다`, `${nm} 사람들 말투가 이제 귀에 익었다`]);
+}
+
 // 곁 사람 한 마디 (이름이 들어가 해마다 달라진다)
 function nearLine(g, rng) {
   const sp = spouseOf(g), kid = kidsOf(g).filter((k) => ageOf(k) >= 4 && ageOf(k) < 16), f = friendOf(g);
@@ -117,28 +169,43 @@ const end = (s) => (/[.!?]$/.test(s) ? s : `${s}.`);
 /** 한 결과 글에 붙일 꼬리 (없으면 null) */
 export function tailFor(g, rng, cat, a) {
   const m = g.date.month, si = seasonIdx(m);
-  // 올해의 일터 사정: 철마다 한 번
-  const story = yearStory(g, a, cat), tk = `${cat}${si}`;
-  if (story && !a.year.told[tk]) { a.year.told[tk] = 1; return end(story.beats[si]); }
-  if (a.phase === 'crisis' && CRISIS[a.kind] && !a.year.told[`c${mi(g)}`]) { a.year.told[`c${mi(g)}`] = 1; return end(rng.pick(CRISIS[a.kind])); }
-  const mon = end(rng.pick(MONTH[m]));
-  const near = rng.chance(0.45) ? nearLine(g, rng) : null;
-  return `${mon} ${end(near ?? rng.pick(HAND[cat]))}`;
+  if (WORK_CATS.has(cat)) {
+    // 올해의 일터 사정: 철마다 한 번
+    const story = yearStory(g, a, cat), tk = `${cat}${si}`;
+    if (story && !a.year.told[tk]) { a.year.told[tk] = 1; return end(story.beats[si]); }
+    if (a.phase === 'crisis' && CRISIS[a.kind] && !a.year.told[`c${mi(g)}`]) { a.year.told[`c${mi(g)}`] = 1; return end(rng.pick(CRISIS[a.kind])); }
+  }
+  const mon = end(rng.pick(cat === 'jail' ? JAIL_MONTH[si] : MONTH[m]));
+  const r = rng.next();
+  let second = null;
+  if (cat !== 'jail' && r < 0.3) second = nearLine(g, rng);
+  else if (r < 0.45) second = rng.pick(AGE[ageBand(g)]);
+  else if (cat !== 'jail' && r < 0.6) second = placeLine(g, rng);
+  return `${mon} ${end(second ?? rng.pick(HAND[cat]))}`;
 }
 
+const peek = (a, key) => !!a.seen[hash(key)];
+const join = (text, t) => {
+  // 끝에 붙은 '(솜씨 +0.3)' 같은 오른 값은 맨 뒤에 남긴다
+  const m = /\s*\([^()]*[+-]\d[^()]*\)\s*$/.exec(text);
+  return m ? `${text.slice(0, m.index)} ${t}${text.slice(m.index)}` : `${text} ${t}`;
+};
 // afterActions 맨 끝에 건다 (content.js에서 arc를 맨 뒤에 불러온다)
 export function varyResults(g, rng, results) {
   if (!grown(g) || !Array.isArray(results)) return;
   const a = A(g), r2 = ownRng(g, 7);
   for (const r of results) {
-    const cat = catOf(r?.id);
+    const cat = catOf(r?.id, r?.name);
     if (!cat || typeof r.text !== 'string' || !r.text) continue;
-    if (!seenBefore(a, `${r.id}|${norm(r.text)}`)) continue;
-    const t = tailFor(g, r2, cat, a);
-    if (!t) continue;
-    // 끝에 붙은 '(솜씨 +0.3)' 같은 오른 값은 맨 뒤에 남긴다
-    const m = /\s*\([^()]*[+-]\d[^()]*\)\s*$/.exec(r.text);
-    r.text = m ? `${r.text.slice(0, m.index)} ${t}${r.text.slice(m.index)}` : `${r.text} ${t}`;
+    const id = r.id ?? r.name;
+    if (!seenBefore(a, `${id}|${norm(r.text)}`)) continue;
+    // 꼬리를 붙인 글도 본 적 있으면 다른 꼬리로 (몇 번까지만)
+    for (let i = 0; i < 6; i++) {
+      const t = tailFor(g, r2, cat, a);
+      if (!t) break;
+      const out = join(r.text, t), k = `${id}|${norm(out)}`;
+      if (!peek(a, k) || i === 5) { seenBefore(a, k); r.text = out; break; }
+    }
   }
 }
 HOOKS.afterActions.push(varyResults);
