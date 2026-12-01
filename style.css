@@ -2789,3 +2789,49 @@ html.motion .main > .arc-band.crisis .arc-ic { animation: arc-pulse 2.4s ease-in
 .act-old { opacity: .92; }
 details.act-group.act-old > summary { flex-wrap: wrap; }
 details.act-group.act-old > summary > .note { white-space: normal; flex: 1 1 100%; order: 3; padding-left: 40px; }
+
+/* 55단계: 지난달과 같은 카드는 '그대로인 일' 한 줄로 */
+.main > .same-fold { padding: 10px 14px 6px; }
+details.same-fold > summary.sf-head { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 4px 10px; min-height: 44px; }
+details.same-fold > summary.sf-head::-webkit-details-marker { display: none; }
+details.same-fold > summary.sf-head::after { content: '펼치기'; margin-left: auto; flex: none; font-size: 12px; color: var(--muted); }
+details.same-fold[open] > summary.sf-head::after { content: '접기'; }
+.same-fold .sf-t { flex: none; font-size: 14px; color: var(--brass); letter-spacing: .04em; }
+.same-fold .sf-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--muted); }
+.same-fold[open] .sf-names { display: none; }
+.same-fold .sf-row { border-top: 1px solid var(--line); }
+.same-fold .sf-row > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 0; font-size: 13.5px; color: var(--ink); }
+.same-fold .sf-row > summary::-webkit-details-marker { display: none; }
+.same-fold .sf-row > summary::after { content: '펼치기'; margin-left: auto; flex: none; font-size: 12px; color: var(--muted); }
+.same-fold .sf-row[open] > summary::after { content: '접기'; }
+.same-fold .sf-row.bad > summary .sf-line { color: #e3a593; }
+.same-fold .sf-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.same-fold .sf-body > .card { margin: 4px 0 10px; }
+/* 55단계: 묶음 타일은 한 줄(아이콘·이름·가짓수), '그 밖에'는 한 칸 전체로 (좁은 칸에서 글이 세로로 깨졌다) */
+.acts.ag-tiles > details.act-group:not(.dark):not([open]) > summary { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto; padding: 7px 9px; min-height: 44px; }
+.acts.ag-tiles > details.act-group:not(.dark):not([open]) > summary h4 .ag-ic { grid-row: 1; }
+.acts.ag-tiles > details.act-group:not(.dark):not([open]) > summary .note { grid-column: 3; grid-row: 1; white-space: nowrap; text-align: right; }
+.acts.ag-tiles > details.act-group:not(.dark):not([open]) > summary .note .new-tag { margin-left: 3px; }
+.acts.ag-tiles > details.act-group.act-old { grid-column: 1 / -1; }
+.acts.ag-tiles > details.act-group.act-old:not([open]) > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.acts.ag-tiles > details.act-group.act-old:not([open]) > summary h4 { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.acts.ag-tiles > details.act-group.act-old:not([open]) > summary > .note { flex: 1 1 100%; order: 3; white-space: normal; text-align: left; padding-left: 0; grid-column: auto; }
+.acts.ag-tiles > details.act-group:not(.dark):not([open]) > summary h4 { white-space: normal; }
+.acts.ag-tiles > details.act-group.act-more { grid-column: 1 / -1; }
+.acts.ag-tiles > details.act-group.act-more:not([open]) > summary { display: flex; align-items: center; gap: 8px; }
+.acts.ag-tiles > details.act-group.act-more:not([open]) > summary h4 { display: flex; align-items: center; gap: 8px; }
+.acts.ag-tiles > details.act-group.act-more:not([open]) > summary > .note { margin-left: auto; }
+.act-more > .more-tiles { margin-top: 8px; }
+/* 55단계: 지난달 한 일 장면 글은 세 줄까지 (누르면 다 보인다) */
+.td-log .results .scene-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.td-log .results li.full .scene-text { -webkit-line-clamp: unset; display: block; }
+/* 55단계: 폰에서 권할 일 설명은 한 줄 */
+@media (max-width: 560px) { .acts:not(.compact) #ag-rec .act .ds { -webkit-line-clamp: 1; line-clamp: 1; max-height: 1.45em; white-space: normal; } }
+/* 55단계: 조용한 철 띠는 한 줄 + 단추 오른쪽 */
+.main > .arc-band.calm { align-items: center; padding: 8px 12px; }
+.arc-band.calm .arc-txt { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+.arc-band.calm .arc-eye { grid-column: 1 / -1; }
+.arc-band.calm .arc-txt p { font-size: 13px; line-height: 1.45; }
+.arc-band.calm .arc-go { margin-top: 0; flex-wrap: nowrap; }
+.arc-band.calm .arc-go button { min-height: 36px; padding: 4px 10px; white-space: nowrap; }
+@media (max-width: 420px) { .arc-band.calm .arc-go #arc-last { display: none; } }
