@@ -93,7 +93,7 @@ const pick = (kind, game) => TODAY_SOURCES[kind].flatMap((fn) => safe(() => arr(
  *  풍경(lead)과 소문(heard)은 한 해 반 안에 보인 글을 건너뛰고 다음 줄을 싣는다.
  *  소식(news)은 가까운 것(내 고장·이웃·내 나라·내 사람)을 앞에, 먼 나라 일은 크게 터진 것만 펼치고 나머지는 접는다. */
 export function todayLines(game) {
-  const lead = safe(() => isJailed(game)) ? freshLines(game, arr(safe(() => sceneLine(game))), 1, 6) : freshLines(game, pick('lead', game), 3, 18);
+  const lead = safe(() => isJailed(game)) ? freshLines(game, arr(safe(() => sceneLine(game))), 1, 6) : freshLines(game, pick('lead', game), 2, 18); // 55단계: 풍경은 두 줄 (이번 달 화면 줄이기)
   const heard = freshLines(game, pick('heard', game), 4, 12);
   const sorted = safe(() => sortNews(game, game.news ?? []), { near: game.news ?? [], farBig: [], farFold: [] });
   // 나와 닿는 소식에는 내 쪽에서 할 수 있는 일을 붙인다 (지금 할 수 있는 것만)
@@ -115,16 +115,17 @@ export function renderToday(game, parts = {}) {
   const news = [...T.near, ...T.farBig];
   const quiet = !news.length && !met.length && !heard.length && !T.farFold.length;
   // 소식이 많으면(여러 달 건너뛰었거나 난리 난 해) 가까운 사람 일과 소문 다섯만 펼치고 나머지는 접는다
-  const heardList = () => {
+  const heardList = (metRest = []) => {
     // 53단계: 가까운 소식(내 사람 일은 'close')이 먼저, 그다음 크게 터진 먼 일, 소문
     const all = [...news.map((n) => ({ text: n.text, cls: n.rel >= 40 && n.rel !== 60 ? 'close' : '', w: n.rel >= 40 && n.rel !== 60 ? 3 : T.farBig.includes(n) ? 1 : 2, act: n.act })), ...heard.map((x) => ({ text: txt(x), cls: (typeof x === 'object' && x.cls) || 'rumor', w: 1 }))];
     const far = T.farFold.map((n) => ({ text: n.text, cls: 'far' }));
     const fold = (rest, label) => (rest.length ? `<details class="td-more"><summary>${label} ${rest.length}가지</summary><ul class="news">${rest.map((x) => `<li${x.cls ? ` class="${esc(x.cls)}"` : ''}>${esc(x.text)}</li>`).join('')}</ul></details>` : '');
     // 51단계: 첫 화면이 길어 할 일이 멀었다. 펼쳐 두는 소식은 셋까지
-    if (all.length <= 4) return `<ul class="news">${all.map((x) => li(x)).join('')}</ul>${fold(far, '먼 소식')}`;
-    const top = new Set([...all].sort((a, b) => b.w - a.w).slice(0, 3));
+    const mr = metRest.map((x) => ({ text: txt(x), cls: 'met' }));
+    if (all.length <= (mr.length ? 1 : 2)) return `<ul class="news">${all.map((x) => li(x)).join('')}</ul>${fold(mr, '또 마주친 사람')}${fold(far, '먼 소식')}`;
+    const top = new Set([...all].sort((a, b) => b.w - a.w).slice(0, 1)); // 55단계: 펼쳐 두는 소식은 하나(나머지는 '그 밖의 소식'으로)
     const shown = all.filter((x) => top.has(x)), rest = all.filter((x) => !top.has(x));
-    return `<ul class="news">${shown.map((x) => li(x)).join('')}</ul>${fold(rest, '그 밖의 소식')}${fold(far, '먼 소식')}`;
+    return `<ul class="news">${shown.map((x) => li(x)).join('')}</ul>${fold([...mr, ...rest], mr.length ? '그 밖에 만난 사람과 소식' : '그 밖의 소식')}${fold(far, '먼 소식')}`;
   };
   // 53단계: 나와 닿는 소식 끝에 '할 수 있는 일' 꼬리 (누르면 그 할 일 칸으로: data-act)
   const actTag = (x) => (x?.act?.name ? ` <span class="td-act" data-act="${esc(x.act.id)}" role="button" tabindex="0" title="이 일을 계획에 넣기">→ ${esc(x.act.name)}</span>` : '');
@@ -133,8 +134,9 @@ export function renderToday(game, parts = {}) {
     <header class="td-head ln" style="--ln:${i++}"><span class="td-eye">${esc(parts.when || '이번 달')}</span><h2>${esc(safe(() => placeName(game), '') || '이 고장')}</h2></header>
     ${lead.length ? `<div class="td-lead">${lead.map((x) => `<p class="ln" style="--ln:${i++}">${esc(txt(x))}</p>`).join('')}</div>` : ''}
     ${feast ? `<p class="td-feast ln" style="--ln:${i++}"><b>${esc(feast.name)}</b> ${esc(feast.text)}</p>` : ''}
-    ${met.length ? `<div class="td-sec td-met"><h3 ${ln('sub')}>마주친 사람들</h3><ul class="news">${met.map((x) => li(x)).join('')}</ul></div>` : ''}
-    ${news.length || heard.length || T.farFold.length ? `<div class="td-sec td-heard"><h3 ${ln('sub')}>들려온 소식</h3>${heardList()}</div>` : ''}
+    ${met.length && (news.length || heard.length || T.farFold.length) ? `<div class="td-sec td-met td-heard"><h3 ${ln('sub')}>마주친 사람과 들려온 소식</h3><ul class="news">${li(met[0])}</ul>${heardList(met.slice(1))}</div>` : ''}
+    ${met.length && !(news.length || heard.length || T.farFold.length) ? `<div class="td-sec td-met"><h3 ${ln('sub')}>마주친 사람들</h3><ul class="news">${met.slice(0, 1).map((x) => li(x)).join('')}</ul>${met.length > 1 ? `<details class="td-more"><summary>또 마주친 사람 ${met.length - 1}</summary><ul class="news">${met.slice(1).map((x) => `<li>${esc(txt(x))}</li>`).join('')}</ul></details>` : ''}</div>` : ''}
+    ${!met.length && (news.length || heard.length || T.farFold.length) ? `<div class="td-sec td-heard"><h3 ${ln('sub')}>들려온 소식</h3>${heardList()}</div>` : ''}
     ${quiet ? `<p class="note ln" style="--ln:${i++}">${esc(freshLines(game, QUIET_NEWS, 1, 30)[0] ?? QUIET_NEWS[0])}</p>` : ''}
     ${parts.summary && !parts.results ? `<div class="td-sec td-sum ln" style="--ln:${i++}">${parts.summary}</div>` : ''}
     ${parts.world ? `<div class="ln" style="--ln:${i++}">${parts.world}</div>` : ''}`;
@@ -147,8 +149,45 @@ export function renderToday(game, parts = {}) {
     ${parts.summary ? `<div class="tl-sum ln" style="--ln:3">${parts.summary}</div>` : ''}
   </section>` : '';
   // 줄이 많아도 2.4초 안에 다 드러나게
-  return `${log}<section class="card today news-card${parts.reveal ? ' rv' : ''}" style="--st:${Math.min(0.22, 2.4 / Math.max(1, i)).toFixed(3)}s">${body}
+  const scene = `<section class="card today news-card${parts.reveal ? ' rv' : ''}" style="--st:${Math.min(0.22, 2.4 / Math.max(1, i)).toFixed(3)}s">${body}
   </section>`;
+  if (!log) return scene;
+  // 55단계 둘째: '지난달 한 일'과 '이번 달 장면'은 한 자리의 두 쪽 (좌우로 밀어 넘긴다, 처음엔 지난달 쪽). 폰에서 화면 한 장 가까이 줄었다
+  const pg = parts.page === 1 ? 1 : 0;
+  const names = ['지난달 한 일', `${safe(() => placeName(game), '') || '이 고장'}의 이번 달`];
+  return `<div class="td-pages" data-page="${pg}" role="region" aria-label="지난달과 이번 달">
+    <div class="td-nav"><span class="td-dots" role="tablist">${names.map((n, k) => `<button role="tab" data-tp="${k}" aria-label="${esc(n)}" aria-selected="${k === pg}"></button>`).join('')}</span><button class="td-flip" data-tp="${1 - pg}">${pg === 0 ? `${esc(names[1])} <span aria-hidden="true">›</span>` : `<span aria-hidden="true">‹</span> ${esc(names[0])}`}</button></div>
+    <div class="td-track">${log}${scene}</div>
+  </div>`;
+}
+
+/** 두 쪽 넘기기: 점·단추를 누르거나 좌우로 민다. 쪽은 ui.tdPage에 (달이 바뀌면 지난달 쪽부터) */
+export function bindTdPages(ui) {
+  const box = document.querySelector('.td-pages');
+  if (!box) return;
+  const show = (k, dir = 0) => {
+    k = k ? 1 : 0;
+    if (+box.dataset.page === k) return;
+    ui.tdPage = k;
+    box.dataset.page = String(k);
+    box.querySelectorAll('.td-dots [data-tp]').forEach((b) => b.setAttribute('aria-selected', String(+b.dataset.tp === k)));
+    const flip = box.querySelector('.td-flip');
+    const names = [...box.querySelectorAll('.td-dots [data-tp]')].map((b) => b.getAttribute('aria-label'));
+    if (flip) { flip.dataset.tp = String(1 - k); flip.innerHTML = k === 0 ? `${esc(names[1])} <span aria-hidden="true">›</span>` : `<span aria-hidden="true">‹</span> ${esc(names[0])}`; }
+    box.classList.remove('from-l', 'from-r'); void box.offsetWidth; box.classList.add(dir < 0 ? 'from-l' : 'from-r');
+    const r = box.getBoundingClientRect();
+    if (r.top < 0) window.scrollBy({ top: r.top - 70, behavior: 'smooth' });
+  };
+  box.querySelectorAll('[data-tp]').forEach((b) => { b.onclick = () => show(+b.dataset.tp, +b.dataset.tp ? 1 : -1); });
+  const track = box.querySelector('.td-track');
+  let x0 = null, y0 = 0;
+  track.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; }, { passive: true });
+  track.addEventListener('pointerup', (e) => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(dx < 0 ? 1 : 0, dx < 0 ? 1 : -1);
+  });
+  track.addEventListener('pointercancel', () => { x0 = null; });
 }
 
 /** 사건 창 글을 문장마다 <span class="ln">으로 감싼다 (한 줄씩 드러나기). n: 문장 수.

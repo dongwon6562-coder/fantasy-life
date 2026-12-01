@@ -158,7 +158,7 @@ ACTIONS.push({
     const O = OS(g), s = preachable(g);
     if (!s) return '외칠 만한 징조가 없다.';
     s.preached = true;
-    O.me.preached += 1;
+    O.me.preached += 1; O.me.lastAt = mi(g); // 55단계: 마지막으로 외친 달
     tired(g, 5);
     const f = faithState(g);
     if (!O.me.approved) f.suspicion = clamp(f.suspicion + 2, 0, 100);
@@ -177,14 +177,14 @@ HOOKS.afterMonth.push((g) => {
     if (!s.preached || !s.end || s.paid) continue;
     s.paid = true;
     if (s.end === 'came') {
-      O.me.right += 1;
+      O.me.right += 1; O.me.lastAt = mi(g);
       L(g).renown = (L(g).renown ?? 0) + 4;
       O.belief = clamp(O.belief + 3, 0, 100);
       note(g, `내가 외친 예언이 맞았다. ${SIGNS[s.kind].portent}.`);
       if (O.me.right === 3) chron(g, `${J(g.player.name, '이/가')} 예언자로 이름이 나다.`, 60);
       g.news.unshift({ text: `장터 사람들이 ${g.player.name}의 예언을 떠올린다. ${SIGNS[s.kind].portent}고 외쳤던 사람이다.`, rel: 80 });
     } else {
-      O.me.wrong += 1;
+      O.me.wrong += 1; O.me.lastAt = mi(g);
       L(g).notoriety = (L(g).notoriety ?? 0) + 2;
       stress(g, 4);
       if (!O.me.approved) faithState(g).suspicion = clamp(faithState(g).suspicion + 3, 0, 100);
