@@ -228,6 +228,24 @@ function orderGroups(game, groups, many, ui) {
     return { groups: [...head, ...mid, ...tail], old };
   } catch (e) { console.error(e); return { groups, old: [] }; }
 }
+// 55단계: 묶음 타일이 서른 남짓이면 폰에서 천 픽셀. 앞(자주 한 순)의 여덟만 두고 나머지 접힌 타일은 '다른 묶음' 하나 안으로.
+const TILE_MAX = 6;
+function moreWrap(groups, opened, on, htmls) {
+  if (!on) return htmls.join('');
+  const pin = (gid) => gid === 'crisis' || gid === 'dark';
+  let shown = 0; const head = [], more = [], tail = [];
+  groups.forEach(([gid], i) => {
+    const h = htmls[i];
+    if (pin(gid)) { (gid === 'dark' ? tail : head).push(h); return; }
+    if (/^<details[^>]*\sopen[\s>]/.test(h) || shown < TILE_MAX) { shown++; head.push(h); return; }
+    more.push([groups[i], h]);
+  });
+  if (more.length < 3) return [...head, ...more.map(([, h]) => h), ...tail].join('');
+  const n = more.reduce((t, [[, , l]]) => t + l.length, 0);
+  const fresh = more.some(([, h]) => h.includes('new-tag'));
+  const open = opened.includes('more');
+  return head.join('') + `<details class="act-group act-more" id="ag-more" data-ag="more"${open ? ' open' : ''}><summary><h4><span class="ag-ic">${icon('compass', 18)}</span>다른 묶음</h4><span class="note">${more.length}묶음 · ${n}가지${fresh ? ' <i class="new-tag">새로</i>' : ''}</span></summary><div class="acts ag-tiles more-tiles">${more.map(([, h]) => h).join('')}</div></details>` + tail.join('');
+}
 function groupActs(acts) {
   const out = GROUPS.map(([id, name]) => [id, name, []]);
   const etc = ['etc', '그 밖', []];
@@ -311,18 +329,23 @@ function noteActSeen(game) {
 function newActsOf(game, acts) {
   const c = seenMap(game);
   if (!c || Object.keys(c).length < 3) return new Set();
-  return new Set(acts.filter((a) => !c[a.id]).map((a) => a.id));
+  const fresh = acts.filter((a) => !c[a.id]).map((a) => a.id);
+  // 55단계: 길 위(할 일 셋)에서 고장에 막 닿으면 모든 일이 '새로'가 되었다. 절반 넘게 새로면 표시하지 않는다
+  if (fresh.length > 8 && fresh.length * 2 > acts.length) return new Set();
+  return new Set(fresh);
 }
 const QUIET = /^(rest|travel|on_road|wander)$/;
 /** 권할 일 여섯 남짓: 몸이 지쳤으면 쉬기, 자주 하던 일 둘, 새로 생긴 일, 드물게 열린 일(지금 형편에서 생긴 기회), 모자라면 묶음마다 하나씩.
  *  어두운 일·위기(따로 위에 있음)·길 떠나기는 권하지 않는다. 묶음이 겹치지 않게 고른다. */
 function recommend(game, acts, newActs) {
+  // 55단계: 폰(좁은 화면)에서는 권할 일 넷
+  const REC_N = typeof matchMedia === 'function' && matchMedia('(max-width: 560px)').matches ? 4 : 6;
   const p = game.player, seen = seenMap(game) ?? {}, use = useMap(game);
   const gid = (a) => GROUPS[groupIndex(a.id)]?.[0] ?? 'etc';
   const pool = acts.filter((a) => !a.crime && gid(a) !== 'dark' && gid(a) !== 'crisis' && a.id !== 'travel');
   const out = [], why = {}, used = new Set();
   const add = (a, w, sameGroupOk = false) => {
-    if (!a || out.length >= 6 || out.includes(a)) return;
+    if (!a || out.length >= REC_N || out.includes(a)) return;
     if (!sameGroupOk && used.has(gid(a)) && gid(a) !== 'etc') return;
     out.push(a); why[a.id] = w; used.add(gid(a));
   };
@@ -331,8 +354,8 @@ function recommend(game, acts, newActs) {
   pool.filter((a) => newActs.has(a.id)).forEach((a) => add(a, '새로 생긴 일'));
   // 드물게 열리는 일: 이 삶에서 보인 달이 적은 순 (기록이 없으면 묶음 차례대로)
   pool.filter((a) => !QUIET.test(a.id) && seen[a.id] && seen[a.id] <= 6).sort((a, b) => seen[a.id] - seen[b.id]).forEach((a) => add(a, '요즘 열린 일'));
-  for (const a of pool) { if (out.length >= 6) break; if (!QUIET.test(a.id)) add(a, ''); }
-  if (out.length < 6) add(pool.find((a) => a.id === 'rest'), '', true);
+  for (const a of pool) { if (out.length >= REC_N) break; if (!QUIET.test(a.id)) add(a, ''); }
+  if (out.length < REC_N) add(pool.find((a) => a.id === 'rest'), '', true);
   return { list: out, why };
 }
 
@@ -411,7 +434,7 @@ export function renderPlan(game, ui) {
       ${rec?.list.length ? `<div class="act-group act-rec" id="ag-rec"><h4><span class="ag-ic">${icon('compass', 18)}</span>이번 달 권할 일</h4>${learned ? '' : `<p class="note">지금 형편에 맞춰 골랐다. 다른 일은 아래 묶음 ${groups.length}가지 안에 있다.</p>`}<div class="act-grid">${rec.list.map((a) => actCard(a, ui, counts, rec.why[a.id])).join('')}</div></div>` : ''}
       ${usual.length >= 2 ? `<div class="act-group act-usual" id="ag-usual"><h4><span class="ag-ic">${icon('hourglass', 18)}</span>자주 하는 일</h4><div class="act-grid">${usual.map((a) => actCard(a, ui, counts)).join('')}</div></div>` : ''}
       ${groups.length > 3 && acts.length > 12 && !manyGroups ? `<nav class="act-jump" aria-label="할 일 묶음으로 가기">${groups.map(([gid, name, list]) => `<button class="ghost sm" data-act-jump="${gid}">${esc(name)} <small>${list.length}</small></button>`).join('')}</nav>` : ''}
-      ${groups.map(([gid, name, list], gi) => {
+      ${moreWrap(groups, opened, !!rec && manyGroups, groups.map(([gid, name, list], gi) => {
         const cards = list.map((a) => actCard(gid === 'crisis' ? crisisActDesc(game, a) : a, ui, counts)).join('');
         const gic = `<span class="ag-ic">${actionIcon(list[0], 18)}</span>`;
         if (gid === 'crisis') return `<div class="act-group cr-acts" id="ag-${gid}"><h4>${gic}${name}</h4><div class="act-grid">${cards}</div></div>`;
@@ -421,7 +444,7 @@ export function renderPlan(game, ui) {
         const fresh = list.filter((a) => ui.newActs?.has(a.id)).length;
         const peek = list.length > 1 ? `<span class="ag-peek" aria-hidden="true">${list.slice(1, 5).map((a) => actionIcon(a, 15)).join('')}</span>` : `<span class="ag-peek one">${esc(list[0].name)}</span>`;
         return `<details class="act-group${gid === 'dark' ? ' dark' : ''}" id="ag-${gid}" data-ag="${gid}"${open ? ' open' : ''}><summary><h4>${gic}${name}</h4><span class="note">${list.length}가지${fresh ? ` <i class="new-tag">새로 ${fresh}</i>` : ''}</span>${gid === 'dark' ? '' : peek}</summary><div class="act-grid">${cards}</div></details>`;
-      }).join('')}
+      }))}
       ${old.length ? (() => {
         const list = old.flatMap(([, , l]) => l);
         const open = opened.includes('old') || list.some((a) => counts[a.id] && !(rec?.list.includes(a)));

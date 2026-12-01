@@ -180,23 +180,26 @@ for (const x of SMALL) {
 // 5) 일 결과 글 꼬리
 {
   const g = adult(555);
-  if (catOf('work') !== 'work' || catOf('trade_market') !== 'trade' || catOf('train_body') !== 'train' || catOf('rest') || catOf('jail_endure')) fail('catOf');
+  if (catOf('work') !== 'work' || catOf('trade_market') !== 'trade' || catOf('train_body') !== 'train' || catOf('rest') !== 'rest' || catOf('jail_endure') !== 'jail' || catOf('visit') !== 'visit' || catOf(undefined, '잠자리') !== 'lodge' || catOf('travel')) fail('catOf');
   const text = '하루 종일 짐을 날랐다. 은화 3닢을 받았다. (힘 +0.2)';
   const r1 = [{ name: '일하러 가기', id: 'work', text }];
   varyResults(g, rngOf(g), r1);
   if (r1[0].text !== text) fail('tail on first sight', r1[0].text);
-  const tails = new Set();
+  const tails = new Set(), rests = new Set();
   for (let i = 0; i < 40; i++) {
     g.date.month = (i % 12) + 1; if (i % 12 === 11) g.date.year++;
     const r = [{ name: '일하러 가기', id: 'work', text }, { name: '쉬기', id: 'rest', text: '늦잠을 잤다.' }];
     varyResults(g, rngOf(g), r);
-    if (r[1].text !== '늦잠을 잤다.') fail('tail on rest');
+    // 55단계: 쉬기도 두 번째부터 꼬리가 붙는다 (첫 바퀴는 처음 보는 글)
+    if (i > 0 && r[1].text === '늦잠을 잤다.') fail('no tail on rest', i);
+    checkText('rest tail', r[1].text); rests.add(r[1].text);
     if (!r[0].text.endsWith('(힘 +0.2)')) fail('gains not last', r[0].text);
     if (r[0].text === text) fail('no tail on repeat');
     checkText('tail', r[0].text); tails.add(r[0].text);
   }
   if (tails.size < 34) fail('tails repeat', tails.size);
-  for (const cat of ['work', 'trade', 'train']) for (let i = 0; i < 30; i++) { const a = fresh(); a.year = null; checkText(`tail ${cat}`, tailFor(g, makeRng({ s: i }), cat, a)); }
+  if (rests.size < 38) fail('rest tails repeat', rests.size);
+  for (const cat of ['work', 'trade', 'train', 'rest', 'jail', 'visit', 'lodge']) for (let i = 0; i < 30; i++) { const a = fresh(); a.year = null; checkText(`tail ${cat}`, tailFor(g, makeRng({ s: i }), cat, a)); }
 }
 
 console.log(bad ? `arctest: ${bad} problems` : `arctest OK (${((Date.now() - t0) / 1000).toFixed(1)}s)`);

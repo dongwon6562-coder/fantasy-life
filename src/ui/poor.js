@@ -22,7 +22,7 @@ export function renderPoorNow(game) {
     ${B ? `<p class="note"><b>${esc(B.placeName)} ${esc(B.name)}</b>에서 ${esc(B.master ?? '주인')}에게 빚을 갚으며 일한다. ${B.months ? `${B.months}달째` : '이번 달부터'} · 남은 빚 은화 ${B.owed}닢${B.here ? '' : ' · <b class="warn">지금 그곳을 떠나 있다</b>'}</p>` : ''}
     <div class="wd-row kn-row"><span>${esc(s.hungerWord)}</span>${bar((s.hunger / 3) * 100, 'low')}</div>
     <p class="note">잠자리: ${esc(HOME_NAMES[s.sleep] ?? '어딘가')}${s.street && s.streetMonths ? ` · 길바닥 ${s.streetMonths}달째` : ''}${s.poorhouse ? ' · 이 고장에 구빈원이 있다' : ''}${s.boss ? ` · ${esc(BOSS[s.boss] ?? '')}` : ''}</p>
-    ${folkList(s)}
+    ${s.folk.length ? `<details class="pl-more"><summary>빈민가에서 알게 된 사람 ${s.folk.length}명</summary>${folkList(s)}</details>` : ''}
     ${!B ? '<p class="note">할 일의 \'밑바닥\' 묶음에 구걸, 무료 급식, 날품팔이가 있다.</p>' : ''}
   </section>`;
 }
