@@ -13,7 +13,8 @@ export function renderExileNow(game) {
   if (!s) return '';
   const B = s.banish;
   if (B) {
-    return `<section class="card exile-now bad">
+    // 55단계: 숨어 산 지 한 해가 넘으면(도우미2 banish.hid) '그대로인 일'로 접힌다
+    return `<section class="card exile-now bad"${B.sneak && B.hid >= 1 ? ' data-stalled="1"' : ''}>
     <h2>유배 <small>${esc(B.site)} · ${B.years ? `${B.years}해째` : '올해부터'}</small></h2>
     <p class="note">${esc(B.from)}에서 ${B.why === '정쟁' ? '정쟁에 밀려' : '죄를 지어'} 왔다 · ${B.sneak ? `형기 ${B.left}해를 남기고 <b class="warn">몰래 떠나 숨어 산다</b>${B.hid ? ` · ${B.hid}해째` : ''} (숨어 사는 동안 형기는 멈춘다)` : B.left ? `남은 형기 ${B.left}해` : '형기는 다 찼다'}</p>
     <div class="wd-row kn-row"><span>사면 · ${esc(B.word)}</span>${bar(B.pardon, 'kin')}</div>

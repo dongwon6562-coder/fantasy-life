@@ -14,7 +14,9 @@ export function renderHauntNow(game) {
   if (!line) return '';
   const [head, ...rest] = line.split(':');
   const bad = /^망령/.test(head);
-  return `<section class="card haunt-now"><p class="note"><b${bad ? ' class="warn"' : ''}>${esc(head)}</b> ${esc(rest.join(':').trim())}</p></section>`;
+  // 55단계: 엷어져 가는 집안의 저주(도우미2 curse.fading)는 '그대로인 일'로 접힌다
+  const fading = !bad && /^집안의 저주/.test(head) && !!safe(() => hauntInfo(game))?.curse?.fading;
+  return `<section class="card haunt-now"${fading ? ' data-stalled="1"' : ''}><p class="note"><b${bad ? ' class="warn"' : ''}>${esc(head)}</b> ${esc(rest.join(':').trim())}</p></section>`;
 }
 
 export function renderHaunt(game) {

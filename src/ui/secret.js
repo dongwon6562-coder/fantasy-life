@@ -16,7 +16,9 @@ export function renderSecretNow(game) {
   if (!hot.length && !maskHot) return '';
   const bits = hot.map((x) => `${esc(x.label)}: ${esc(x.riskWord)}`);
   if (maskHot) bits.push(`가면 '${esc(s.mask.name)}': ${esc(heatWord(s.mask.heat))}`);
-  return `<section class="card secret-now"><p class="note"><b class="warn">비밀</b> ${bits.join(' · ')}</p></section>`;
+  // 55단계: 오래 조용한 비밀(도우미2 quiet)만 남았으면 '그대로인 일'로 접힌다
+  const quiet = !maskHot && hot.every((x) => x.quiet);
+  return `<section class="card secret-now"${quiet ? ' data-stalled="1"' : ''}><p class="note"><b class="warn">비밀</b> ${bits.join(' · ')}</p></section>`;
 }
 
 export function renderSecretBlock(game) {

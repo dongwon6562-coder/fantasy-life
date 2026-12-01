@@ -11,7 +11,7 @@ const textOf = (h) => h.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/
 // 달마다 저절로 바뀌는 글(몇 달째, 날짜, 나이, 남은 달)은 지문에서 뺀다
 const norm = (t) => t.replace(/\d+(\.\d+)?\s*(년|월|달째|해째|달 남짓|달 남음|달 뒤|해 뒤|달|해|살|주|일째)/g, '#$2').replace(/(봄|여름|가을|겨울)/g, '#');
 function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
-const keyOf = (h) => (/<section[^>]*class="([^"]*)"/.exec(h)?.[1] ?? '').split(/\s+/).filter((c) => c && c !== 'card' && c !== 'bad' && c !== 'warn').slice(0, 2).join('.') || 'x';
+const keyOf = (h) => (/<(?:section|details)[^>]*class="([^"]*)"/.exec(h)?.[1] ?? '').split(/\s+/).filter((c) => c && c !== 'card' && c !== 'bad' && c !== 'warn').slice(0, 2).join('.') || 'x';
 const lifeKey = (game) => (game.uid ? lifeId(game) : `${game.player?.id}|${game.player?.familyId ?? ''}|${game.mode}`);
 
 /** 한 줄 요약: 카드 글 앞부분 (펼치기·접기 같은 단추 글은 뺀다) */
@@ -35,12 +35,12 @@ export function sameFold(game, parts) {
       const sig = hash(norm(textOf(h)));
       if (memo.cur[k] !== sig) { memo.cur = { ...memo.cur, [k]: sig }; dirty = true; }
       const stalled = /data-stalled/.test(h);
-      if (memo.prev[k] === sig || stalled) same.push({ html: h, line: lineOf(h), bad: /class="[^"]*\bbad\b/.test(h), key: k });
+      if (memo.prev[k] === sig || stalled) same.push({ html: h, line: lineOf(h), bad: /class="[^"]*\bbad\b/.test(h), key: k, stalled });
       else open.push(h);
     }
     if (dirty) setPref('cardSig', memo);
-    // 하나뿐이면 접어 봐야 줄지 않는다
-    if (same.length < 2) return { open: list, same: [] };
+    // 하나뿐이면 접어 봐야 줄지 않는다 (오래 멈춘 일은 하나여도 접는다)
+    if (same.length < 2 && !same.some((s) => s.stalled)) return { open: list, same: [] };
     return { open, same };
   } catch (e) { console.error(e); return { open: list, same: [] }; }
 }
