@@ -255,7 +255,7 @@ function plotted(seed, { crew = ['lock', 'muscle', 'inside', 'lookout', 'driver'
   if (plan(idle).crew.length) fail('idle crew stays');
   // 매달 일이 저절로 뜬다
   const ev = plotted(305110); plan(ev).alarm = 30; const got = new Set();
-  for (let i = 0; i < 60; i++) { clearQ(ev); H(ev).eventAt = -99; for (const m of plan(ev).crew) m.loyal = 60; plan(ev).idle = 0; tick(ev); for (const x of L(ev).queue) if (x.kind === 'heist_event') got.add(x.ev); }
+  for (let i = 0; i < 60; i++) { clearQ(ev); H(ev).eventAt = -99; for (const m of plan(ev).crew) m.loyal = 60; plan(ev).idle = 0; plan(ev).moveAt = null; tick(ev); /* 55단계: 두 해 멈춘 판은 접히므로 진전 시계도 매달 되돌린다 */ for (const x of L(ev).queue) if (x.kind === 'heist_event') got.add(x.ev); }
   if (got.size < 2) fail('monthly plot events', [...got]);
   // 대 잇기
   const heirFns = HOOKS.heir.filter((f) => /hunt = null/.test(String(f)) && /inherited/.test(String(f)));

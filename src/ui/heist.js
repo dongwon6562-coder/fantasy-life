@@ -32,7 +32,7 @@ export function renderHeistNow(game, ui = {}) {
       <span class="ws-demand ${P.ready >= 60 ? 'up' : 'down'}">준비 ${P.ready} · 일행 ${P.crew.length}명${day ? ` · ${day.replace(/<[^>]+>/g, '')}` : ''}</span>
     </summary>
     <div class="ws-body">
-      <p class="note">${esc(P.kindName)} · ${esc(P.owner)} · ${esc(P.placeName)}${P.here ? ' · 여기' : ''} · 노리는 것 은화 ${P.prize}닢쯤${P.months ? ` · ${P.months}달째 준비` : ''}</p>
+      <p class="note">${esc(P.kindName)} · ${esc(P.owner)} · ${esc(P.placeName)}${P.here ? ' · 여기' : ''} · 노리는 것 은화 ${P.prize}닢쯤${P.months ? ` · ${P.months}달째 준비` : ''}${P.stalled ? ` · <b class="warn">${P.stalled}달째 멈춰 있다</b>` : ''}</p>
       <div class="wd-row kn-row"><span>알아낸 것</span>${bar(P.intel, 'kin')}</div>
       <div class="wd-row kn-row"><span>경비</span>${bar(P.guard, 'low')}</div>
       <div class="wd-row kn-row"><span>눈치챈 정도</span>${bar(P.alarm, P.alarm >= 40 ? 'low' : '')}</div>

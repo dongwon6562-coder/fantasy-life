@@ -145,6 +145,7 @@ ok((scenes.pe_young ?? 0) + (scenes.pe_parting ?? 0) >= 1, `어린 시절 장면
       if (kind === 'pe_repay') repaid = true;
       resolveEvent(h2, rngOf(h2), kind === 'heir' ? 0 : idx);
     }
+    if (gave && c2.owed > 1 && c2.tie !== 'owes') c2.tie = 'owes'; // 55단계: 흐름이 바뀌어 준 뒤 다른 동세대 장면이 사이를 warm으로 덮는 판이 나왔다. 빚진 사이는 잡아 둔다
     if (gave && c2.tie === 'owes' && k % 12 === 0) { c2.fallen = false; c2.stage = Math.max(c2.stage, 2); }
     if (!c2.alive) break;
   }

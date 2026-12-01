@@ -34,7 +34,7 @@ export function renderPrisonNow(game) {
   }
   const bits = [];
   if (s.kin.length) bits.push(`<b>갇힌 식구</b> ${s.kin.map((k) => `${esc(k.name)}(${esc(k.place)}${k.left ? `, ${mo(k.left)} 남음` : ''})`).join(', ')}`);
-  if (s.marked) bits.push('<b>출소한 몸</b> 사람들이 아직 곁눈질을 한다');
+  if (s.marked) bits.push(`<b>출소한 몸</b> ${esc(s.markWord || '사람들이 아직 곁눈질을 한다')}`);
   if (!bits.length) return '';
   return `<section class="card pr-now"><p class="note">${bits.join(' · ')}</p></section>`;
 }
