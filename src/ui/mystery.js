@@ -21,7 +21,8 @@ export function renderMysteryNow(game) {
   const c = s?.here;
   if (!c) return '';
   const heat = Math.round(c.heat ?? 0);
-  return `<section class="card mystery-now">
+  // 55단계: 여섯 달 넘게 진전 없는 일(도우미3 stalled)은 '그대로인 일'로 접힌다 (samefold.js)
+  return `<section class="card mystery-now"${c.stalled ? ' data-stalled="1"' : ''}>
     <h2>풀리지 않은 일 <small>${esc(c.placeName)} · ${esc(c.kindName)}</small></h2>
     <p class="my-title"><strong>${esc(c.title)}</strong> <span class="note">${c.year}년부터</span></p>
     <ul class="ct-houses my-suspects">${c.suspects.map(suspectLi).join('')}</ul>
