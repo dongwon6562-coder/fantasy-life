@@ -432,6 +432,15 @@ HOOKS.afterMonth.push((g) => {
     const gone = p.crew.filter((m) => m.loyal < 15);
     for (const m of gone) { p.crew.splice(p.crew.indexOf(m), 1); p.alarm = clamp(p.alarm + 6, 0, 100); note(g, `${J(m.name, '이/가')} 기다리다 지쳐 손을 뗐다.`); logHeist(g, `${J(m.name, '이/가')} 일행에서 빠졌다.`); }
     if (p.idle > 18 && !p.crew.length) { endPlan(g, '오래 묵다가 흐지부지되었다'); note(g, `${p.name} 이야기는 흐지부지되었다.`); }
+    // 진전이 있었던 마지막 달: 준비가 오르거나 일행이 늘면 새로 적는다. 두 해를 멈춰 있으면 판이 깨진다.
+    else {
+      const r = readiness(p), n = p.crew.length;
+      if (p.moveAt == null || r > (p.best ?? 0) || n > (p.bestCrew ?? 0)) { p.moveAt = now; p.best = Math.max(r, p.best ?? 0); p.bestCrew = Math.max(n, p.bestCrew ?? 0); }
+      if (now - p.moveAt >= 24) {
+        endPlan(g, '두 해를 멈춰 있다가 접었다');
+        note(g, `${p.name} 이야기는 두 해째 한 발짝도 나가지 않았다. 장물아비가 다른 패에게 넘겼다는 말이 들렸다.${n ? ' 남은 일행도 제 갈 길로 흩어졌다.' : ''}`);
+      }
+    }
   }
   // 뒤쫓는 사람들
   const h = st.hunt;

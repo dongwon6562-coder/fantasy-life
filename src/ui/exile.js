@@ -15,7 +15,7 @@ export function renderExileNow(game) {
   if (B) {
     return `<section class="card exile-now bad">
     <h2>유배 <small>${esc(B.site)} · ${B.years ? `${B.years}해째` : '올해부터'}</small></h2>
-    <p class="note">${esc(B.from)}에서 ${B.why === '정쟁' ? '정쟁에 밀려' : '죄를 지어'} 왔다 · ${B.left ? `남은 형기 ${B.left}해` : '형기는 다 찼다'}${B.sneak ? ' · <b class="warn">몰래 돌아와 숨어 있다</b>' : ''}</p>
+    <p class="note">${esc(B.from)}에서 ${B.why === '정쟁' ? '정쟁에 밀려' : '죄를 지어'} 왔다 · ${B.sneak ? `형기 ${B.left}해를 남기고 <b class="warn">몰래 떠나 숨어 산다</b>${B.hid ? ` · ${B.hid}해째` : ''} (숨어 사는 동안 형기는 멈춘다)` : B.left ? `남은 형기 ${B.left}해` : '형기는 다 찼다'}</p>
     <div class="wd-row kn-row"><span>사면 · ${esc(B.word)}</span>${bar(B.pardon, 'kin')}</div>
     <div class="wd-row kn-row"><span>유배지 사람들과의 정</span>${bar(B.ties, B.ties < 20 ? 'low' : 'kin')}</div>
   </section>`;

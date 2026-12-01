@@ -29,7 +29,7 @@ function clue(g, rng, c, how, target = null) {
     cul.pointed = true; c.heat += 1;
     line = `${how}에서 나온 것이 ${J(cul.name, '을/를')} 가리킨다.`;
   } else line = `${how}에서 이상한 것을 찾았다. 사람의 짓이라고 하기엔 너무 깨끗하다.`;
-  c.clues.push(line);
+  c.clues.push(line); c.touchAt = mi(g);
   if (c.clues.length > 8) c.clues.shift();
   return line;
 }

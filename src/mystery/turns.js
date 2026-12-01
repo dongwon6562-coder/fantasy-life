@@ -18,13 +18,14 @@ HOOKS.afterMonth.push((g, rng) => {
   if (g.over || !g.player) return;
   const m = M(g), pl = here(g), now = mi(g);
   // 1) 새 사건: 고장마다 정해진 달에 (rng를 아무 달에나 쓰지 않는다)
-  if (pl && free(g) && playerAge(g) >= 14 && !openHere(g) && m.cases.length < 3 && (now + hashOf(pl)) % 19 === 0) {
+  if (pl && free(g) && playerAge(g) >= 14 && !openHere(g) && m.cases.length < 3 && now - (m.coolAt ?? -99) >= 24 && (now + hashOf(pl)) % 19 === 0) {
     const c = makeCase(g, rng, pl);
     if (Array.isArray(g.news)) g.news.unshift({ text: `${placeName(pl)}에 ${kindName(c)} 소문이 돈다. ${caseTitle(c)}.`, rel: 70 });
     logMystery(g, `${caseTitle(c)}: ${kindName(c)} 사건이 벌어졌다.`);
   }
   // 2) 오래 묵은 사건은 식는다
-  for (const c of [...m.cases]) if (c.state === 'open' && now - c.at > 36) { closeCase(g, c, 'cold'); logMystery(g, `${caseTitle(c)}: 아무도 풀지 못한 채 잊혀 갔다.`); }
+  // 55단계: 손대지 않은 사건이 석 해 내내 '아직 단서가 없다 · 아직 아무도 모른다'로 이번 달 화면에 떠 있었다. 단서가 없으면 한 해, 마지막 단서 뒤 두 해 진전이 없어도 식는다. 손대지 않고 식으면 두 해는 새 사건 소문을 띄우지 않는다
+  for (const c of [...m.cases]) if (c.state === 'open' && (now - c.at > 36 || now - (c.touchAt ?? c.at) > (c.clues.length ? 24 : 12))) { closeCase(g, c, 'cold'); if (!c.clues.length) m.coolAt = now; logMystery(g, `${caseTitle(c)}: ${c.clues.length ? '더 나오는 것 없이' : '아무도 풀지 못한 채'} 잊혀 갔다.`); }
   // 3) 진범이 움직인다 (그 고장에 있을 때)
   const c = openHere(g);
   const cul = c && culpritOf(c);

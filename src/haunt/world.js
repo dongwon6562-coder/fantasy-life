@@ -200,7 +200,16 @@ export function hauntMonth(g) {
   }
   // 5) 집안의 저주: 가끔 탈을 낸다. 해가 가면 아주 조금씩 엷어진다.
   if (H.curse && g.life) {
-    H.curse.power = clamp(H.curse.power - 0.05, 0, 100);
+    // 55단계: 한 달 0.05씩이면 저주 하나가 여든 해를 갔다(빌드 72에서 135달 그대로). 이제 대여섯 해에서 여덟 해면 엷어져 스스로 걷힌다. 대를 넘을 때 엷어지는 것은 그대로
+    H.curse.power = clamp(H.curse.power - 0.5, 0, 100);
+    if (H.curse.power < 12) {
+      const nm = CURSES[H.curse.kind]?.name ?? '집안의 저주';
+      hlog(g, `${J(nm, '이/가')} 세월에 엷어져 걷혔다.`);
+      note(g, `언제부터인가 아이들이 그 꿈을 꾸지 않는다. 우물물에서도 쇠 맛이 나지 않는다. ${J(nm, '은/는')} 세월에 엷어져 걷혔다.`);
+      H.curse = null;
+    }
+  }
+  if (H.curse && g.life) {
     if (rng.chance(0.03 + H.curse.power / 1500)) misfortune(g, rng, `${CURSES[H.curse.kind]?.name ?? '집안의 저주'} 탓이라고 어른들은 말했다.`);
   }
   return news;

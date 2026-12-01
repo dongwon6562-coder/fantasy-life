@@ -13,7 +13,7 @@ export function heistStatus(g) {
       prep: Object.entries(p.prep).map(([id, v]) => ({ id, name: PREP_NAME[id], done: !!v })),
       crew: p.crew.map((m) => ({ id: m.id, name: m.name, role: ROLES[m.role].name, skill: Math.round(m.skill), loyal: Math.round(m.loyal), greed: Math.round(m.greed) })),
       missing: ROLE_IDS.filter((r) => !p.crew.some((m) => m.role === r)).map((r) => ROLES[r].name),
-      day: p.day ?? null, monthsToDay: p.day != null ? p.day - mi(g) : null, months: mi(g) - p.since,
+      day: p.day ?? null, monthsToDay: p.day != null ? p.day - mi(g) : null, months: mi(g) - p.since, stalled: mi(g) - (p.moveAt ?? p.since) >= 6 ? mi(g) - (p.moveAt ?? p.since) : 0,
     } : null,
     loot: l ? { value: l.value, from: l.from, owner: l.owner, hot: Math.round(l.hot), inherited: !!l.inherited } : null,
     hunt: h ? { by: h.by, target: h.target, clue: Math.round(h.clue), word: hotWord(h.clue), monthsLeft: Math.max(0, h.until - mi(g)), placeName: placeName(h.place) } : null,

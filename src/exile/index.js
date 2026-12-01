@@ -105,7 +105,7 @@ export function exileInfo(g) {
   const v = V(g);
   const b = v.banish, a = v.asylum, c = v.court;
   return {
-    banish: b ? { site: SITES[b.site]?.name ?? placeName(b.site), from: placeName(b.from), why: b.why === 'court' ? '정쟁' : '죄', years: g.date.year - b.y, left: Math.max(0, Math.ceil((b.until - mi(g)) / 12)), pardon: Math.round(b.pardon), word: PARDON_WORD(b.pardon), ties: Math.round(b.ties), sneak: !!b.sneak } : null,
+    banish: b ? { site: SITES[b.site]?.name ?? placeName(b.site), from: placeName(b.from), why: b.why === 'court' ? '정쟁' : '죄', years: g.date.year - b.y, left: Math.max(0, Math.ceil((b.until - mi(g)) / 12)), hid: b.sneak && b.hidAt != null ? Math.floor((mi(g) - b.hidAt) / 12) : 0, pardon: Math.round(b.pardon), word: PARDON_WORD(b.pardon), ties: Math.round(b.ties), sneak: !!b.sneak } : null,
     asylum: a ? { realm: REALMS[a.realm]?.name ?? '먼 나라', from: short(a.from), years: g.date.year - a.y, debt: Math.round(a.debt), word: DEBT_WORD(a.debt) } : null,
     court: c ? { name: c.name, prince: c.prince, host: placeName(c.host), plot: Math.round(c.plot), word: PLOT_WORD(c.plot), rank: c.rank } : null,
     courts: exileCourts(g).map((x) => ({ name: x.name, prince: x.prince, host: placeName(x.host) })),
@@ -469,16 +469,28 @@ HOOKS.afterMonth.push((g) => {
   }
   // 2) 유배
   const b = v.banish;
-  if (b && !g.bondage?.slave) {
+  if (b && !g.bondage?.slave) (() => { // 55단계: 유배가 끝나면 이 덩이만 빠져나간다
     const away = !b.sneak && !traveling(g) && !isJailed(g) && here(g) !== SITES[b.site]?.place;
+    // 55단계: 형기를 다 채운 뒤에 떠난 것은 달아난 것이 아니다 (형기 끝난 몸이 '몰래 숨어 산다'로 서른 해 넘게 남던 것)
+    if (away && now >= b.until) { v.banish = null; v.tally.served += 0; log(g, '형기를 다 채우고 유배지를 떠났다. 붙잡는 사람은 없었다.'); note(g, '유배 형기를 다 채웠다. 이제 어디로 가든 내 발이다.'); return; }
     if (away) { b.sneak = true; v.tally.escaped += 1; log(g, '허락 없이 유배지를 떠났다.'); }
-    if (b.sneak) b.until = Math.max(b.until, now) + 1; // 숨어 사는 달은 형기로 치지 않는다 (50단계 헤드: '형기는 다 찼다 · 몰래 돌아와 숨어 있다'가 끝없이 이어지던 것)
+    if (b.sneak) {
+      b.until = Math.max(b.until, now) + 1; // 숨어 사는 달은 형기로 치지 않는다 (50단계 헤드: '형기는 다 찼다 · 몰래 돌아와 숨어 있다'가 끝없이 이어지던 것)
+      // 55단계: 숨어 산 세월이 길면 쫓는 쪽도 잊는다. 남은 형기의 두 배(세 해~열 해)를 들키지 않고 넘기면 유배는 장부에서 지워진다
+      b.hidAt ??= now;
+      if (now - b.hidAt >= clamp((b.until - now) * 2, 36, 120)) {
+        v.banish = null;
+        log(g, '숨어 산 세월이 길어, 유배자 장부에서 내 이름이 지워졌다.');
+        note(g, `${Math.round((now - b.hidAt) / 12)}해를 숨어 살았다. 이제 아무도 유배자를 찾지 않는다. 낡은 수배 쪽지는 비에 젖어 떨어졌다.`);
+        return;
+      }
+    } else b.hidAt = null;
     if (!b.sneak && here(g) === SITES[b.site]?.place) { b.pardon = clamp(b.pardon + 0.35 + (courtState(g).favor ?? 0) / 300, 0, 100); v.tally.served += 1; }
     const due = now >= b.until && !b.sneak;
     if (base(g) && !sceneQueued(g, 'exile_pardon') && (amnesty && !b.sneak || due || (!b.sneak && b.pardon >= 60 && r.chance((b.pardon - 50) / 400)))) {
       queueScene(g, 'exile_pardon', { amnesty: !!amnesty && !due, king: amnesty }, { first: true });
     } else if (amnesty && b.sneak) { b.sneak = false; b.until = now; log(g, '대사면으로 숨어 살 일이 끝났다.'); }
-  }
+  })();
   if (amnesty && v.asylum) log(g, `고향에 새 왕 ${J(amnesty, '이/가')} 섰다. 돌아갈 길이 열렸을지 모른다.`);
   // 3) 망명의 빚은 세월에 조금씩 묽어진다
   if (v.asylum) {
@@ -502,7 +514,7 @@ HOOKS.afterMonth.push((g) => {
   if (!ready(g)) return;
   if (L(g).queue.some((x) => /^exile_/.test(x.kind)) || L(g).queue.length > 2 || now - v.sceneAt < 4) return;
   const fire = (kind, data) => { v.sceneAt = now; queueScene(g, kind, data); };
-  if (b && b.sneak && realmOf(here(g)) === home && r.chance(0.08)) {
+  if (v.banish?.sneak && realmOf(here(g)) === home && r.chance(0.08)) {
     const pool = g.people.filter((p) => alive(p) && p.known && (p.place ?? 'ern') === here(g) && ageYears(p) >= 16);
     const p = pool.length ? r.pick(pool) : null;
     return fire('exile_spotted', { pid: p?.id ?? null });

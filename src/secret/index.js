@@ -101,7 +101,7 @@ export function secretInfo(g) {
   const v = V(g);
   return {
     secrets: open(g).map((s) => ({
-      id: s.id, kind: s.kind, kindName: KINDS[s.kind]?.name ?? '비밀', label: labelOf(g, s), risk: Math.round(s.risk), riskWord: riskWord(s.risk),
+      id: s.id, kind: s.kind, kindName: KINDS[s.kind]?.name ?? '비밀', label: labelOf(g, s), risk: Math.round(s.risk), riskWord: s.risk < 20 && mi(g) - (s.stirAt ?? s.since) >= 60 ? `묻어 둔 지 ${Math.floor((mi(g) - (s.stirAt ?? s.since)) / 12)}해, 조용하다` : riskWord(s.risk), quiet: s.risk < 20 && mi(g) - (s.stirAt ?? s.since) >= 60,
       knowers: knowerList(g, s).map((p) => p.name), inherited: s.gen > 0, years: Math.floor((mi(g) - s.since) / 12),
     })),
     mask: v.mask ? { kind: v.mask.kind, kindName: MASKS[v.mask.kind].name, name: v.mask.name, heat: Math.round(v.mask.heat), deeds: v.mask.deeds, legend: v.mask.legend } : null,
@@ -582,6 +582,14 @@ HOOKS.afterMonth.push((g) => {
     }
     if (s.paid && r.chance(0.25)) { const k = byId(g, s.knowers[0]); if (alive(k) && g.player.money >= 4) { g.player.money -= 4; k.wealth = (k.wealth ?? 0) + 4; } }
     s.risk = clamp(s.risk + grow - (s.gen ? 0.2 : 0.1), 0, 100);
+    // 55단계: 아무도 모르는 채 열두 해가 지나면 세월이 덮는다 ('아직 아무도 모른다'가 한 삶에 여든 번 넘게 뜨던 것). 밤의 얼굴과 두 집 살림은 내가 이어 가는 일이라 덮이지 않는다
+    if (s.risk >= 20 || s.knowers.length) s.stirAt = now;
+    if ((s.kind === 'alias' || (s.kind === 'bastard' && (s.met || s.gen))) && now - (s.stirAt ?? s.since) >= 144) {
+      s.out = true; s.how = 'buried';
+      const bp = s.kind === 'bastard' ? byId(g, s.pid) : null;
+      log(g, s.kind === 'alias' ? `바꾼 이름으로 산 지 열두 해가 넘었다. 이제 그 이름이 내 이름이다.` : `${bp?.name ?? '그 아이'}의 일은 아는 사람 없이 세월이 덮었다.`);
+      continue;
+    }
     if (r.chance(0.015 + s.risk / 2500)) {
       const cand = g.people.filter((x) => alive(x) && x.known && !x.away && (x.place ?? 'ern') === here(g) && !s.knowers.includes(x.id) && x.id !== s.pid && x.id !== me(g).spouseId && ageYears(x) >= 15);
       if (cand.length) { const k = r.pick(cand); s.knowers.push(k.id); s.risk = clamp(s.risk + 4, 0, 100); }

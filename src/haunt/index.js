@@ -35,7 +35,7 @@ export function hauntInfo(g) {
     medium: MEDIUMS[pl] && !H.mediums?.[pl]?.gone ? MEDIUMS[pl].name : '',
     wraith: w?.wraith ? { name: w.name, place: placeName(w.place), hurt: w.hurt } : null,
     items: H.items.map((it) => ({ name: ITEMS[it.kind]?.name ?? it.name, desc: ITEMS[it.kind]?.desc ?? '' })),
-    curse: C ? { name: CURSES[C.kind]?.name ?? '집안의 저주', why: C.why, power: C.known ? curseWord(C.power) : '', gens: (L(g).gen ?? 1) - C.gen + 1, known: !!C.known } : null,
+    curse: C ? { name: CURSES[C.kind]?.name ?? '집안의 저주', why: C.why, power: C.known ? curseWord(C.power) : '', gens: (L(g).gen ?? 1) - C.gen + 1, known: !!C.known, fading: C.power < 25 } : null,
     me: { ...H.me, medium: Math.round(H.me.medium), mediumWord: mediumWord(H.me.medium) },
     log: H.log.slice(-10).reverse(),
   };

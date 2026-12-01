@@ -534,6 +534,8 @@ export function prisonInfo(g) {
     } : null,
     past: s.past.map((x) => ({ place: placeName(x.place), kind: T.KINDS[x.kind]?.name ?? '', months: x.months, how: HOW_WORD[x.how] ?? '', y: x.y })),
     marked: s.freeAt != null && now - s.freeAt <= 36,
+    // 낙인은 해가 갈수록 옅어진다: 첫 해 곁눈질, 둘째 해 수군거림, 셋째 해 거의 걷힘. 다시 갇히면 freeAt이 새로 적힌다.
+    markWord: s.freeAt == null || now - s.freeAt > 36 ? '' : now - s.freeAt <= 12 ? '사람들이 아직 곁눈질을 한다' : now - s.freeAt <= 24 ? '아는 사람 몇은 아직 수군거린다' : '곁눈질은 거의 걷혔다',
     kin: s.npc.filter((x) => !x.end && fam.has(x.id)).map((x) => ({ id: x.id, name: byId(g, x.id)?.name ?? '', place: placeName(x.place), left: Math.max(0, x.until - now), why: x.why })),
     npc: s.npc.filter((x) => !x.end && x.place === here(g)).slice(-6).map((x) => ({ name: byId(g, x.id)?.name ?? '', why: x.why, left: Math.max(0, x.until - now) })),
     any: !!st || s.past.length > 0,
