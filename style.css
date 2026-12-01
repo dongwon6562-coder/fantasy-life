@@ -2835,3 +2835,10 @@ details.same-fold[open] > summary.sf-head::after { content: '접기'; }
 .arc-band.calm .arc-go { margin-top: 0; flex-wrap: nowrap; }
 .arc-band.calm .arc-go button { min-height: 36px; padding: 4px 10px; white-space: nowrap; }
 @media (max-width: 420px) { .arc-band.calm .arc-go #arc-last { display: none; } }
+.acts.ag-tiles > details.act-group.act-old:not(.dark):not([open]), .acts.ag-tiles > details.act-group.act-more:not(.dark):not([open]) { grid-column: 1 / -1; }
+.acts.ag-tiles > details.act-group.act-old:not(.dark):not([open]) > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.acts.ag-tiles > details.act-group.act-old:not(.dark):not([open]) > summary h4 { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.acts.ag-tiles > details.act-group.act-old:not(.dark):not([open]) > summary > .note { flex: 1 1 100%; order: 3; white-space: normal; text-align: left; }
+.acts.ag-tiles > details.act-group.act-more:not(.dark):not([open]) > summary { display: flex; align-items: center; gap: 8px; }
+.acts.ag-tiles > details.act-group.act-more:not(.dark):not([open]) > summary h4 { display: flex; align-items: center; gap: 8px; }
+.acts.ag-tiles > details.act-group.act-more:not(.dark):not([open]) > summary > .note { margin-left: auto; }
