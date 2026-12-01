@@ -149,8 +149,45 @@ export function renderToday(game, parts = {}) {
     ${parts.summary ? `<div class="tl-sum ln" style="--ln:3">${parts.summary}</div>` : ''}
   </section>` : '';
   // 줄이 많아도 2.4초 안에 다 드러나게
-  return `${log}<section class="card today news-card${parts.reveal ? ' rv' : ''}" style="--st:${Math.min(0.22, 2.4 / Math.max(1, i)).toFixed(3)}s">${body}
+  const scene = `<section class="card today news-card${parts.reveal ? ' rv' : ''}" style="--st:${Math.min(0.22, 2.4 / Math.max(1, i)).toFixed(3)}s">${body}
   </section>`;
+  if (!log) return scene;
+  // 55단계 둘째: '지난달 한 일'과 '이번 달 장면'은 한 자리의 두 쪽 (좌우로 밀어 넘긴다, 처음엔 지난달 쪽). 폰에서 화면 한 장 가까이 줄었다
+  const pg = parts.page === 1 ? 1 : 0;
+  const names = ['지난달 한 일', `${safe(() => placeName(game), '') || '이 고장'}의 이번 달`];
+  return `<div class="td-pages" data-page="${pg}" role="region" aria-label="지난달과 이번 달">
+    <div class="td-nav"><span class="td-dots" role="tablist">${names.map((n, k) => `<button role="tab" data-tp="${k}" aria-label="${esc(n)}" aria-selected="${k === pg}"></button>`).join('')}</span><button class="td-flip" data-tp="${1 - pg}">${pg === 0 ? `${esc(names[1])} <span aria-hidden="true">›</span>` : `<span aria-hidden="true">‹</span> ${esc(names[0])}`}</button></div>
+    <div class="td-track">${log}${scene}</div>
+  </div>`;
+}
+
+/** 두 쪽 넘기기: 점·단추를 누르거나 좌우로 민다. 쪽은 ui.tdPage에 (달이 바뀌면 지난달 쪽부터) */
+export function bindTdPages(ui) {
+  const box = document.querySelector('.td-pages');
+  if (!box) return;
+  const show = (k, dir = 0) => {
+    k = k ? 1 : 0;
+    if (+box.dataset.page === k) return;
+    ui.tdPage = k;
+    box.dataset.page = String(k);
+    box.querySelectorAll('.td-dots [data-tp]').forEach((b) => b.setAttribute('aria-selected', String(+b.dataset.tp === k)));
+    const flip = box.querySelector('.td-flip');
+    const names = [...box.querySelectorAll('.td-dots [data-tp]')].map((b) => b.getAttribute('aria-label'));
+    if (flip) { flip.dataset.tp = String(1 - k); flip.innerHTML = k === 0 ? `${esc(names[1])} <span aria-hidden="true">›</span>` : `<span aria-hidden="true">‹</span> ${esc(names[0])}`; }
+    box.classList.remove('from-l', 'from-r'); void box.offsetWidth; box.classList.add(dir < 0 ? 'from-l' : 'from-r');
+    const r = box.getBoundingClientRect();
+    if (r.top < 0) window.scrollBy({ top: r.top - 70, behavior: 'smooth' });
+  };
+  box.querySelectorAll('[data-tp]').forEach((b) => { b.onclick = () => show(+b.dataset.tp, +b.dataset.tp ? 1 : -1); });
+  const track = box.querySelector('.td-track');
+  let x0 = null, y0 = 0;
+  track.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; }, { passive: true });
+  track.addEventListener('pointerup', (e) => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(dx < 0 ? 1 : 0, dx < 0 ? 1 : -1);
+  });
+  track.addEventListener('pointercancel', () => { x0 = null; });
 }
 
 /** 사건 창 글을 문장마다 <span class="ln">으로 감싼다 (한 줄씩 드러나기). n: 문장 수.

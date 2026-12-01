@@ -2633,7 +2633,7 @@ details.td-did[open] > summary { margin-bottom: 6px; }
 }
 
 /* 지난달 한 일: 풍경 카드 위, 밝은 기록지. 한 일마다 왼쪽 줄에 점 */
-.main > .card.td-log { --ink-l: #2b1e13; --mute-l: #6b553b;
+.main .card.td-log { --ink-l: #2b1e13; --mute-l: #6b553b;
   background: var(--fibers, none), var(--grain-ink, none), radial-gradient(ellipse 140% 100% at 50% 30%, #f3e8cc 0%, #eadcb8 65%, #dcc897 100%);
   color: var(--ink-l); border: 1px solid #8a6d38; padding: 18px 18px 16px; gap: 10px;
   box-shadow: inset 0 0 30px rgba(120, 82, 34, .22), 0 1px 0 rgba(0, 0, 0, .5), 0 14px 30px -10px rgba(0, 0, 0, .6); }
@@ -2661,7 +2661,7 @@ details.td-did[open] > summary { margin-bottom: 6px; }
 .td-log .sm-chip.up b { color: #3f6b2a; }
 .td-log .sm-chip.down b { color: #9a2f1f; }
 .td-log .sm-lines { color: #4a3523; }
-html.motion .main > .card.td-log { animation: log-in .5s cubic-bezier(.2, .8, .25, 1) both; }
+html.motion .main .card.td-log { animation: log-in .5s cubic-bezier(.2, .8, .25, 1) both; }
 @keyframes log-in { from { opacity: 0; transform: translateY(14px) rotate(-.4deg); } }
 
 /* 이번 달의 장면: 머리에 '3월의 장면 · 봄' 띠, 고장 이름은 크게, 첫 줄은 큰 따옴표 */
@@ -2842,3 +2842,19 @@ details.same-fold[open] > summary.sf-head::after { content: '접기'; }
 .acts.ag-tiles > details.act-group.act-more:not(.dark):not([open]) > summary { display: flex; align-items: center; gap: 8px; }
 .acts.ag-tiles > details.act-group.act-more:not(.dark):not([open]) > summary h4 { display: flex; align-items: center; gap: 8px; }
 .acts.ag-tiles > details.act-group.act-more:not(.dark):not([open]) > summary > .note { margin-left: auto; }
+
+/* 55단계 둘째: 지난달 한 일 / 이번 달 장면 — 한 자리 두 쪽 */
+.td-pages { display: grid; gap: 6px; min-width: 0; }
+.td-pages > .td-track { display: grid; min-width: 0; touch-action: pan-y; }
+.td-pages > .td-track > .card { margin: 0; grid-area: 1 / 1; }
+.td-pages[data-page="0"] > .td-track > .news-card, .td-pages[data-page="1"] > .td-track > .td-log { display: none; }
+.td-nav { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 2px; }
+.td-dots { display: flex; gap: 2px; }
+.td-dots button { width: 28px; height: 28px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.td-dots button::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: rgba(201, 162, 90, .3); transition: width .2s, background .2s; }
+.td-dots button[aria-selected="true"]::before { width: 20px; border-radius: 4px; background: var(--brass); }
+.td-flip { margin-left: auto; min-height: 36px; padding: 4px 12px; border: 1px solid rgba(201, 162, 90, .35); border-radius: 999px; background: rgba(0, 0, 0, .18); color: var(--brass); font-size: 13px; white-space: nowrap; max-width: 70%; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+html.motion .td-pages.from-r > .td-track > .card { animation: td-from-r .28s cubic-bezier(.2, .8, .25, 1) both; }
+html.motion .td-pages.from-l > .td-track > .card { animation: td-from-l .28s cubic-bezier(.2, .8, .25, 1) both; }
+@keyframes td-from-r { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes td-from-l { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
