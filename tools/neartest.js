@@ -22,6 +22,8 @@ import { M as MY, makeCase } from '../src/mystery/core.js';
 import { mysteryStatus } from '../src/mystery/index.js';
 import { frontierLine, frontierInfo } from '../src/frontier/index.js';
 import { FS } from '../src/frontier/state.js';
+import { spendInfo, spendStatus, SP, bigPrice } from '../src/spend/index.js';
+import { realmState } from '../src/realms/index.js';
 
 const T0 = Date.now();
 SCENE_STRICT.on = true;
@@ -191,6 +193,48 @@ const next = (g) => { g.date.month = g.date.month % 12 + 1; if (g.date.month ===
   check(!!F.party, '모은 집이 있으면 더 기다린다');
   for (let m = 0; m < 20; m++) step();
   check(!F.party, '세 해 손대지 않으면 열 집도 흩어진다');
+}
+
+// 56단계: 같은 사건이 해마다 치지 않고 잃을 것을 고른다, 모은 돈을 쓸 큰 곳
+{
+  const scene = (g, kind, data, key) => {
+    queueScene(g, kind, data);
+    const s = L(g).queue.splice(L(g).queue.findIndex((x) => x.kind === kind), 1)[0];
+    check(showScene(g, s, { force: true }), `${kind} 장면이 뜬다`);
+    const pe = g.pendingEvent;
+    check(!BAD.test(pe.text) && !BAD.test(pe.title), `${kind} 글: ${pe.text}`);
+    const i = key == null ? 0 : s.choices.findIndex((c) => c.key === key);
+    const out = resolveEvent(g, makeRng({ s: 3 }), i);
+    check(typeof out === 'string' && !BAD.test(out), `${kind} 결과(${key}): ${out}`);
+    return { pe, s };
+  };
+  // 이단심문관: 잃을 것이 고르기마다 붙고, 서약하면 다섯 해 쉰다
+  const g = mk(56); grown(g, 20); stay(g, 'solaris'); L(g).job = { id: 'porter', place: 'solaris' }; g.player.money = 100;
+  const { pe } = scene(g, 'realm_inquisitor', {}, 'vow');
+  check(pe.stake?.includes('일자리') && pe.loses?.length === pe.choices.length && pe.loses.every((x) => typeof x === 'string'), `심문관 stake/loses ${JSON.stringify([pe.stake, pe.loses])}`);
+  check(realmState(g).calmUntil?.realm_inquisitor === 60 && L(g).job, '서약하면 일을 지키고 다섯 해 쉰다');
+  // spendInfo 모양
+  stay(g, 'milles'); g.player.money = 2000;
+  const list = spendInfo(g);
+  check(list.length >= 6 && list.every((x) => x.id && x.name && x.cost > 0 && typeof x.can === 'boolean' && typeof x.open === 'boolean' && x.where && x.act), `spendInfo 모양 ${JSON.stringify(list[0])}`);
+  check(list.some((x) => x.id === 'manor' && x.open && x.can), '들판 마을에서 장원 세가 열린다');
+  // 장원: 다섯 해 소작료를 받고 돌려준다. 받는 돈은 세의 0.8~2.2배
+  scene(g, 'spend_manor', { place: 'milles' }, 'small');
+  const m = SP(g).manor;
+  check(m && g.player.money === 2000 - m.paid, `작은 장원 세 ${m?.paid}`);
+  check(!spendInfo(g).some((x) => x.id === 'manor'), '세 든 동안은 목록에서 빠진다');
+  for (let k = 0; k < 61 && SP(g).manor; k++) { next(g); stay(g, 'milles'); for (const f of HOOKS.afterMonth) { try { f(g, makeRng({ s: k })); } catch {} } }
+  check(!SP(g).manor && m.got >= m.paid * 0.8 && m.got <= m.paid * 2.2, `다섯 해 소작료 ${m.got} / 세 ${m.paid}`);
+  if (process.env.V) console.log("장원", m.paid, m.got, m.years);
+  check(spendStatus(g).manor === null, '세가 끝나면 장원 줄이 빠진다');
+  // 큰 기부: 이름이 새겨지고 연대기에 남고, 한 해는 다시 못 한다
+  const h = mk(57); grown(h, 30); stay(h, 'harfen'); h.player.money = 5000; const r0 = L(h).renown ?? 0, c0 = h.chronicle.length;
+  scene(h, 'spend_endow', { place: 'harfen' }, 'alms:1000');
+  check(SP(h).gifts.length === 1 && SP(h).gifts[0].name && h.chronicle.length > c0 && (L(h).renown ?? 0) >= r0 + 12, `큰 기부 ${JSON.stringify(SP(h).gifts)}`);
+  check(!availableActions(h).some((a) => a.id === 'spend_endow'), '큰 기부는 한 해 쉰다');
+  // 값은 빵값을 따라 오른다
+  h.realm.bread = 1; const p1 = bigPrice(h, 500); h.realm.bread = 1.8; const p2 = bigPrice(h, 500);
+  check(p2 > p1 * 1.3, `빵값이 오르면 큰돈 값도 오른다 ${p1}→${p2}`);
 }
 
 console.log(fail ? `neartest: 실패 ${fail}` : `neartest: 통과 (${Date.now() - T0}ms)`);

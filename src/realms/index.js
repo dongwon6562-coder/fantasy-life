@@ -328,8 +328,13 @@ HOOKS.afterMonth.push((g, rng) => {
   if (mi(g) - R.eventAt < 6) return;
   const realm = currentRealm(g);
   const ev = REALM_EVENTS[realm];
+  // 56단계 도우미3: 같은 나라 일이 같은 사람을 해마다 치지 않게. 한 번 겪으면 그 장면은 몇 해 쉰다(심문을 잘 넘기면 더 오래)
+  // (주사위는 예전처럼 먼저 굴린다: 다른 갈래 점검의 주사위를 흔들지 않게)
   if (!ev || !ev.when(g) || !rng.chance(ev.p)) return;
+  R.sceneAt ??= {};
+  if (mi(g) - (R.sceneAt[ev.scene] ?? -999) < (R.calmUntil?.[ev.scene] ?? 36)) return;
   R.eventAt = mi(g);
+  R.sceneAt[ev.scene] = mi(g);
   queueScene(g, ev.scene, ev.data?.(g, rng) ?? {});
 });
 
@@ -640,23 +645,34 @@ defineScene('realm_inquisitor', {
   title: () => '이단심문관',
   text: (g) => {
     const p = localBy(g, 'solaris', 'inquisitor');
-    return `회색 옷의 ${p ? J(p.name, '이/가') : '이단심문관이'} 숙소 앞에서 나를 기다리고 있었다. "외지인. 당신의 이름이 몇 번 들려왔소. ${g.player.manaAwakened ? '마력을 지녔다지. 협회에 등록은 했소? 교단의 허락은?' : '미사에 잘 나오지 않는다지.'} 잠깐 이야기를 나눕시다."`;
+    const again = (RS(g).inqTimes ?? 0) > 0;
+    return `회색 옷의 ${p ? J(p.name, '이/가') : '이단심문관이'} 숙소 앞에서 나를 기다리고 있었다. "외지인. ${again ? '또 보는군. 당신 이름이 다시 들려왔소.' : '당신의 이름이 몇 번 들려왔소.'} ${g.player.manaAwakened ? '마력을 지녔다지. 협회에 등록은 했소? 교단의 허락은?' : '미사에 잘 나오지 않는다지.'} 잠깐 이야기를 나눕시다."${L(g).job ? ' 일터에 소문이 나면 자리를 지키기 어렵다.' : ''}`;
   },
-  choices: () => [
-    { label: '순순히 심문을 받는다', key: 'submit' },
-    { label: '대성당에 헌금하고 넘어간다 (은화 20닢)', key: 'pay' },
-    { label: '오늘 밤 이 나라를 뜬다', key: 'flee' },
+  // 56단계 도우미3: 무엇을 잃는지 고를 수 있게. 마지막은 심문을 받는 것(잘못되면 감옥과 일자리)
+  choices: (g) => [
+    ...(g.player.money >= 20 ? [{ label: '대성당에 헌금하고 넘어간다 (은화 20닢)', key: 'pay', loses: '은화 20닢' }] : []),
+    { label: '석 달 동안 미사에 빠짐없이 나가겠다고 서약한다', key: 'vow', loses: '석 달 동안 쉬는 날·마음' },
+    { label: '일을 내려놓고 오늘 밤 이 나라를 뜬다', key: 'flee', loses: '일자리·사는 곳' },
+    { label: '순순히 심문을 받는다', key: 'submit', loses: '잘못되면 두 달 감옥과 일자리' },
   ],
+  extra: (g, s) => ({ stake: [...(L(g).job ? ['일자리'] : []), '몸', '이름'], loses: (s.choices ?? []).map((c) => c.loses ?? null) }),
   resolve(g, rng, s, key) {
-    const p = localBy(g, 'solaris', 'inquisitor');
+    const p = localBy(g, 'solaris', 'inquisitor'), R = RS(g);
     if (p) p.known = true;
-    if (key === 'pay' && spend(g, 20)) { RS(g).piety += 3; return '은화 스무 닢이 헌금함으로 들어갔다. 심문관은 성호를 긋고 돌아섰다. "신앙은 행동으로 보이는 것이오." 교단은 언제나 이렇게 말한다.'; }
-    if (key === 'flee') { RS(g).banned.holy = mi(g) + 24; const to = nearestOutside(g, 'holy'); const life = L(g); leaveJob(g); life.travel = { to, left: Math.max(1, travelMonths(life.place, to)), from: life.place }; return `짐을 싸서 밤길을 나섰다. 성도의 종소리가 등 뒤에서 멀어졌다. 한동안은 이 나라에 돌아오지 않는 편이 낫다. ${J(PLACES[to].name, '으로/로')} 간다.`; }
-    const ok = check(rng, g.player.stats.wil * 0.6 + g.player.stats.cha * 0.4, 30);
+    R.inqTimes = (R.inqTimes ?? 0) + 1;
+    R.calmUntil ??= {};
+    if (key === 'pay' && spend(g, 20)) { R.piety += 3; R.calmUntil.realm_inquisitor = 48; return '은화 스무 닢이 헌금함으로 들어갔다. 심문관은 성호를 긋고 돌아섰다. "신앙은 행동으로 보이는 것이오." 교단은 언제나 이렇게 말한다.'; }
+    if (key === 'vow') {
+      R.piety += 4; R.calmUntil.realm_inquisitor = 60; stress(g, 8); tired(g, 6);
+      return '심문관 앞에서 서약했다. 석 달 동안 새벽 미사마다 맨 앞줄에 섰다. 무릎이 아팠고, 일터 사람들은 내가 갑자기 신실해졌다며 수군거렸다. 그래도 회색 옷은 다시 숙소 앞에 서지 않았다.';
+    }
+    if (key === 'flee') { R.banned.holy = mi(g) + 24; const to = nearestOutside(g, 'holy'); const life = L(g); leaveJob(g); life.travel = { to, left: Math.max(1, travelMonths(life.place, to)), from: life.place }; return `짐을 싸서 밤길을 나섰다. 성도의 종소리가 등 뒤에서 멀어졌다. 한동안은 이 나라에 돌아오지 않는 편이 낫다. ${J(PLACES[to].name, '으로/로')} 간다.`; }
+    const ok = check(rng, g.player.stats.wil * 0.6 + g.player.stats.cha * 0.4 + Math.min(10, R.piety ?? 0), 30);
     tired(g, 15); stress(g, 15);
-    if (ok) { RS(g).piety += 2; return '사흘 동안 지하의 돌방에서 같은 질문에 답했다. 나흘째 아침, 문이 열렸다. "이번에는 그대의 말을 믿겠소." 이번에는.'; }
+    if (ok) { R.piety += 2; R.calmUntil.realm_inquisitor = 60; return '사흘 동안 지하의 돌방에서 같은 질문에 답했다. 나흘째 아침, 문이 열렸다. "이번에는 그대의 말을 믿겠소." 이번에는. 적어도 몇 해는 회색 옷을 보지 않을 것이다.'; }
     g.player.injuries.push({ name: '심문소에서 얻은 손가락 상처', months: 3 });
     addNotoriety(g, 3);
+    R.calmUntil.realm_inquisitor = 36;
     jail(g, 2);
     return '대답이 마음에 들지 않았던 모양이다. 손가락 셋이 부러진 채 회색 감옥으로 옮겨졌다. 두 달 뒤에야 풀려날 것이다.';
   },
