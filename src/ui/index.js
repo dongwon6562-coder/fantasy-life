@@ -117,6 +117,7 @@ import { renderFilial } from './filial.js';
 import { echoTag, renderEchoBlock } from './echo.js';
 import { realmTitle, abroadRows } from './realmNow.js';
 import { sameFold, renderSame, bindSame } from './samefold.js';
+import { renderJobNow, stakeBand, loseTag, stakeSnap, lostOf, lostBand } from './workcard.js';
 import { renderArcBand } from './arc.js';
 import { arcStop } from '../arc/index.js';
 import { renderBountyBoard, renderBountyBlock } from './bounty.js';
@@ -708,6 +709,7 @@ function renderEvent() {
         <span class="eyebrow">용사력 ${game.date.year}년 ${monthInfo(game).name} · ${bt ? (ui.bt?.kind === 'duel' ? (game.duel ? '합의 끝' : '결투의 끝') : afterLabel(game, ui.bt) === '다음 고비' ? '고비의 끝' : ui.bt?.kind === 'war' ? '전투의 끝' : '싸움의 끝') : '그 뒤'}</span>
         <h2 id="ev-title">${esc(ui.outcome.title)}</h2>
         ${bt}
+        ${lostBand(ui.outcome.lost)}
         ${(() => { const r = splitResult(String(ui.outcome.text ?? '')); const t = revealSpans(r.scene); rvBase = t.n * t.step; return `<p class="outcome">${t.html}</p>${r.gains ? `<p class="gains ln" style="--ln:${t.n};--st:${t.step}s">${esc(r.gains)}</p>` : ''}`; })()}
         <div class="opts" style="--base:${rvBase.toFixed(2)}s"><button class="primary" id="ev-close">${bt ? afterLabel(game, ui.bt) : '계속'}</button></div>
       </div>
@@ -723,11 +725,12 @@ function renderEvent() {
       <span class="eyebrow">용사력 ${game.date.year}년 ${monthInfo(game).name} · ${st ? (st.kind === 'duel' ? '결투' : st.kind === 'war' ? '전투' : '싸움') : '사건'}</span>
       <h2 id="ev-title">${esc(e.title)}</h2>
       ${echoTag(e)}
+      ${stakeBand(e)}
       ${st ? battleHead(game) : ''}
       ${bBody == null ? `<p class="ev-text">${t.html}</p>` : bBody}
       ${heirReview()}
       ${divider('diamond')}
-      ${bOpts ? bOpts.replace('class="opts', `style="--base:${rvBase.toFixed(2)}s" class="opts`) : `<div class="opts" style="--base:${rvBase.toFixed(2)}s">${e.choices.map((c, i) => `<button class="opt" data-choice="${i}" style="--i:${i}"><span class="n">${i + 1}</span><span>${esc(c)}</span></button>`).join('')}</div>`}
+      ${bOpts ? bOpts.replace('class="opts', `style="--base:${rvBase.toFixed(2)}s" class="opts`) : `<div class="opts" style="--base:${rvBase.toFixed(2)}s">${e.choices.map((c, i) => `<button class="opt" data-choice="${i}" style="--i:${i}"><span class="n">${i + 1}</span><span>${esc(c)}${loseTag(e, i)}</span></button>`).join('')}</div>`}
     </div>
   </div></div>`;
 }
@@ -836,7 +839,7 @@ function renderGame() {
   // 51단계: 형편을 알리는 카드(옥살이·재판·병·풀리지 않은 일…)가 할 일보다 앞에 길게 쌓여 할 일이 멀었다. 그것들은 할 일 뒤 '지금 내 형편'으로.
   if (ui.view === 'month') main = game.over ? renderOver() : (() => {
     // 55단계: 지난달과 같은 카드는 '그대로인 일' 한 줄로 접는다 (src/ui/samefold.js)
-    const jobs = [renderCompanyNow(game, ui), renderFarmNow(game, ui), renderHerdNow(game, ui), renderCuisineNow(game, ui), renderApoNow(game, ui), renderBrewNow(game, ui), renderHarborNow(game, ui), renderClothNow(game, ui), renderBuilderNow(game, ui), renderCarrierNow(game, ui), renderCreditNow(game, ui), renderUndertakerNow(game, ui), renderSurveyNow(game, ui), renderMagejobNow(game, ui), renderBountyBoard(game), renderHunterNow(game, ui), renderInnNow(game, ui), renderWorkshop(game, ui)];
+    const jobs = [renderJobNow(game, ui), renderCompanyNow(game, ui), renderFarmNow(game, ui), renderHerdNow(game, ui), renderCuisineNow(game, ui), renderApoNow(game, ui), renderBrewNow(game, ui), renderHarborNow(game, ui), renderClothNow(game, ui), renderBuilderNow(game, ui), renderCarrierNow(game, ui), renderCreditNow(game, ui), renderUndertakerNow(game, ui), renderSurveyNow(game, ui), renderMagejobNow(game, ui), renderBountyBoard(game), renderHunterNow(game, ui), renderInnNow(game, ui), renderWorkshop(game, ui)];
     const stParts = [renderPrisonNow(game), renderBondageNow(game), renderMigrateNow(game), renderExileNow(game), renderLawNow(game), renderSecretNow(game), renderEnvoyNow(game), renderSpyNow(game, ui), renderHeistNow(game, ui), renderClaimNow(game, ui), renderRevoltNow(game), renderPoorNow(game), renderArmyNow(game), renderAftermathNow(game), renderDragonNow(game), renderHauntNow(game), renderExploreNow(game), renderFrontierNow(game), renderWildsNow(game), renderMineNow(game), renderHerdLine(game), renderTradeNow(game), renderWorksNow(game), renderNatureNow(game), renderManaNow(game), renderRelicNow(game), renderAgelessNow(game), renderSpiritNow(game), renderHealthNow(game), renderMysteryNow(game), renderOmenNow(game), renderLineageNow(game), renderSchoolNow(game), renderTroupeNow(game), renderRitesNow(game)];
     const { open, same } = sameFold(game, [...jobs, ...stParts]);
     const isOpen = new Set(open);
@@ -991,6 +994,8 @@ function bindGame() {
   if (ws) ws.ontoggle = () => { ui.wsOpen = ws.open; };
   const sp = $('details.spy-card');
   if (sp) sp.ontoggle = () => { ui.spyOpen = sp.open; };
+  const jn = $('details.job-now');
+  if (jn) jn.ontoggle = () => { ui.jobOpen = jn.open; };
   const hz = $('details.heist-card');
   if (hz) hz.ontoggle = () => { ui.heistOpen = hz.open; };
   const fm = $('details.farm-card');
@@ -1052,8 +1057,10 @@ function bindGame() {
   $$('[data-choice]').forEach((b) => b.onclick = () => {
     const title = game.pendingEvent.title;
     try { ui.bt = battleSnap(game, +b.dataset.choice); } catch (err) { console.error(err); ui.bt = null; }
+    let snap = null; try { snap = stakeSnap(game); } catch (err) { console.error(err); }
     const text = resolveEvent(game, rngOf(game), +b.dataset.choice);
-    ui.outcome = { title, text };
+    let lost = []; try { lost = lostOf(game, snap); } catch (err) { console.error(err); }
+    ui.outcome = { title, text, lost };
     renderGame();
     autosaveSoon(game);
   });
