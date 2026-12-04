@@ -651,7 +651,7 @@ defineScene('realm_inquisitor', {
     const p = localBy(g, 'solaris', 'inquisitor');
     if (p) p.known = true;
     if (key === 'pay' && spend(g, 20)) { RS(g).piety += 3; return '은화 스무 닢이 헌금함으로 들어갔다. 심문관은 성호를 긋고 돌아섰다. "신앙은 행동으로 보이는 것이오." 교단은 언제나 이렇게 말한다.'; }
-    if (key === 'flee') { RS(g).banned.holy = mi(g) + 24; const to = nearestOutside(g, 'holy'); const life = L(g); leaveJob(g); life.travel = { to, left: Math.max(1, travelMonths(life.place, to)), from: life.place }; return `짐을 싸서 밤길을 나섰다. 성도의 종소리가 등 뒤에서 멀어졌다. 한동안은 이 나라에 돌아오지 않는 편이 낫다. ${PLACES[to].name}로 간다.`; }
+    if (key === 'flee') { RS(g).banned.holy = mi(g) + 24; const to = nearestOutside(g, 'holy'); const life = L(g); leaveJob(g); life.travel = { to, left: Math.max(1, travelMonths(life.place, to)), from: life.place }; return `짐을 싸서 밤길을 나섰다. 성도의 종소리가 등 뒤에서 멀어졌다. 한동안은 이 나라에 돌아오지 않는 편이 낫다. ${J(PLACES[to].name, '으로/로')} 간다.`; }
     const ok = check(rng, g.player.stats.wil * 0.6 + g.player.stats.cha * 0.4, 30);
     tired(g, 15); stress(g, 15);
     if (ok) { RS(g).piety += 2; return '사흘 동안 지하의 돌방에서 같은 질문에 답했다. 나흘째 아침, 문이 열렸다. "이번에는 그대의 말을 믿겠소." 이번에는.'; }

@@ -69,7 +69,7 @@ defineScene('dragon_climb', {
     const S = DS(g), out = [];
     out.push({ label: '용골 계곡으로 간다', key: 'bones' });
     out.push({ label: '용 숭배자 마을로 간다', key: 'cult' });
-    for (const id of SLEEPERS) if (S.dragons[id].known >= 1 && S.dragons[id].state !== 'dead') out.push({ label: `${DRAGONS[id].lair}로 간다 (${nameOf(id)})`, key: `lair:${id}` });
+    for (const id of SLEEPERS) if (S.dragons[id].known >= 1 && S.dragons[id].state !== 'dead') out.push({ label: `${J(DRAGONS[id].lair, '으로/로')} 간다 (${nameOf(id)})`, key: `lair:${id}` });
     if (S.dragons.young.state !== 'dead') out.push({ label: '젊은 용의 둥지를 살핀다', key: 'young' });
     out.push({ label: '돌아선다', key: 'back' });
     return out;
