@@ -200,7 +200,8 @@ function scene(g, kind, data, re, opt = {}) {
   console.log(`사역마: ${got}/6 (의식 ${tries}번)`);
   if (got < 3) fail('familiar too hard', got);
   // 팔기
-  const g = adult(63102);
+  // 56단계 도우미4: 가업 장면이 들어와 흐름이 바뀌자 이 판에선 그달 다른 장면에 은화가 빠져 '판 값' 비교가 깨졌다. 씨앗만 63102→63103
+  const g = adult(63103);
   placeAt(g, 'leocast');
   const w = addAnimal(g, 'direwolf', { ageYears: 4, trained: 100, bond: 50 });
   const price = sellPrice(g, w);

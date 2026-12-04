@@ -193,6 +193,7 @@ export function becomeHeir(g, rng, child) {
   // 사는 곳과 일
   life.gen += 1;
   life.job = null;
+  life.jobPast = {}; // 앞 사람이 쌓은 일 기록은 새 사람 것이 아니다 (56단계)
   for (const f of Object.values(life.fac)) f.member = false;
   life.renown = Math.floor(life.renown * 0.5);
   life.notoriety = Math.floor(life.notoriety * 0.5);
