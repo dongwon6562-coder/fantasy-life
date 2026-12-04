@@ -2,6 +2,7 @@
 // 지난달과 글이 같은 카드는 '그대로인 일' 한 줄로 접고(누르면 펼침), 이번 달에 바뀐 카드(수치·단계·새 일)만 펼친다.
 // sameFold(game, parts) → { open: [html], same: [{ html, line, bad }] }
 // 카드 글의 지문을 이 기기에 달마다 적어 둔다(prefs.cardSig: 이번 달 cur, 지난달 prev). 첫 달·새 카드는 늘 펼친다.
+// 56단계: <!--sfx-->…<!--/sfx--> 사이 글(달마다 조금씩 오르는 수치·가진 돈)은 지문에서 뺀다.
 // 다른 갈래가 카드에 data-stalled를 달면(오래 진전 없는 일) 바뀌었어도 접는다.
 import { prefs, setPref } from './settings.js';
 import { lifeId } from './saves.js';
@@ -32,7 +33,7 @@ export function sameFold(game, parts) {
     const open = [], same = [], seen = {};
     for (const h of list) {
       let k = keyOf(h); seen[k] = (seen[k] ?? 0) + 1; if (seen[k] > 1) k += `#${seen[k]}`;
-      const sig = hash(norm(textOf(h)));
+      const sig = hash(norm(textOf(h.replace(/<!--sfx-->[\s\S]*?<!--\/sfx-->/g, ' '))));
       if (memo.cur[k] !== sig) { memo.cur = { ...memo.cur, [k]: sig }; dirty = true; }
       const stalled = /data-stalled/.test(h);
       if (memo.prev[k] === sig || stalled) same.push({ html: h, line: lineOf(h), bad: /class="[^"]*\bbad\b/.test(h), key: k, stalled });
