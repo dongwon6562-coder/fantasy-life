@@ -6,6 +6,8 @@ import { newGame, endMonth, availableActions, slotsFor, playerAge, rngOf } from 
 import { resolveEvent } from '../src/events.js';
 import { L } from '../src/adventure/core.js';
 import { jobTitle } from '../src/jobs.js';
+import { enslaved } from '../src/bondage/index.js';
+import { isJailed } from '../src/crime.js';
 
 const N = +(process.argv[2] ?? 8);
 const END = +(process.argv[3] ?? 50);
@@ -17,7 +19,7 @@ for (let run = 0; run < N; run++) {
   let g;
   try { g = newGame({ name: '하린', sex: run % 2 ? 'm' : 'f', familyId: fam, mode: 'once', seed: 5600 + run * 31 }); } catch { continue; }
   const out = [];
-  let shown = new Set(), seeks = 0, workM = 0, jobless = 0;
+  let shown = new Set(), seeks = 0, workM = 0, jobless = 0, bound = 0;
   for (let m = 0; m < 12 * 80 && !g.over && playerAge(g) < END; m++) {
     const age = playerAge(g);
     const acts = availableActions(g).filter((x) => !x.crime);
@@ -34,7 +36,8 @@ for (let run = 0; run < N; run++) {
       if (!id || !has(id)) id = has('rest') ? 'rest' : acts[0]?.id;
       if (id) choices.push({ id });
     }
-    if (age >= 16 && !L(g).job) jobless++;
+    // 56단계: 노예살이·옥살이·길 위 달은 따로 센다 (일이 끊긴 게 일 갈래 탓이 아니다)
+    if (age >= 16 && !L(g).job) { if (enslaved(g) || isJailed(g) || L(g).travel) bound++; else jobless++; }
     endMonth(g, choices);
     let k = 0;
     while (g.pendingEvent && k++ < 10) {
@@ -49,8 +52,8 @@ for (let run = 0; run < N; run++) {
       out.push(`${a2}살 돈 ${g.player.money}·집안 ${g.player.familyMoney} ${jobTitle(g) ?? '일 없음'} ${L(g).home}`);
     }
   }
-  rows.push({ fam, money: g.player.money, seeks, workM, jobless });
-  console.log(`${fam.padEnd(16)} ${out.join(' | ')} | 일자리 찾기 ${seeks}번, 일한 달 ${workM.toFixed(0)}, 어른 일 없는 달 ${jobless}`);
+  rows.push({ fam, money: g.player.money, seeks, workM, jobless, bound });
+  console.log(`${fam.padEnd(16)} ${out.join(' | ')} | 일자리 찾기 ${seeks}번, 일한 달 ${workM.toFixed(0)}, 어른 일 없는 달 ${jobless}(노예·옥·길 ${bound})`);
 }
 const avg = (k) => rows.reduce((s, r) => s + r[k], 0) / Math.max(1, rows.length);
-console.log(`\n평균 끝 돈 ${avg('money').toFixed(0)} | 일자리 찾기 ${avg('seeks').toFixed(1)} | 어른 일 없는 달 ${avg('jobless').toFixed(0)}`);
+console.log(`\n평균 끝 돈 ${avg('money').toFixed(0)} | 일자리 찾기 ${avg('seeks').toFixed(1)} | 어른 일 없는 달 ${avg('jobless').toFixed(0)} (노예·옥·길 따로 ${avg('bound').toFixed(0)})`);
