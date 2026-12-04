@@ -46,7 +46,7 @@ defineScene('poor_bond', {
   },
   choices: (g, s) => {
     const k = BOND_KINDS[bondKindAt(here(g))];
-    return [{ label: `${k.name}로 간다 (빚의 1.2배를 일로 갚는다)`, key: 'bond' }, { label: '거절하고 버틴다', key: 'refuse' }, { label: '그날 밤 고장을 뜬다', key: 'flee' }];
+    return [{ label: `${J(k.name, '으로/로')} 간다 (빚의 1.2배를 일로 갚는다)`, key: 'bond' }, { label: '거절하고 버틴다', key: 'refuse' }, { label: '그날 밤 고장을 뜬다', key: 'flee' }];
   },
   resolve(g, rng, s, key) {
     const l = shark(g, s), p = P(g), e = E(g);

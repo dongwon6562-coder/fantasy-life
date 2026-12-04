@@ -232,7 +232,7 @@ HOOKS.afterMonth.push((g, rng) => {
   queueScene(g, 'race_slight', { line: rng.int(0, SLIGHTS[race].length - 1), hunter: race === 'elf' && isAdult(g) && rng.chance(0.35) });
 });
 defineScene('race_slight', {
-  title: (g) => `${raceName(playerRace(g))}라는 것`,
+  title: (g) => `${J(raceName(playerRace(g)), '이라는/라는')} 것`,
   text: (g, s) => (s.hunter ? '해 질 녘 숲길에서 사내 셋이 앞뒤를 막았다. 손에 쇠사슬과 자루를 들고 있다. "엘프는 상처 없이 데려가야 값이 나가." 노예 사냥꾼이다.' : SLIGHTS[playerRace(g)]?.[s.line] ?? SLIGHTS.beast[0]),
   choices: (g, s) => (s.hunter
     ? [{ label: '맞서 싸운다', key: 'fight' }, { label: '숲속으로 달아난다', key: 'run' }]
