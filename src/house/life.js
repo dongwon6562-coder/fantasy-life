@@ -10,6 +10,7 @@ import { reportCrime } from '../crime.js';
 import { deed } from '../repute/index.js';
 import { alive as beastsAlive } from '../beasts/index.js';
 import { J } from '../narrative/text.js';
+import { chestBurn } from './hearth.js';
 import { H, ROOMS, ROOM_IDS, clamp, here, placeName, free, stat, recOf, roomCap, hasRoom, atOwnHome, kindWord, logHouse } from './core.js';
 
 const NEIGHBOR_NAMES = ['옆집 홀거', '건넛집 과부 베르타', '대장장이 루츠', '방앗간 집 오토', '늙은 사냥꾼 디터', '빵집 안주인 그레타', '양치기 얀', '새로 이사 온 상인 클라우스'];
@@ -189,6 +190,7 @@ function burnt(g, pl, text) {
   const e = E(g).homes[pl];
   stress(g, 8);
   if (e && e.cond <= 0) {
+    if (!/궤짝/.test(text)) chestBurn(g, pl, null, true); // 56단계: 궤짝도 함께 상한다 (궤짝부터 끌어낸 판은 빼고)
     loseHome(g, pl, '불에 타 무너졌다');
     sellHome(g, pl);
     note(g, `${placeName(pl)}의 집이 불에 타 무너졌다.`);

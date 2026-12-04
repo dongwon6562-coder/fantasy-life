@@ -7,6 +7,7 @@ import { PLACES } from '../places.js';
 import { SHOP_COST } from '../craft/shop.js';
 import { E, HOME_LEVELS, LEVEL_MUL, SERVANT_WAGE, MAX_SERVANTS, RENT_KINDS, pickTenant, homeOf, houseValue, homeWorth, rentedOut, rentalWorth, placeName } from './core.js';
 import { opener } from '../narrative/openers.js';
+import { chestBurn, chestPlace } from '../house/hearth.js';
 
 const here = (g) => L(g).place;
 const repairCost = (g, place) => { const h = homeOf(g, place); return h ? Math.ceil((100 - h.cond) / 100 * houseValue(place) * LEVEL_MUL[h.level] * 0.25) : 0; };
@@ -165,11 +166,13 @@ HOOKS.afterMonth.push((g, rng) => {
       // 56단계 도우미2: 돌본 집(반 넘게 성한 집)은 불 한 번에 잿더미가 되지 않는다. 산 지 몇 해 만에 집이 사라지던 것
       h.cond = h.cond >= 50 ? Math.max(8, h.cond - loss) : Math.max(0, h.cond - loss);
       stress(g, 12);
+      const chestHere = chestPlace(g) === place; // 56단계 도우미2: 궤짝이 있는 집이면 궤짝도 상한다
       if (h.cond <= 0) {
+        chestBurn(g, place, rng, true, chestHere);
         sellHome(g, place);
         note(g, `${placeName(place)}의 집이 불에 타 무너졌다. 잿더미에서 건진 것은 거의 없었다.`);
         chron(g, `${g.player.name}의 ${placeName(place)} 집, 불에 타다.`, 30);
-      } else note(g, `${placeName(place)}의 집에 불이 났다. ${saved ? '하인들이 물동이를 날라 겨우 껐다.' : '이웃들이 끄기는 했지만 반이 탔다.'}`);
+      } else { note(g, `${placeName(place)}의 집에 불이 났다. ${saved ? '하인들이 물동이를 날라 겨우 껐다.' : '이웃들이 끄기는 했지만 반이 탔다.'}`); if (!saved) chestBurn(g, place, rng, false, chestHere); }
     }
   }
   // 도둑: 내 집에서 지내는데 돈이 많으면

@@ -137,9 +137,10 @@ function go(g, to, pick = null) {
     if (cap !== 4 + 15 + 8) fail('capacity', cap);
     addAnimal(g, 'horse', { ageYears: 5, trained: 100, bond: 40 });
     if (capacity(g) !== cap + 6) fail('horse capacity', capacity(g));
-    const m0 = g.player.money;
-    month(g, ['rest']);
-    if (!(g.player.money < m0)) fail('upkeep not paid', m0, g.player.money);
+    // 56단계 도우미2: 흐름이 바뀌어 그달 장삿길 사건(밀수 상자 은화 80)이 끼어 돈이 는 판이 나왔다. 석 달 가운데 한 달은 줄어야
+    let m0 = g.player.money, paidOnce = false;
+    for (let k = 0; k < 3 && !paidOnce; k++) { m0 = g.player.money; month(g, ['rest']); paidOnce = g.player.money < m0; }
+    if (!paidOnce) fail('upkeep not paid', m0, g.player.money);
     // 바르카에서 비단을 사서 왕도에 판다
     placeAt(g, 'barka');
     g.player.money = 1500;

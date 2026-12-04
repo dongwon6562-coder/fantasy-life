@@ -6,6 +6,7 @@
 // - 가업 잇기: 내가 하던 일(일한 달), 집·가게·밭은 자식에게 넘어간다. 이을 자식이 어른이면 '가업을 잇는다'(hs_trade)를 고른다.
 // 상태는 game.house.hearth. 화면 연결점: hearthInfo(g), heirloom(g)
 import { J } from '../narrative/text.js';
+import { CHOICE_HOOKS } from '../events/core.js';
 import { HOOKS } from '../hooks.js';
 import { me, playerAge } from '../game.js';
 import { byId, ageYears } from '../npc.js';
@@ -324,6 +325,45 @@ defineScene('hs_trade', {
   },
 });
 
+/* ---------- 집 궤짝 ---------- */
+// 내 집이 있으면 돈 대부분은 그 집 궤짝에 있다. 길 강도·소매치기·여관 밤손님에게는 지닌 돈만 잃는다.
+// 대신 궤짝이 있는 집에 도둑이나 불이 들면 궤짝이 위험하다(house_event 밤손님·estate 불이 돈을 가져간다).
+// 돈은 여전히 g.player.money 하나로 센다: 빼앗긴 뒤 궤짝 몫을 되돌린다.
+export const chestPlace = (g) => { const life = L(g); if (!life.houses?.length) return null; return life.home === 'own' && life.houses.includes(here(g)) ? here(g) : life.houses[0]; };
+export const carried = (g, money = g.player.money) => (chestPlace(g) ? Math.min(money, Math.max(30, Math.round(money * 0.15))) : money);
+const AWAY = /^(adult_highway_robbery|out_ambush|merch_bandits|ruin_robbers|trade_bandits|crime_pickpocket|bandits)$/;
+const ROB = /강도|소매치기|산적|도적|노상|주머니를 (털|내놓|던져)|가진 거 다 내놔|돈 단지/;
+const atChest = (g) => { const pl = chestPlace(g), life = L(g); return !!pl && life.home === 'own' && here(g) === pl && !life.travel; };
+let chestPre = null;
+CHOICE_HOOKS.push((g, { pe, phase, out }) => {
+  if (!g.player || g.over) return;
+  const sc = pe.id === 'life_scene' ? L(g).scene : null, kind = sc?.kind ?? pe.id ?? '';
+  if (phase === 'pre') { chestPre = { money: g.player.money, kind, text: `${pe.title ?? ''} ${pe.text ?? ''}` }; return; }
+  const pre = chestPre; chestPre = null;
+  if (!pre || pre.kind !== kind || !chestPlace(g)) return;
+  const lost = pre.money - g.player.money;
+  if (lost <= 0 || !(AWAY.test(kind) || ROB.test(pre.text))) return;
+  if (atChest(g) && !AWAY.test(kind)) return; // 궤짝이 있는 내 집에서 털린 것은 궤짝 몫이다
+  const keep = carried(g, pre.money), back = lost - Math.min(lost, keep);
+  if (back <= 0) return;
+  g.player.money += back;
+  const s = HS(g); s.chestSaved = (s.chestSaved ?? 0) + back;
+  note(g, `빼앗긴 것은 지니고 다니던 은화 ${lost - back}닢뿐이다. 나머지 ${back}닢은 ${placeName(chestPlace(g))} 집 궤짝에 있다.`);
+});
+// 궤짝이 있는 집이 불타 무너지면 궤짝도 상한다 (estate 불·옆집 불이 집을 앗아 간 달)
+// whole: 집이 무너졌다(궤짝 몫의 2~4할), 아니면 반쯤 탔다(0.5~1.5할). 집이 이미 목록에서 빠졌어도 그 집이 궤짝 자리였으면 센다
+export function chestBurn(g, pl, rng, whole = true, wasChest = chestPlace(g) === pl) {
+  if (!wasChest) return 0;
+  const stash = Math.max(0, g.player.money - Math.min(g.player.money, Math.max(30, Math.round(g.player.money * 0.15))));
+  const [a, b] = whole ? [0.2, 0.4] : [0.05, 0.15];
+  const n = Math.round(stash * (rng ? rng.float(a, b) : (a + b) / 2));
+  if (n <= 0) return 0;
+  g.player.money -= n;
+  const s = HS(g); s.chestLost = (s.chestLost ?? 0) + n;
+  note(g, whole ? `잿더미에서 궤짝을 찾았다. 쇠붙이는 녹아 붙었고 은화 ${n}닢어치가 사라졌다.` : `불길이 광까지 닿았다. 궤짝 한쪽이 타서 은화 ${n}닢어치가 녹았다.`);
+  return n;
+}
+
 /* ---------- 화면 연결점 ---------- */
 export function hearthInfo(g) {
   const s = HS(g), sp = spouseOf(g);
@@ -333,6 +373,7 @@ export function hearthInfo(g) {
     pooled: sp ? { name: sp.name, since: s.merged[sp.id] ?? null, spouseWage: spouseWage(g), total: s.wage } : null,
     took: s.took.map((id) => byId(g, id)).filter((p) => p?.alive).map((p) => p.name),
     trade: s.trade ? { name: s.trade.name, months: s.trade.months, place: placeName(s.trade.place), from: s.trade.from } : null,
+    chest: chestPlace(g) ? { place: chestPlace(g), placeName: placeName(chestPlace(g)), carried: carried(g), stash: Math.max(0, g.player.money - carried(g)), saved: s.chestSaved ?? 0, lost: s.chestLost ?? 0 } : null,
   };
 }
 // 내가 죽으면 넘어갈 것 미리 보기
