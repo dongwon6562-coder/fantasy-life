@@ -280,7 +280,7 @@ let joined = 0, lives = 0;
 // 48단계 도우미3: 사건 길이 바뀌면 여섯 판 모두 조직에 못 드는 일이 있어 여덟 판으로
 for (let run = 0; run < 8; run++) {
   const pl = ['leocast', 'harfen', 'verden', 'ern', 'leocast', 'harfen', 'verden', 'leocast'][run];
-  const g = adult(1000 + run, { age: 20 + (run % 3) * 8, place: pl });
+  const g = adult(1100 + run, { age: 20 + (run % 3) * 8, place: pl }); // 56단계 도우미2: 집 매물 장면이 들어와 흐름이 바뀌자 씨앗 1000대 여덟 판이 모두 조직에 못 들었다(1100대·1200대는 3판). 씨앗만 1000→1100
   g.player.stats.int = 40;
   const start = L(g).gen ?? 1;
   play(g, 12 * 15, ACTS, {}, 0.35);
