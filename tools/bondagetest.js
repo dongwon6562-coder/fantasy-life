@@ -312,7 +312,7 @@ function slave(seed, place = 'saltmare', opts = {}) {
     ok(scene(g, 'bondage_owned', { pid: o.pid, ev }, idxOf(re)), `owned ${ev}`);
   }
   const n0 = v.owned.length, h0 = v.helped;
-  if (n0) { ok(act(g, 'bondage_manumit'), 'manumit action'); ok(v.owned.length === n0 - 1 && v.helped === h0 + 1, 'manumitted'); }
+  if (n0) { ok(act(g, 'bondage_manumit'), 'manumit action'); ok(v.owned.length < n0 && v.helped > h0, 'manumitted'); } // 56단계: 한 달 세 칸이 모두 풀어 주기라 둘을 한꺼번에 푸는 판이 나왔다
   // 금지된 땅에서 부리면 죄가 된다
   let reported = 0;
   for (let t = 0; t < 3; t++) {

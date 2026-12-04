@@ -136,7 +136,7 @@ const checkInfo = (g) => {
       if (!s) { console.log('DBG', sex, JSON.stringify(me(g).childIds), JSON.stringify(g.people.filter((x) => x.hiddenParent).map((x) => x.name)), g.lastResults.map((r) => r.text).join('/').slice(0, 300)); continue; }
       const kid = s && byId(g, s.pid);
       if (kid && kid.hiddenParent === me(g).id && !me(g).childIds.includes(kid.id)) hid++;
-      g.player.money = 0; g.player.familyMoney = 0;
+      g.player.money = 0; g.player.familyMoney = 0; if (sp) sp.job = 'idle'; // 56단계: 혼인하면 배우자 벌이가 살림에 들어 삯이 치러졌다. 벌이 없는 배우자로
       const r0 = s.risk;
       play(g, 2, ['rest'], { love_caught: idxOf(/다시는/) }, 1);
       ok(s.risk >= r0 + 4 || s.out, `unpaid upkeep raises risk ${r0}→${s.risk}`);
