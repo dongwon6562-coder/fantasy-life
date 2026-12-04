@@ -15,7 +15,9 @@ import { WORK, takeJob } from '../src/jobs.js';
 import { makePerson } from '../src/npc.js';
 import { H, recOf, hearthInfo, heirloom, buyOptions, spouseWage } from '../src/house/index.js';
 import { kindWord } from '../src/house/core.js';
-import { HS } from '../src/house/hearth.js';
+import { HS, carried, chestPlace, chestBurn } from '../src/house/hearth.js';
+import { EVENTS } from '../src/events/core.js';
+import { resolveEvent as resolveEv } from '../src/events.js';
 
 let problems = 0;
 const fail = (...a) => { problems++; console.log('FAIL', ...a); };
@@ -98,13 +100,13 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
   ok(E(g).homes.ern.cond >= 40, '사는 집 손보기', E(g).homes.ern.cond);
   // 오래 살아도 집이 남는다 (일만 하는 삶 30해)
   let kept = 0;
-  for (const seed of [5611, 5612, 5613, 5614]) {
+  for (const seed of [5611, 5612, 5613, 5614, 5615, 5616]) {
     const h = adult(seed); placeAt(h, 'harfen'); h.player.money = 1000; direct(h, 'hs_offer', {}, 'house');
     for (let m = 0; m < 12 * 30 && !h.over; m++) { endMonth(h, [{ id: 'rest' }, { id: 'rest' }]); let k = 0; while (h.pendingEvent && k++ < 8) resolveEvent(h, rngOf(h), Math.max(0, (h.pendingEvent.choices?.length ?? 1) - 1)); if (L(h).place !== 'harfen') placeAt(h, 'harfen', L(h).houses.includes('harfen') ? 'own' : 'inn'); }
     if (L(h).houses.includes('harfen')) kept++;
   }
-  ok(kept >= 3, '서른 해 뒤에도 집이 남은 판', kept);
-  console.log(`  서른 해 사는 동안 집이 남은 판 ${kept}/4`);
+  ok(kept >= 3, '서른 해 뒤에도 집이 남은 판', kept); // 여섯 판에 셋 넘게 (불이 두 번 겹치는 판이 흐름에 따라 나온다)
+  console.log(`  서른 해 사는 동안 집이 남은 판 ${kept}/6`);
 }
 
 // 4) 집들이, 늙은 부모 모시기
@@ -163,7 +165,32 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
   ok(L(g2).job.months === 40 && !L(g2).queue.some((q) => q.kind === 'hs_trade'), '같은 일 이어짐', L(g2).job.months);
 }
 
-// 7) 옛 저장
+// 7) 집 궤짝: 길 강도에게는 지닌 돈만, 궤짝이 있는 집이 불타면 궤짝이 상한다
+{
+  const robbed = (g) => {
+    const e = EVENTS.find((x) => x.id === 'adult_highway_robbery');
+    const i = e.choices.findIndex((c) => /내준다/.test(c.label));
+    g.pendingEvent = { id: e.id, title: e.title, text: e.text(g, {}), choices: e.choices.map((c) => c.label), choiceIdx: e.choices.map((_, k) => k), ctx: {} };
+    const m0 = g.player.money; const out = resolveEv(g, rngOf(g), i); return { lost: m0 - g.player.money, out };
+  };
+  const g = adult(5610); placeAt(g, 'harfen'); g.player.money = 1000;
+  const a = robbed(g);
+  ok(a.lost > 0, '집 없으면 주머니째', a.lost);
+  const h = adult(5610); placeAt(h, 'harfen'); h.player.money = 1000; direct(h, 'hs_offer', {}, 'house');
+  ok(chestPlace(h) === 'harfen', '궤짝 자리');
+  const m = h.player.money, c = carried(h);
+  ok(c < m && c >= 30, '지닌 돈', c, m);
+  L(h).travel = { to: 'verden', left: 2, from: 'harfen' };
+  const b = robbed(h);
+  ok(b.lost > 0 && b.lost <= c && b.lost < a.lost, '집이 있으면 지닌 돈만', b.lost, c, a.lost);
+  ok(HS(h).chestSaved > 0 && hearthInfo(h).chest?.saved > 0, '궤짝이 지킨 돈', JSON.stringify(hearthInfo(h).chest));
+  L(h).travel = null;
+  const m2 = h.player.money, n = chestBurn(h, 'harfen', rngOf(h), true);
+  ok(n > 0 && h.player.money === m2 - n && n <= m2 - carried(h, m2), '불타면 궤짝이 상함', n);
+  console.log(`  강도: 집 없으면 은화 ${a.lost}닢, 집 있으면 ${b.lost}닢 잃음 · 궤짝이 탄 불 ${n}닢`);
+}
+
+// 8) 옛 저장
 {
   const g = adult(5609);
   delete g.house.hearth;

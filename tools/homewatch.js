@@ -57,8 +57,8 @@ for (let run = 0; run < N; run++) {
     }
   }
   const hi = hearthInfo(g);
-  rows.push({ fam, money: g.player.money, seeks, workM, jobless, own: L(g).houses.length ? 1 : 0, wage: hi.pooled?.total ?? 0, paid: hi.paid });
+  rows.push({ fam, money: g.player.money, seeks, workM, jobless, own: L(g).houses.length ? 1 : 0, wage: hi.pooled?.total ?? 0, paid: hi.paid, saved: g.house?.hearth?.chestSaved ?? 0, burnt: g.house?.hearth?.chestLost ?? 0 });
   console.log(`${fam.padEnd(16)} ${out.join(' | ')} | 집 ${L(g).houses.length} · 방값 ${hi.paid} · 배우자 벌이 ${hi.pooled?.total ?? '-'}`);
 }
 const avg = (k) => rows.reduce((s, r) => s + r[k], 0) / Math.max(1, rows.length);
-console.log(`\n${END}살에 내 집 가진 판 ${rows.filter((r) => r.own).length}/${rows.length} | 평균 끝 돈 ${avg('money').toFixed(0)} | 방값 평균 ${avg('paid').toFixed(0)} | 배우자 벌이 평균 ${avg('wage').toFixed(0)}`);
+console.log(`\n${END}살에 내 집 가진 판 ${rows.filter((r) => r.own).length}/${rows.length} | 평균 끝 돈 ${avg('money').toFixed(0)} | 방값 평균 ${avg('paid').toFixed(0)} | 배우자 벌이 평균 ${avg('wage').toFixed(0)} | 궤짝이 지킨 돈 평균 ${avg('saved').toFixed(0)} · 궤짝이 잃은 돈 평균 ${avg('burnt').toFixed(0)}`);
