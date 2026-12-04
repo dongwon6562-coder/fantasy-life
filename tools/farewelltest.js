@@ -233,7 +233,7 @@ const dead = (g) => !!L(g).pendingDeath || g.over;
   play(f, 1, ['rest'], {}, 1);
   ok(afterState(f).watch.some((x) => x.id === c.id), 'watching kin');
   c.alive = false;
-  play(f, 1, ['rest'], { after_farewell: idxOf(/적어/) }, 1); resolveAll(f, { after_farewell: idxOf(/적어/) });
+  play(f, 3, ['rest'], { after_farewell: idxOf(/적어/) }, 1); resolveAll(f, { after_farewell: idxOf(/적어/) }); // 56단계: 집 매물 같은 다른 장면이 앞에 서는 달이 있어 석 달
   ok(afterState(f).gone.some((x) => x.name === c.name), 'farewell recorded');
   ok(seen.scenes.after_farewell > 0, 'farewell scene');
   checkInfo(f);

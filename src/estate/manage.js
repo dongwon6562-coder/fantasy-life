@@ -157,10 +157,13 @@ HOOKS.afterMonth.push((g, rng) => {
     const h = homeOf(g, place);
     if (!h) continue;
     const fireP = 0.003 + (winter ? 0.003 : 0) + (h.cond < 30 ? 0.004 : 0) - h.servants * 0.0008;
-    if (rng.chance(Math.max(0.001, fireP))) {
+    const nowM = g.date.year * 12 + g.date.month;
+    if (nowM - (h.fireAt ?? -999) >= 48 && rng.chance(Math.max(0.001, fireP))) { // 56단계: 한 집에 불은 네 해에 한 번 넘게 나지 않는다
+      h.fireAt = nowM;
       const saved = h.servants > 0 || (life.place === place && !life.travel && rng.chance(0.5));
       const loss = saved ? rng.int(20, 40) : rng.int(55, 100);
-      h.cond = Math.max(0, h.cond - loss);
+      // 56단계 도우미2: 돌본 집(반 넘게 성한 집)은 불 한 번에 잿더미가 되지 않는다. 산 지 몇 해 만에 집이 사라지던 것
+      h.cond = h.cond >= 50 ? Math.max(8, h.cond - loss) : Math.max(0, h.cond - loss);
       stress(g, 12);
       if (h.cond <= 0) {
         sellHome(g, place);

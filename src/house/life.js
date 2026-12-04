@@ -74,7 +74,7 @@ HOOKS.afterMonth.push((g, rng) => {
   // 집이 목록에서 사라졌으면(불에 타 무너짐, estate에서 팖) 잃은 집으로 남긴다
   for (const pl of Object.keys(h.homes)) if (!life.houses.includes(pl)) loseHome(g, pl, '내 손을 떠났다');
   // estate에서 넓힌 오두막은 집이 된다
-  for (const pl of life.houses) { const r = h.homes[pl]; if (r?.kind === 'hut' && (E(g).homes[pl]?.level ?? 0) > 0) { r.kind = 'house'; r.marks.push('넓혀 지음'); } }
+  for (const pl of life.houses) { const r = h.homes[pl]; if ((r?.kind === 'hut' || r?.kind === 'small') && (E(g).homes[pl]?.level ?? 0) > 0) { r.kind = 'house'; r.marks.push('넓혀 지음'); } }
   if (!atOwnHome(g)) return;
   const pl = here(g), r = recOf(g, pl);
   r.lived = (r.lived ?? 0) + 1;
@@ -89,7 +89,15 @@ HOOKS.afterMonth.push((g, rng) => {
   if (!rng.chance(r.kind === 'hut' ? 0.07 : 0.05)) return;
   let ev = rng.pick(EVENTS);
   if (ev === 'thief' && r.rooms.includes('wall') && rng.chance(0.6)) ev = 'neighbor'; // 돌담이 있으면 도둑이 잘 오지 않는다
-  h.evAt = g.date.year * 12 + g.date.month;
+  // 56단계: 집을 산 뒤 옆집 불이 몇 해마다, 밤손님이 해마다 와서 집이 두세 번 불탔다. 불은 여덟 해, 밤손님은 두 해 안에 다시 오지 않는다
+  const nowM = g.date.year * 12 + g.date.month;
+  h.evLast ??= {};
+  const eh = E(g).homes[pl];
+  if (ev === 'fire' && (nowM - (h.evLast.fire ?? -999) < 96 || nowM - (eh?.fireAt ?? -999) < 48)) ev = 'neighbor';
+  if (ev === 'fire' && eh) eh.fireAt = nowM; // 집 자체의 불(estate)과 간격을 함께 쓴다
+  if (ev === 'thief' && nowM - (h.evLast.thief ?? -999) < 24) ev = 'neighbor';
+  h.evLast[ev] = nowM;
+  h.evAt = nowM;
   const nb = neighborOf(g, pl, rng);
   queueScene(g, 'house_event', { ev, topic: rng.int(0, 3), who: nb.name });
 });
@@ -126,16 +134,16 @@ defineScene('house_event', {
         deed(g, 'brave', 3, '이웃집 불을 끄러 뛰어들었다.', pl); deed(g, 'kind', 2, '이웃집 불을 함께 껐다.', pl);
         nb.mood = clamp(nb.mood + 15, -50, 50); addBelong(g, 4);
         if (ok) return `${well ? '우물에서 물을 퍼 올려 사람들 손에서 손으로 넘겼다. ' : ''}새벽녘 불이 잡혔다. ${J(s.who, '이/가')} 그을린 얼굴로 내 손을 잡았다.`;
-        e.cond = Math.max(0, e.cond - 25);
+        e.cond = Math.max(e.cond >= 50 ? 8 : 0, e.cond - 25);
         if (rng.chance(0.4)) g.player.injuries.push({ name: '불길에 덴 자국', months: 1 });
         return burnt(g, pl, '옆집 불은 껐지만 불똥이 내 처마로 옮겨붙었다. 한쪽 지붕이 내려앉았다.');
       }
       if (key === 'roof') {
         if (check(rng, stat(g, 'int') * 0.6 + stat(g, 'agi') * 0.4 + well, 40)) return `젖은 가마니를 덮고 그 위에 물을 끼얹었다. 불똥이 떨어졌다가 치익 소리를 내며 꺼졌다. ${r.name}은 무사하다. ${s.who}네는 반이 탔다.`;
-        e.cond = Math.max(0, e.cond - 30);
+        e.cond = Math.max(e.cond >= 50 ? 8 : 0, e.cond - 30);
         return burnt(g, pl, '가마니가 모자랐다. 불똥 하나가 처마 밑으로 파고들었다.');
       }
-      e.cond = Math.max(0, e.cond - 45);
+      e.cond = Math.max(e.cond >= 50 ? 8 : 0, e.cond - 45);
       nb.mood = clamp(nb.mood - 5, -50, 50);
       return burnt(g, pl, '궤짝과 이불을 마당으로 끌어냈다. 그 사이 불이 내 지붕으로 건너왔다. 살림은 건졌지만 집이 많이 탔다.');
     }
@@ -199,7 +207,8 @@ defineScene('house_heir', {
     const list = L(g).houses.map((pl) => { const r = recOf(g, pl); return `${placeName(pl)}의 ${r.name}(${r.gens}대째, 팔면 은화 ${homeWorth(g, pl)}닢)`; });
     return `선대가 남긴 집 열쇠 꾸러미를 받았다. ${list.join(', ')}. 기둥에는 ${recOf(g, L(g).houses[0]).marks.slice(-3).join(', ') || '선대'}의 이름이 새겨져 있다.`;
   },
-  choices: (g) => [{ label: '모두 지킨다', key: 'keep' }, ...L(g).houses.slice(0, 4).map((pl) => ({ label: `${placeName(pl)}의 ${J(recOf(g, pl).name, '을/를')} 판다`, key: `sell:${pl}` }))],
+  // 56단계: 지키는 쪽을 맨 끝에 (아무것도 하지 않으면 집이 남는다)
+  choices: (g) => [...L(g).houses.slice(0, 4).map((pl) => ({ label: `${placeName(pl)}의 ${J(recOf(g, pl).name, '을/를')} 판다`, key: `sell:${pl}` })), { label: '모두 지킨다', key: 'keep' }],
   resolve(g, rng, s, key) {
     if (key === 'keep') return '열쇠 꾸러미를 허리에 찼다. 무겁다.';
     const pl = key.slice(5);

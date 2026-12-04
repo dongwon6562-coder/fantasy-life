@@ -30,8 +30,8 @@ export const ROOMS = {
   stable: { name: '마구간', cost: 30, desc: '기르는 짐승이 편히 쉰다. 짐승과의 정이 조금씩 깊어진다.' },
 };
 export const ROOM_IDS = Object.keys(ROOMS);
-export const ROOM_CAP = { hut: 2, 0: 4, 1: 6, 2: 8 };
-export const KIND_WORD = { hut: '오두막', house: '집' };
+export const ROOM_CAP = { hut: 2, small: 3, 0: 4, 1: 6, 2: 8 };
+export const KIND_WORD = { hut: '오두막', small: '작은 집', house: '집' };
 
 const NAMES = ['느릅나무 집', '붉은 지붕 집', '우물가 집', '언덕 위 집', '돌담 집', '제비 집', '물레방아 옆 집', '사과나무 집', '파란 대문 집', '굴뚝 둘 집'];
 export const houseName = (seed) => NAMES[Math.abs(seed) % NAMES.length];
@@ -62,7 +62,7 @@ HOOKS.migrate.push((g) => {
     if (!Array.isArray(x.rooms)) x.rooms = [];
     x.rooms = x.rooms.filter((r) => ROOMS[r]);
     if (!Array.isArray(x.marks)) x.marks = [];
-    if (x.kind !== 'hut') x.kind = 'house';
+    if (x.kind !== 'hut' && x.kind !== 'small') x.kind = 'house'; // 56단계: 작은 집(small)
   }
   h.lost = h.lost.filter((x) => x && PLACES[x.place]);
   if (h.build && (!PLACES[h.build.place] || !Number.isFinite(h.build.left) || !['hut', 'house', 'rebuild'].includes(h.build.kind))) h.build = null;
@@ -81,13 +81,13 @@ export function recOf(g, pl) {
   h.homes[pl] ??= { kind: 'house', name: houseName(hashOf(pl) + g.date.year), built: g.date.year, by: g.player.name, rooms: [], gens: 1, lived: 0, marks: [] };
   return h.homes[pl];
 }
-export const roomCap = (g, pl) => { const r = recOf(g, pl); if (!r) return 0; if (r.kind === 'hut') return ROOM_CAP.hut; return ROOM_CAP[g.estate?.homes?.[pl]?.level ?? 0] ?? 4; };
+export const roomCap = (g, pl) => { const r = recOf(g, pl); if (!r) return 0; if (r.kind === 'hut') return ROOM_CAP.hut; if (r.kind === 'small') return ROOM_CAP.small; return ROOM_CAP[g.estate?.homes?.[pl]?.level ?? 0] ?? 4; };
 export const hasRoom = (g, pl, id) => !!recOf(g, pl)?.rooms.includes(id);
 export const atOwnHome = (g) => L(g).home === 'own' && !L(g).travel && L(g).houses.includes(here(g));
-export const kindWord = (g, pl) => { const r = recOf(g, pl); if (!r) return '집'; if (r.kind === 'hut') return '오두막'; return ['집', '넓은 집', '저택'][g.estate?.homes?.[pl]?.level ?? 0] ?? '집'; };
+export const kindWord = (g, pl) => { const r = recOf(g, pl); if (!r) return '집'; if (r.kind === 'hut') return '오두막'; if (r.kind === 'small') return '작은 집'; return ['집', '넓은 집', '저택'][g.estate?.homes?.[pl]?.level ?? 0] ?? '집'; };
 
 // 오두막은 팔 때 집값의 4할만 받는다 (estate.homeWorth에 얹는 배수)
-WORTH_HOOKS.push((g, pl) => (g.house?.homes?.[pl]?.kind === 'hut' ? 0.4 : 1));
+WORTH_HOOKS.push((g, pl) => (g.house?.homes?.[pl]?.kind === 'hut' ? 0.4 : g.house?.homes?.[pl]?.kind === 'small' ? 0.6 : 1));
 
 /* ---------- 대 잇기: 집은 남고, 내력이 한 줄 는다 ---------- */
 HOOKS.heir.push((g) => {
