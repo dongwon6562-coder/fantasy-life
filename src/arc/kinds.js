@@ -5,7 +5,7 @@ import { TRADES } from '../craft/core.js';
 import { L, note, chron, tired, stress, check } from '../adventure/core.js';
 import { gainStat, playerAge } from '../game.js';
 import { J } from '../narrative/text.js';
-import { WORK, jobDef, jobRank } from '../jobs.js';
+import { WORK, jobDef, jobRank, jobTitle } from '../jobs.js';
 import { PLACES, leaveJob, travelMonths } from '../places.js';
 import { takeJob } from '../jobs.js';
 import { deed } from '../repute/index.js';
@@ -35,8 +35,13 @@ export const KINDS = {};
 const def = (id, d) => { KINDS[id] = { id, ...d }; };
 
 /* ================= 일터를 잃음 ================= */
+// 56단계: 일터가 흔들려도 버티면 자리는 지킨다 (몇 달 품삯이 깎인다)
+function keepJob(g, a, months = 3) {
+  a.flags.kept = 1;
+  if (L(g).job?.id === a.flags.was) L(g).job.cut = { until: g.date.year * 12 + g.date.month + months, mul: 0.7 };
+}
 def('job', {
-  name: () => '일터를 잃은 철',
+  name: (a) => (a?.flags?.kept ? '일터가 흔들린 철' : '일터를 잃은 철'),
   len: [3, 5],
   // 솜씨가 붙은 사람일수록 내보내질 일이 드물다. 제 손으로 먹고사는 장인(농사·요리·대장일·약초·가게)은 내보낼 사람이 없다
   weight: (g) => (L(g).job && !jobDef(g)?.faction && !jobDef(g)?.lodging && !CRAFT_JOBS.has(L(g).job.id) ? [2.2, 1.2, 0.5, 0.3][jobRank(g)] ?? 0.3 : 0),
@@ -46,7 +51,8 @@ def('job', {
     a.flags.wasJob = { months: L(g).job.months ?? 0, merit: L(g).job.merit ?? 0 }; // 같은 일을 다시 얻으면 쌓인 경력은 그대로
     a.sub = rng.pick(['shut', 'owner', 'blame']);
     a.flags.money0 = means(g);
-    leaveJob(g, `${a.flags.wasName} 일자리를 잃었다.`);
+    a.flags.rank = jobTitle(g) ?? a.flags.wasName;
+    // 56단계: 일은 아직 잃지 않았다. 첫 장면에서 버틸지·옮길지·놓을지 고른다
   },
   stakes(g, a) {
     const out = [`모아 둔 돈 은화 ${means(g)}닢으로 몇 달을 버틸까`];
@@ -67,16 +73,23 @@ def('job', {
     text: (g, s, a) => {
       const w = a.flags.wasName;
       const head = {
-        shut: `${w} 일터가 문을 닫았다. 주인이 빚에 몰려 연장까지 넘겼다는 말이 돌았다. 마지막 달 품삯은 아직 받지 못했다.`,
-        owner: `${w} 일터 주인이 바뀌었다. 새 주인은 첫날 사람들을 줄 세우더니 절반을 내보냈다. 그 절반에 내가 있었다.`,
-        blame: `${w} 일터 창고에서 물건이 없어졌다. 누가 했는지 아무도 모르는데, 내보내진 건 나였다. 뒤에서 수군거리는 소리가 들렸다.`,
+        shut: `${w} 일터가 문을 닫는다는 말이 돈다. 주인이 빚에 몰려 연장까지 넘길 판이라고. 이달 품삯은 아직 받지 못했다.`,
+        owner: `${w} 일터 주인이 바뀌었다. 새 주인은 첫날 사람들을 줄 세우더니 절반을 내보내겠다고 했다. 그 절반에 내 이름이 들어 있다.`,
+        blame: `${w} 일터 창고에서 물건이 없어졌다. 누가 했는지 아무도 모르는데, 주인의 눈이 나를 향했다. 내일까지 나가라고 한다. 뒤에서 수군거리는 소리가 들렸다.`,
       }[a.sub];
-      return `${head} 모아 둔 돈은 은화 ${means(g)}닢이다. 이걸로 몇 달을 버틸 수 있을까.`;
+      return `${head} 모아 둔 돈은 은화 ${means(g)}닢이다. 붙어 있을지, 다른 데로 옮길지, 놓아 버릴지.`;
+    },
+    extra: (g, s, a) => {
+      const yrs = Math.max(1, Math.round((L(g).job?.months ?? 0) / 12));
+      const job = `${a.flags.rank} 일, ${yrs}해째`;
+      const LOSE = { hold: '못 버티면 일자리, 버티면 석 달 깎인 품삯', clear: '못 벗으면 일자리', wage: job, tight: job, own: `${job}, 모은 돈 은화 ${share(g, 0.4, 10)}닢`, far: `${job}, 이 고장`, drink: `${job}, 은화 몇 닢` };
+      return { stake: [job, `모아 둔 은화 ${means(g)}닢`], loses: (s.choices ?? []).map((c) => LOSE[c.key] ?? null) };
     },
     choices: (g, s, a) => {
       const out = [];
       if (a.sub === 'blame') out.push({ label: '누명을 벗을 때까지 따진다 (매력·의지)', key: 'clear' });
-      else out.push({ label: '밀린 품삯을 받아 낼 때까지 주인 집 앞을 지킨다', key: 'wage' });
+      else out.push({ label: '품삯이 깎여도 붙어 있겠다고 버틴다 (의지)', key: 'hold' });
+      if (a.sub !== 'blame') out.push({ label: '밀린 품삯을 받아 내고 나온다', key: 'wage' });
       out.push({ label: '허리띠를 졸라매고 바로 다음 자리를 찾는다', key: 'tight' });
       if (means(g) >= 25) out.push({ label: `모아 둔 돈 은화 ${share(g, 0.4, 10)}닢으로 내 손으로 일을 벌인다`, key: 'own' });
       out.push({ label: '다른 고장에서 일을 찾아볼 생각을 한다', key: 'far' });
@@ -84,15 +97,22 @@ def('job', {
       return out;
     },
     resolve(g, rng, s, key, a) {
+      const drop = () => { if (L(g).job?.id === a.flags.was) leaveJob(g, `${a.flags.wasName} 일자리를 잃었다.`); };
+      if (key === 'hold') {
+        if (check(rng, (st(g, 'wil') + st(g, 'str')) / 2, 40)) { keepJob(g, a); a.score += 1; return '남은 사람들 틈에 끼어 고개를 숙였다. 품삯을 석 달 깎는다는 말에도 그냥 연장을 들었다. 자리는 지켰다.'; }
+        drop(); stress(g, 8); return '버텨 보려 했지만 주인은 이름을 지우지 않았다. 연장을 내려놓고 나왔다.';
+      }
       if (key === 'wage' || key === 'clear') {
         const ok = check(rng, (st(g, 'cha') + st(g, 'wil')) / 2, 42);
         if (key === 'clear') {
-          if (ok) { a.score += 2; deed(g, 'honest', 1, '누명을 쓰고도 끝까지 따져 벗어난 사람이 있다더라'); return '사흘을 일터 앞에 서서 하나하나 따졌다. 결국 창고지기가 장부를 잘못 적었다는 게 드러났다. 돌아오라는 말은 없었지만, 고개는 들고 다닐 수 있게 되었다.'; }
-          stress(g, 10); a.score -= 1; return '따질수록 사람들은 눈을 피했다. 억울함만 목에 걸린 채 돌아섰다.';
+          if (ok) { keepJob(g, a, 1); a.score += 2; deed(g, 'honest', 1, '누명을 쓰고도 끝까지 따져 벗어난 사람이 있다더라'); return '사흘을 일터 앞에 서서 하나하나 따졌다. 결국 창고지기가 장부를 잘못 적었다는 게 드러났다. 주인이 헛기침을 하더니 내일 나오라고 했다.'; }
+          drop(); stress(g, 10); a.score -= 1; return '따질수록 사람들은 눈을 피했다. 억울함만 목에 걸린 채 돌아섰다. 일터 문은 닫혔다.';
         }
+        drop();
         if (ok) { const n = earn(g, Math.round(rng.int(6, 12) * wageOf(g))); a.score += 1; return `닷새를 주인 집 앞에 앉아 있었다. 엿새째 아침, 주인이 문을 열고 은화 ${n}닢을 던지듯 내주었다. 다 받은 건 아니지만 빈손은 아니다.`; }
         stress(g, 8); return '주인 집 대문은 끝내 열리지 않았다. 하인이 나와 주인은 먼 데 갔다고만 했다.';
       }
+      drop();
       if (key === 'tight') { stress(g, 4); a.score += 1; a.flags.tight = 1; return '저녁 한 끼를 줄이고 장작을 아꼈다. 그리고 다음 날 새벽부터 다시 일자리를 찾아 나섰다.'; }
       if (key === 'own') { const n = share(g, 0.4, 10); pay(g, n); a.flags.own = n; return `은화 ${n}닢을 꺼냈다. 연장을 사고, 빈 처마 밑 한 칸을 빌렸다. 손님이 올지는 아무도 모른다.`; }
       if (key === 'far') { a.flags.far = 1; return '밤에 지도를 펴 놓고 이웃 고장 이름을 하나씩 짚어 보았다. 떠나는 게 지는 건지, 사는 길인지 아직 모르겠다.'; }
@@ -103,6 +123,7 @@ def('job', {
   mids: [
     {
       id: 'offer',
+      need: (g, a) => !a.flags.kept,
       title: () => '반값 일자리',
       text: (g) => `새벽 인력 시장에서 일을 하나 얻을 수 있다. 짐 부리는 일인데 품삯은 예전의 절반이다. 줄 선 사람들이 내 뒤로 길다.`,
       choices: (g) => {
@@ -125,6 +146,7 @@ def('job', {
     },
     {
       id: 'rent',
+      need: (g, a) => !a.flags.kept,
       title: (g) => (L(g).home === 'family' ? '식구들의 눈치' : '방값 독촉'),
       text: (g) => (L(g).home === 'family'
         ? '부모님 집 밥상에 앉기가 점점 어렵다. 아무도 뭐라 하지 않는데, 그게 더 무겁다. 집안 돈 단지가 눈에 띄게 가벼워졌다.'
@@ -148,7 +170,7 @@ def('job', {
     },
     {
       id: 'back',
-      need: (g, a) => !!WORK[a.flags.was] && WORK[a.flags.was].places?.includes(L(g).place) && a.sub !== 'blame',
+      need: (g, a) => !a.flags.kept && !!WORK[a.flags.was] && WORK[a.flags.was].places?.includes(L(g).place) && a.sub !== 'blame',
       title: () => '옛 일터의 부름',
       text: (g, s, a) => `옛 ${a.flags.wasName} 일터 사람이 찾아왔다. 다시 와 달라는데, 품삯은 깎고 일은 두 배라고 한다. 같이 내보내진 동료들은 아직 일이 없다.`,
       choices: () => [
@@ -172,6 +194,22 @@ def('job', {
       },
     },
     {
+      id: 'cut',
+      need: (g, a) => !!a.flags.kept && L(g).job?.id === a.flags.was,
+      title: () => '깎인 품삯',
+      text: (g, s, a) => `${a.flags.wasName} 일터에 남은 사람들은 말수가 줄었다. 깎인 품삯으로는 방값 내고 나면 남는 게 없다. 주인은 일이 다시 늘면 올려 주겠다고만 한다.`,
+      choices: () => [
+        { label: '참고 일한다', key: 'bear' },
+        { label: '밤일까지 맡아 메운다', key: 'night' },
+        { label: '이럴 바엔 그만두고 나온다', key: 'quit' },
+      ],
+      resolve(g, rng, s, key, a) {
+        if (key === 'bear') { stress(g, 6); gainStat(g, 'wil', 0.4); a.score += 1; return '이를 악물고 같은 일을 했다. 주인이 지나가다 내 어깨를 한 번 두드렸다.'; }
+        if (key === 'night') { const n = earn(g, Math.round(rng.int(3, 6) * wageOf(g))); tired(g, 16); a.score += 1; return `해가 지고도 등잔 밑에서 일했다. 은화 ${n}닢을 더 받았다. 몸이 축나는 게 느껴진다.`; }
+        a.flags.kept = 0; if (L(g).job?.id === a.flags.was) leaveJob(g, `${a.flags.wasName} 일을 그만두었다.`); stress(g, -4); return '연장을 내려놓고 나왔다. 속은 시원한데 내일이 막막하다.';
+      },
+    },
+    {
       id: 'kin',
       need: (g) => !!famNear(g),
       title: () => '저녁상',
@@ -191,6 +229,11 @@ def('job', {
     },
   ],
   outcome(g, rng, a) {
+    if (a.flags.kept && L(g).job?.id === a.flags.was) {
+      if (L(g).job.cut) L(g).job.cut = null;
+      gainStat(g, 'wil', 0.5);
+      return { end: '일터를 지켰다', text: `흔들리던 ${a.flags.wasName} 일터가 자리를 잡았다. 깎였던 품삯도 이달부터 예전대로다. 그때 나간 사람들 자리는 아직 비어 있다. 내가 남은 게 운이었는지 버틴 덕이었는지는 모르겠다.` };
+    }
     if (a.flags.back && WORK[a.flags.was]?.places?.includes(L(g).place)) { takeJob(g, a.flags.was, a.flags.wasJob ?? {}); return { end: '옛 일터로 돌아갔다', text: `다시 ${a.flags.wasName} 일을 한다. 예전과 같은 자리, 같은 연장인데 같은 사람은 아닌 것 같다. 이번 일로 모아 둔 돈이 얼마나 쉽게 사라지는지 알았다.` }; }
     if (a.flags.own) {
       const ok = check(rng, (st(g, 'cha') + st(g, 'int')) / 2 + a.score * 6, 48);

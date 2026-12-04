@@ -64,6 +64,9 @@ for (const K of Object.values(KINDS)) {
       void a2;
     }
     try { def.resolve(g, rng, { ...s0, choices: ch0 }, keyPick); } catch (e) { fail('open', K.id, e.message); }
+    // 56단계: 일터 고비에서 버텨 자리를 지킨 판도 본다 (주사위에 매이지 않게 몇 판은 버틴 처지로 둔다)
+    if (K.id === 'job' && seed % 3 === 0 && !a.flags.kept) { if (!L(g).job) takeJob(g, a.flags.was); a.flags.kept = 1; }
+    if (K.id === 'job') { const ex = def.extra(g, { ...s0, choices: ch0 }); if (!ex?.stake?.length || ex.loses?.length !== ch0.length) fail('job stake/loses', JSON.stringify(ex)); else ex.stake.forEach((x) => checkText('job stake', x)); }
     opened++;
     // 사이 장면들
     for (const m of K.mids) {
