@@ -300,7 +300,7 @@ HOOKS.heir.push((g) => {
 });
 defineScene('hs_trade', {
   need: (g) => !!HS(g).trade && playerAge(g) >= 15,
-  title: () => '가업',
+  title: () => '선대의 일',
   text: (g) => {
     const t = HS(g).trade, far = t.place !== here(g) && WORK[t.id]?.places && !WORK[t.id].places.includes(here(g));
     return `${J(t.from, '은/는')} ${placeName(t.place)}에서 ${Math.floor(t.months * 2 / 12)}해 동안 ${J(t.name, '을/를')} 했다. 그 손님과 거래처, 연장과 이름이 남았다.${far ? ` 이으려면 ${J(placeName(t.place), '으로/로')} 가야 한다.` : ''} ${L(g).job ? `지금 나는 ${WORK[L(g).job.id]?.name ?? '다른'} 일을 하고 있다.` : ''}`;
