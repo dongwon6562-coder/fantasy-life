@@ -33,6 +33,8 @@ function feastRow(f, cls = '') {
 export function festNowView(s) {
   if (!s || (!s.now?.length && !s.next)) return '';
   const now = s.now ?? [];
+  // 57단계: 이번 달 축제가 없으면 다가오는 축제는 한 줄 (폰 높이)
+  if (!now.length) return `<section class="card rt-now rt-line"><p class="note"><b>다가오는 축제</b> ${esc(s.next.name)}${s.next.where ? ` · ${esc(s.next.where)}` : ''}${s.next.in != null ? ` · ${left(s.next.in)}` : ''}</p></section>`;
   return `<section class="card rt-now">
     <h2>${now.length ? '이번 달 축제' : '다가오는 축제'}${s.place ? ` <small>${esc(s.place)}</small>` : ''}</h2>
     ${now.length ? `<ul class="rt-feasts">${now.map((f) => feastRow({ ...f, text: null }, 'on')).join('')}</ul>` : ''}

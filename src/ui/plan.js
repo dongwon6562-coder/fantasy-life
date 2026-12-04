@@ -339,7 +339,7 @@ const QUIET = /^(rest|travel|on_road|wander)$/;
  *  어두운 일·위기(따로 위에 있음)·길 떠나기는 권하지 않는다. 묶음이 겹치지 않게 고른다. */
 function recommend(game, acts, newActs) {
   // 55단계: 폰(좁은 화면)에서는 권할 일 넷
-  const REC_N = typeof matchMedia === 'function' && matchMedia('(max-width: 560px)').matches ? 4 : 6;
+  const REC_N = typeof matchMedia === 'function' && matchMedia('(max-width: 560px)').matches ? 3 : 6; // 57단계: 폰은 셋 (높이)
   const p = game.player, seen = seenMap(game) ?? {}, use = useMap(game);
   const gid = (a) => GROUPS[groupIndex(a.id)]?.[0] ?? 'etc';
   const pool = acts.filter((a) => !a.crime && gid(a) !== 'dark' && gid(a) !== 'crisis' && a.id !== 'travel');
@@ -389,7 +389,8 @@ export function renderPlan(game, ui) {
   const opened = Array.isArray(prefs().openActs) ? prefs().openActs : [];
   // 묶음이 많으면(48단계: 열여섯 살에 묶음 마흔 가까이, 폰에서 스크롤 1만 픽셀) 처음 묶음만 펼치고 나머지는 접어 둔다. 펼친 묶음은 기억한다.
   const manyGroups = groups.length > 6 || (!!rec && groups.length > 3);
-  const isOpen = (gid, i) => (manyGroups ? opened.includes(gid) || (!rec && i === 0 && !folded.includes(gid)) : !folded.includes(gid));
+  // 57단계: 묶음이 적어도 '쉼'은 권할 일이 있으면 처음엔 접어 둔다(쉬기는 칸 줄에서도 고른다, 폰 높이)
+  const isOpen = (gid, i) => (manyGroups ? opened.includes(gid) || (!rec && i === 0 && !folded.includes(gid)) : gid === 'rest' && rec ? opened.includes(gid) : !folded.includes(gid));
   const foldable = groups.map(([gid]) => gid).filter((gid) => gid !== 'dark' && gid !== 'crisis');
   const allFolded = foldable.length > 0 && foldable.every((gid) => !isOpen(gid, groups.findIndex(([x]) => x === gid)));
   // 짧게 보기: 할 일 카드에서 설명을 빼고 이름만(이 기기에 기억). 고른 칸의 설명은 칸 줄 아래에 한 줄로.
@@ -400,7 +401,7 @@ export function renderPlan(game, ui) {
 
   return `
   <section class="card plan">
-    <h2>이번 달 계획${learned ? '' : ' <small class="hint-wide">칸을 고르고, 아래에서 할 일을 누른다</small><small class="hint-narrow">할 일을 누르면 아래 칸에 차례로 들어간다</small>'}</h2>
+    <h2${learned ? ' class="pl-learned"' : ''}>이번 달 계획${learned ? '' : ' <small class="hint-wide">칸을 고르고, 아래에서 할 일을 누른다</small><small class="hint-narrow">할 일을 누르면 아래 칸에 차례로 들어간다</small>'}</h2>
     ${many ? '' : `<div class="ways-row">${waysButton()}<span class="note">지금 해 볼 수 있는 일과 갈 수 있는 길</span></div>`}
     <div class="slotbar" role="tablist" aria-label="이번 달의 칸" style="--n:${n}">
       ${ui.plan.map((c, i) => {
