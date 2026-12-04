@@ -2858,3 +2858,25 @@ html.motion .td-pages.from-r > .td-track > .card { animation: td-from-r .28s cub
 html.motion .td-pages.from-l > .td-track > .card { animation: td-from-l .28s cubic-bezier(.2, .8, .25, 1) both; }
 @keyframes td-from-r { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes td-from-l { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+
+/* 56단계 '내 일' 카드: 접힌 한 줄(일·단계·한 번 품삯), 쓸 수 있으면 둘째 줄, 펼치면 단계·다음 단계까지·쓸 곳 */
+.job-now .jn-can { flex-basis: 100%; order: 3; font-size: 13px; color: var(--good); }
+.job-now .jn-can::before { content: '모은 돈으로 '; color: var(--muted); }
+.job-now .jn-spend { margin: 8px 0 0; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.job-now .jn-spend > span { color: var(--muted); }
+.job-now .jn-spend.ok { color: var(--good); }
+.job-now .jn-spend button { margin-left: auto; }
+/* 사건 창: 걸린 것(고르기 전)·잃은 것(고른 뒤) 띠, 고르기 꼬리표 */
+.ev-stake { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; margin: 6px 0 2px; padding: 7px 11px; border-radius: 10px; border: 1px solid rgba(176, 82, 58, .45); background: rgba(214, 120, 90, .12); font-size: 13px; }
+.ev-stake b { color: #b0523a; font-size: 12px; letter-spacing: .08em; margin-right: 2px; }
+.ev-stake span { padding: 1px 7px; border-radius: 999px; background: rgba(176, 82, 58, .12); }
+.ev-stake.lost { border-style: dashed; }
+.opt .opt-lose { display: block; margin-top: 2px; font-size: 12px; color: #b0523a; }
+.dark .ev-stake b, .dark .opt .opt-lose { color: #e3917f; }
+.job-now .ws-ladder { flex-wrap: nowrap; gap: 4px; }
+.job-now .ws-ladder i { min-width: 4px; }
+.job-now .ws-ladder span { padding: 2px 8px; }
+.job-now .ws-stat { grid-template-columns: auto 1fr auto; }
+.job-now .ws-stat > span:first-child { white-space: nowrap; }
+@media (max-width: 360px) { .job-now .ws-ladder { font-size: 12px; } .job-now .ws-ladder span { padding: 2px 6px; } }
+.job-now .ws-title { display: flex; gap: 8px; align-items: baseline; }
