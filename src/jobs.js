@@ -84,12 +84,27 @@ export function jobTitle(g) {
 export function takeJob(g, id, extra = {}) {
   const life = L(g);
   if (life.job) leaveJob(g);
-  life.job = { id, place: life.place, months: 0, lastRank: 0, ...extra };
+  // 56단계: 같은 일을 다시 얻으면 쌓은 달·공은 이어진다 (고장이 달라도 같은 일이면)
+  const past = life.jobPast?.[id];
+  life.job = { id, place: life.place, months: past?.months ?? 0, merit: past?.merit ?? 0, kept: past?.months ? Math.round(past.months) : 0, lastRank: 0, ...extra };
   const def = WORK[id];
   life.job.lastRank = jobRank(g);
   if (def.npcJob && JOBS[def.npcJob]) me(g).job = def.npcJob;
   if (def.lodging) life.home = def.lodging;
-  note(g, `${PLACES[life.place].name}에서 ${def.name} 일을 시작했다.`);
+  note(g, `${PLACES[life.place].name}에서 ${def.name} 일을 ${past?.months >= 6 ? '다시 ' : ''}시작했다.`);
+}
+/** 이 고장에서 얻을 수 있는 일(소속 일 빼고). 들어갈 일이 하나도 없는 고장이면 일꾼 자리는 어디나 있다 (56단계) */
+export function jobsAt(g, here = L(g).place) {
+  const list = Object.values(WORK).filter((d) => !d.faction && d.places.includes(here));
+  if (!list.some((d) => !d.req?.(g)) && PLACES[here] && WORK.laborer && !WORK.laborer.places.includes(here)) { WORK.laborer.places.push(here); list.push(WORK.laborer); }
+  return list;
+}
+/** 같은 일을 다시 얻으면 이어질 단계 이름 (없으면 null) */
+export function pastRankName(g, id) {
+  const past = L(g).jobPast?.[id], d = WORK[id];
+  if (!past?.months || !d || d.skill || d.rankOf) return null;
+  const m = past.months, rk = m < 12 ? 0 : m < 36 ? 1 : m < 84 ? 2 : 3;
+  return rk ? d.ranks[rk] : null;
 }
 
 /* ---------- 일자리 구하기 ---------- */
@@ -110,12 +125,17 @@ defineScene('seek_job', {
   choices: (g) => {
     const life = L(g);
     const here = life.place;
-    const jobs = Object.values(WORK).filter((d) => !d.faction && d.places.includes(here) && d.id !== life.job?.id);
-    jobs.sort((a, b) => (!!(a.req?.(g)) - !!(b.req?.(g))));
+    const jobs = jobsAt(g, here).filter((d) => d.id !== life.job?.id);
+    // 예전에 하던 일이 먼저, 그다음 조건 없는 일
+    const pastM = (d) => life.jobPast?.[d.id]?.months ?? 0;
+    const fam = g.career?.famJob && g.career.home === here ? g.career.famJob : null; // 56단계: 집안 일(가업)이 맨 위
+    jobs.sort((a, b) => (!!(a.req?.(g)) - !!(b.req?.(g))) || (b.id === fam) - (a.id === fam) || pastM(b) - pastM(a));
     const out = jobs.slice(0, 6).map((d) => {
       const why = d.req?.(g);
+      const was = pastRankName(g, d.id);
       const w = Math.round(d.wage[0] * PLACES[here].wage);
-      return { label: `${d.name}${why ? ` (조건: ${why})` : ` (견습, 한 번에 은화 ${w}닢쯤)`}`, key: d.id };
+      if (d.id === fam && !why) return { label: `${d.name} (가업을 잇는다)`, key: d.id };
+      return { label: `${d.name}${why ? ` (조건: ${why})` : was ? ` (예전에 하던 일, ${was}부터 이어서)` : pastM(d) >= 3 ? ' (예전에 하던 일)' : ` (견습, 한 번에 은화 ${w}닢쯤)`}`, key: d.id };
     });
     if (life.job && WORK[life.job.id]) out.push({ label: `지금 일(${WORK[life.job.id].name})을 그만둔다`, key: 'quit' });
     out.push({ label: '그냥 돌아간다', key: 'none' });
@@ -128,7 +148,10 @@ defineScene('seek_job', {
     if (!d) return '찾던 자리는 이미 다른 사람이 채웠다.';
     const why = d.req?.(g);
     if (why) { stress(g, 4); return `${d.name} 자리는 ${why} 이상은 되어야 한다며 거절당했다.`; }
-    takeJob(g, key);
+    const famJob = g.career?.famJob === key && g.career.home === L(g).place;
+    takeJob(g, key, famJob ? { family: true } : {});
+    if (famJob) { g.career.said = 'yes'; return `집안 어른들 옆에서 ${d.name} 일을 잇기로 했다. 이제 "일하러 가기"로 일할 수 있다.`; }
+    if (L(g).job.kept >= 6) return `${d.name} 일을 다시 얻었다. 예전에 손에 익힌 것이 그대로 남아 있었다. 이제 "일하러 가기"로 일할 수 있다.`;
     return `${d.name} 일을 얻었다. 내일부터 나오라고 했다. 이제 "일하러 가기"로 일할 수 있다.`;
   },
 });
@@ -163,7 +186,10 @@ export function doWork(g, rng, def, opt = {}) {
   const statV = p.stats[def.stat];
   let wage = Math.max(1, Math.round(def.wage[rk] * PLACES[life.place].wage * (0.85 + statV / 250) + rng.int(0, 1) - 0.4));
   if (opt.wageMul) wage = Math.max(0, Math.round(wage * opt.wageMul));
+  // 56단계: 일터가 흔들릴 때 버티기로 했으면 몇 달 품삯이 깎인다
+  if (life.job.cut && g.date.year * 12 + g.date.month < life.job.cut.until) wage = Math.max(1, Math.round(wage * life.job.cut.mul));
   p.money += wage;
+  { const t = g.date.year * 12 + g.date.month; if (life.job.paid?.t !== t) life.job.paid = { t, n: 0 }; life.job.paid.n += wage; } // 56단계: 이번 달 받은 품삯 (화면 '내 일' 카드)
   let extra = '';
   if (life.home === 'family' && wage >= 2) {
     const give = Math.floor(wage / 4);
@@ -205,11 +231,37 @@ HOOKS.afterActions.push((g, rng, results) => {
   const rk = jobRank(g);
   if (rk > (life.job.lastRank ?? 0)) {
     life.job.lastRank = rk;
-    const text = def.promote ? def.promote(g, rk) : `${def.name}로서 ${def.ranks[rk]} 소리를 듣게 되었다. 품삯이 올랐다.`;
+    const text = def.promote ? def.promote(g, rk) : promoteText(g, def, rk, rng);
     results.push({ name: '승급', text });
     note(g, text);
-    if (rk >= 2) { chron(g, `${g.player.name}, ${def.name}로서 ${def.ranks[rk]}에 오르다.`); L(g).renown += rk; }
+    if (rk >= 2) { chron(g, `${g.player.name}, ${J(def.name, '으로/로')}서 ${def.ranks[rk]}에 오르다.`); L(g).renown += rk; }
   }
 });
+
+// 56단계: 단계가 오르면 품삯·부르는 이름·사람들 눈이 바뀐다
+const RANK_EYES = [
+  null,
+  ['이제 일터에서 내 이름 뒤에 "어이" 대신 이름이 붙는다.', '새로 온 견습이 나한테 물으러 온다.', '일 시키는 사람이 내 일은 다시 들여다보지 않는다.'],
+  ['장터 사람들이 일감을 들고 나를 찾아온다.', '일터 어른이 큰일은 나한테 먼저 묻는다.', '이웃들이 나를 부를 때 일 이름을 붙여 부른다.', '견습들이 내 손을 흉내 낸다.'],
+  ['고장 밖에서도 내 이름을 듣고 찾아오는 사람이 있다.', '사람들이 길에서 먼저 고개를 숙인다.', '젊은 일꾼들이 내 밑에서 배우고 싶다고 줄을 선다.'],
+];
+function promoteText(g, def, rk, rng) {
+  const pw = PLACES[L(g).place]?.wage ?? 1;
+  const w0 = Math.round(def.wage[Math.max(0, rk - 1)] * pw), w1 = Math.round(def.wage[rk] * pw);
+  const eye = RANK_EYES[rk] ? rng.pick(RANK_EYES[rk]) : '';
+  const pay = w1 > w0 ? ` 한 번 일하면 은화 ${w0}닢쯤이던 품삯이 ${w1}닢쯤으로 올랐다.` : ' 품삯은 그대로지만 맡는 일이 늘었다.';
+  return `${J(def.name, '으로/로')}서 ${def.ranks[rk]} 소리를 듣게 되었다.${pay} ${eye}`.trim();
+}
+
+// 56단계: 하던 일의 달·공을 일마다 적어 둔다 (일을 잃었다가 같은 일을 다시 얻으면 이어진다)
+HOOKS.endOfMonth.push((g) => {
+  const life = g?.life;
+  if (!life?.job || !WORK[life.job.id]) return;
+  const p = (life.jobPast ??= {})[life.job.id] ??= { months: 0, merit: 0 };
+  p.months = Math.max(p.months, life.job.months ?? 0); p.merit = Math.max(p.merit, life.job.merit ?? 0);
+});
+
+// 대를 이으면 새 사람의 일 기록은 새로 시작한다
+HOOKS.heir.push((g) => { if (g.life) g.life.jobPast = {}; });
 
 export { skillGrade, family, playerAge };

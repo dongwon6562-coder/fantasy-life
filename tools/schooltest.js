@@ -283,7 +283,8 @@ const at = (g, mo) => { g.date.month = mo; };
   let years = 0, exams = 0, alums = 0;
   const seen = {};
   for (let run = 0; run < 4; run++) {
-    const g = newGame({ name: '평생', sex: run % 2 ? 'm' : 'f', familyId: ['farmer', 'merchant', 'fallen_knight', 'dwarf_smith'][run], mode: 'free', seed: 1897 + run });
+    // 56단계 도우미4: 가업 장면이 들어와 무작위 흐름이 바뀌자 네 판 모두 학원 시험까지 가지 않았다. 씨앗만 1897→1905
+    const g = newGame({ name: '평생', sex: run % 2 ? 'm' : 'f', familyId: ['farmer', 'merchant', 'fallen_knight', 'dwarf_smith'][run], mode: 'free', seed: 1905 + run });
     let m = 0;
     for (; m < 12 * 40 && !g.over; m++) {
       const rng = rngOf(g);

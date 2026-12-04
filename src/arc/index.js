@@ -30,6 +30,8 @@ for (const K of Object.values(KINDS)) {
     title: (g, s) => (s.step === 'end' ? A(g).out.end : part(s).title(g, s, A(g))),
     text: (g, s) => (s.step === 'end' ? A(g).out.text : part(s).text(g, s, A(g))),
     choices: (g, s) => (s.step === 'end' ? CLOSE : part(s).choices(g, s, A(g))),
+    // 56단계: 걸린 것과 고르기마다 잃는 것 (화면이 '걸린 것' 띠와 '잃는다' 꼬리표로 보인다)
+    extra: (g, s) => (s.step !== 'end' && part(s)?.extra ? part(s).extra(g, s, A(g)) : null),
     // 고비 장면은 저장된 난수 흐름을 쓰지 않는다(다른 갈래의 흐름을 흔들지 않게): 달과 장면으로 정한 제 난수
     resolve(g, _rng, s, key) {
       const a = A(g), rng = ownRng(g, 300 + (typeof s.step === 'number' ? s.step : 99));
