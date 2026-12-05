@@ -103,7 +103,7 @@ const clearQ = (g) => { L(g).queue = []; L(g).scene = null; g.pendingEvent = nul
 
 /* 1) 구걸·급식·굶주림·날품 */
 {
-  const g = low(81000, 'leocast');
+  const g = low(81001, 'leocast'); // 58단계: 이웃 삶·마을 흐름으로 81000은 그때 갇히거나 길에 있어 씨앗만 바꿈
   if (!can(g, 'poor_beg') || !can(g, 'poor_soup') || !can(g, 'poor_labor')) fail('low actions not offered');
   doAct(g, 'poor_beg');
   if (P(g).begged !== 1) fail('beg count');

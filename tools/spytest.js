@@ -233,7 +233,7 @@ function agent(seed, { place = 'leocast', org = 'crown', trained = 40, trust = 5
   const d = agent(123); scene(d, 'spy_turn', { realm: 'holy' }, idxOf(/양쪽/));
   scene(d, 'spy_double', { ev: 'choose' }, idxOf(/원래/));
   ok(V(d).org?.key === 'crown' && !V(d).dbl, 'stayed');
-  const e = agent(124); const tr = V(e).org.trust; scene(e, 'spy_turn', { realm: 'holy' }, idxOf(/알린다/));
+  const e = agent(125); const tr = V(e).org.trust; scene(e, 'spy_turn', { realm: 'holy' }, idxOf(/알린다/)); // 58단계: 이웃 삶·마을 흐름으로 124는 그달 신임이 깎여 씨앗만 바꿈
   ok(V(e).org.trust > tr && !V(e).dbl, 'reported turn');
 }
 

@@ -216,6 +216,7 @@ defineScene('hi_pick', {
     const p = byId(g, x.id);
     site.hands = (site.hands ?? 0) + 1;
     const c = enlist(g, s.where, p, x.trait, { wage: SITES[s.where].wage + (key === 'best' ? 1 : 0) });
+    if (!c) { site.hands = Math.max(0, site.hands - 1); return `${J(p.name, '은/는')} 벌써 내 일을 하고 있었다.`; } // 58단계 도우미2: 이미 부리는 사람이 후보에 섞이면 enlist가 null이라 멈추던 것
     if (key === 'best') c.loyal += 10;
     const tail = { steady: '말없이 고개를 숙이고, 다음 날 해 뜨기 전에 와 있었다.', lazy: '첫날부터 점심이 길었다. 두고 볼 일이다.', sly: '눈이 빨랐다. 곳간 열쇠가 어디 있는지 먼저 물었다.', keen: '연장을 받자마자 날부터 살폈다. 제 땅이 있었으면 하는 눈이었다.', gentle: '짐승들이 먼저 따랐다. 사람에게는 말이 적었다.' }[x.trait];
     return `${J(p.name, '을/를')} ${SITES[s.where].role}으로 들였다. ${tail}`;

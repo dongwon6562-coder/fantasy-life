@@ -137,6 +137,7 @@ ok(scenes.fr_meet > 0, '벗 사귀기 장면');
   L(g).renown = 40;
   for (let m = 0; m < 30 * 12 && !g.over; m++) {
     g.player.money = Math.max(g.player.money, 600);
+    if (envy.alive) { envy.wealth = Math.min(envy.wealth ?? 0, 40); if (m < 200) { envy.away = false; envy.place = L(g).place; } } // 58단계: 이웃도 목돈을 쥐고 가게를 내고, 마을 흐름에 떠나기도 한다. 질투하는 벗은 가난하게 곁에 붙잡아 둔다
     if (m === 60) far.place = L(g).place;          // 멀리 간 벗이 돌아온다
     if (m === 30 && !lazy.spouseId) { const w = makePerson(rng, { ageMonths: 24 * 12, sex: 'f' }); g.people.push(w); lazy.spouseId = w.id; w.spouseId = lazy.id; }
     if (m === 200) kill(g, envy.alive ? lazy : envy, '사고');

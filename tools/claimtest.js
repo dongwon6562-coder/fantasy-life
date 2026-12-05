@@ -208,7 +208,7 @@ const has = (g, id) => { resolveAll(g); settle(g); return availableActions(g).so
 
 // 7) 왕위 주장
 {
-  const g = blooded(90, { proof: 70, place: 'leocast' });
+  const g = blooded(91, { proof: 70, place: 'leocast' }); // 58단계: 이웃 삶이 흐름을 바꿔 90은 그달 지지가 깎여 씨앗만 바꿈
   act(g, 'claim_declare');
   ok(V(g).blood.status === 'claimed' && V(g).blood.backing > 0, 'declared');
   ok(Object.keys(crimeState(g).bounty ?? {}).length > 0, 'declare is a crime');

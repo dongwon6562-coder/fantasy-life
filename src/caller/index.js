@@ -128,6 +128,7 @@ function pickKind(g, rng, c) {
   opts.push(['cl_plea', 'brawl', 1]);
   if (kid && ageYears(kid) >= 6 && ageYears(kid) <= 16) opts.push(['cl_plea', 'lost', 2]);
   if (kid && kid.ageMonths <= 10) opts.push(['cl_news', 'baby', 6]);
+  if (freshTurn(g, p)) opts.push(['cl_news', 'turn', 6]); // 58단계: 이웃의 삶 굽이를 제 입으로
   if (farOne(g, rng)) opts.push(['cl_news', 'far', 3]);
   // 같은 꼴이 줄지어 오지 않게: 지난 두 번과 같은 것은 무게를 줄인다
   const last = S(g).log.slice(-2).map((x) => `${x.kind}/${x.topic}`);
@@ -137,6 +138,8 @@ function pickKind(g, rng, c) {
   return { kind: opts[0][0], topic: opts[0][1] };
 }
 
+// 58단계: 열 달 안에 겪은, 아직 내게 말하지 않은 굽이 (neighbor 갈래가 p.turns에 적는다)
+const freshTurn = (g, p) => { const t = p.turns?.[p.turns.length - 1]; return t && !p.turnTold && t.visit && mi(g) - (t.y * 12 + t.m) <= 10 ? t : null; };
 function monthTick(g) {
   if (g.over || !g.player || !me(g)) return;
   const s = S(g), now = mi(g);
@@ -156,6 +159,7 @@ function monthTick(g) {
   if (kind === 'cl_ask' && topic === 'money') data.amt = rng.int(3, 8) * 5;
   if (kind === 'cl_plea') { data.amt = rng.int(2, 6) * 5; data.ill = rng.pick(T.ILL); }
   if (kind === 'cl_news' && topic === 'far') data.far = farOne(g, rng);
+  if (kind === 'cl_news' && topic === 'turn') { data.turn = freshTurn(g, c.p).visit; c.p.turnTold = true; }
   s.sceneAt = now; s.who[c.p.id] = now;
   queueScene(g, kind, data);
 }
@@ -173,13 +177,13 @@ function rot(g, key, arr) {
 const rotIx = (g, s, key, arr) => (s[`_${key}`] ??= Math.max(0, arr.indexOf(rot(g, key, arr))));
 const fillT = (str, c) => String(str).replace(/\$\{(\w+)(?::([^}]+))?\}/g, (_, k, js) => { const v = String(c[k] ?? ''); return js ? (js.includes('/') ? J(v, js) : v + js) : v; });
 const personOf = (g, s) => { const p = byId(g, s.pid); return p?.alive ? p : null; };
-const need = (g, s) => !!personOf(g, s) && free(g) && (s.topic !== 'far' || !!s.far) && (!['child', 'lost', 'baby'].includes(s.topic) || !!byId(g, s.kidId)?.alive);
+const need = (g, s) => !!personOf(g, s) && free(g) && (s.topic !== 'far' || !!s.far) && (s.topic !== 'turn' || !!s.turn) && (!['child', 'lost', 'baby'].includes(s.topic) || !!byId(g, s.kidId)?.alive);
 function cOf(g, s) {
   const p = personOf(g, s);
   const n = s.bare ? s.rw : p?.name ?? '그 사람';
   const k = byId(g, s.kidId), ka = k?.alive ? ageYears(k) : 0;
   const kidW = ka >= 12 ? `${s.rw === '아버지' || s.rw === '어머니' ? '동생' : k.sex === 'm' ? '아들' : '딸'} ${J(k.name, '이/가')}` : '집안 젊은 애가';
-  return { who: s.bare ? s.rw : `${s.rw} ${p?.name ?? ''}`.trim(), n, kid: s.kid, kidW, amt: s.amt ?? 0, ill: s.ill ?? '', far: s.far ?? null };
+  return { who: s.bare ? s.rw : `${s.rw} ${p?.name ?? ''}`.trim(), n, kid: s.kid, kidW, amt: s.amt ?? 0, ill: s.ill ?? '', far: s.far ?? null, turn: s.turn ?? '' };
 }
 const titleOf = (g, s, key) => T.TITLES[key][rotIx(g, s, `t_${key}`, T.TITLES[key])];
 const openOf = (g, s, key, arr) => arr[rotIx(g, s, `o_${key}`, arr)](cOf(g, s));
@@ -308,6 +312,10 @@ defineScene('cl_news', {
   },
   resolve(g, rng, s, key) {
     const R = T.NEWS_RES;
+    if (s.topic === 'turn') {
+      if (key === 'b') spend(g, 5);
+      return done(g, s, 'news', rot(g, `n_turn_${key}`, key === 'a' ? R.listen : key === 'b' ? R.token : R.nod), { aff: key === 'c' ? 1 : key === 'b' ? 7 : 5, mem: key === 'c' ? null : '제 사정을 찾아와 털어놓았을 때 들어 주었다', tone: 1 });
+    }
     if (s.topic === 'far') {
       const fp = byId(g, s.far?.id);
       if (key === 'b') spend(g, 4);

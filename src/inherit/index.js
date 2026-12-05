@@ -61,7 +61,7 @@ HOOKS.heir.push((g, rng, old) => {
   const hearth = g.house?.hearth;
   s.last = {
     gen: life.gen, from: info.fromName ?? old?.name ?? '선대', word: info.word ?? '', age, estate,
-    money: age >= 15 ? estate : 0, trust: 0,
+    money: age >= 15 ? g.player.money : 0, own: info.own ?? 0, trust: 0,
     houses: life.houses.map((pl) => `${placeName(pl)}${g.house?.homes?.[pl]?.name ? `의 ${g.house.homes[pl].name}` : ''}`),
     land: (e.rentals ?? []).filter((r) => r.kind !== 'house').map((r) => `${placeName(r.place)}의 ${r.kind === 'land' ? '밭' : '가게 자리'}`),
     shop: g.craft?.shop ? `${placeName(g.craft.shop.place)}의 ${g.craft.shop.name ?? '가게'}` : null,

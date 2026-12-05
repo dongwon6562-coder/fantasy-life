@@ -25,6 +25,7 @@ function adult(seed, age = 40) {
   const g = newGame({ name: '하넬', sex: 'm', familyId: 'merchant', mode: 'free', seed });
   while (playerAge(g) < age && !g.over) { endMonth(g, [{ id: 'rest' }]); let k = 0; while (g.pendingEvent && k++ < 8) resolveEvent(g, rngOf(g), 0); }
   L(g).queue = []; L(g).scene = null; g.pendingEvent = null;
+  me(g).childIds = []; // 정해 둔 판: 저절로 생긴 자식은 빼고 점검마다 자식을 만든다 (58단계: 이웃 삶이 흐름을 바꿈)
   return g;
 }
 // 이 집안 사람 하나를 만든다 (부모는 플레이어 쪽)
@@ -34,6 +35,7 @@ function mk(g, age, extra = {}) {
 }
 function child(g, age, extra = {}) {
   const P = me(g), c = mk(g, age, { fatherId: P.id, ...extra });
+  c.wealth = 0; // 제 돈은 따로 점검한다 (58단계)
   P.childIds.push(c.id); return c;
 }
 // 죽음을 흉내 내고 이 아이가 잇게 한다
@@ -98,6 +100,24 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
   ok(g.player.money >= 440, '외동 상속', g.player.money);
 }
 
+// 1-2) 58단계: 다 큰 상속자는 제가 모은 돈·제 일·제 고장 살림을 그대로 가지고 잇는다
+{
+  const g = adult(5705);
+  const a = child(g, 42);
+  a.wealth = 340; a.job = 'carpenter'; a.place = 'harfen';
+  const sp = mk(g, 40, { sex: 'f' }); a.spouseId = sp.id; sp.spouseId = a.id; sp.place = 'harfen';
+  L(g).place = 'ern'; L(g).home = 'inn'; L(g).houses = L(g).houses.filter((x) => x !== 'harfen');
+  g.player.money = 200;
+  const out = pass(g, a);
+  ok(g.player.money === 180 + 340, '유산과 제 돈', g.player.money);
+  ok(a.wealth === 0, '사람 기록의 돈은 옮겨짐', a.wealth);
+  ok(L(g).place === 'harfen' && L(g).home === 'rent', '제 고장 제 셋집', L(g).place, L(g).home);
+  ok(L(g).job?.id === 'carpenter', '제 일', L(g).job?.id);
+  ok(/모아 둔 은화 340닢/.test(out), '글에 제 돈', out);
+  ok(inheritInfo(g).last.own === 340 && inheritInfo(g).last.money === 520, 'last.own', JSON.stringify(inheritInfo(g).last));
+  if (SHOW) samples.push(`[이음] ${out}`);
+}
+
 // 2) 어린 상속자: 후견인이 맡아 두었다 열여섯에
 {
   // (가) 남은 어머니가 맡으면 품삯 없이 그대로
@@ -134,7 +154,7 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
     // 58단계 도우미3: 마을 흐름이 바뀌어 다른 삼촌이 살아 있는 씨앗이 생겨, 차림에서 다른 삼촌은 치운다
     for (const id of gpa.childIds ?? []) { const x = byId(g, id); if (x && !x.isPlayer && id !== P.id) x.alive = false; }
     const unc = mk(g, 38, { fatherId: gpa.id, sex: 'm' }); gpa.childIds = [...(gpa.childIds ?? []), unc.id];
-    unc.affection = 0; unc.wealth = 500;
+    unc.affection = 0; unc.wealth = 5000; // 58단계: 이웃이 목돈을 쥐기도 해 가장 넉넉한 삼촌이 되게 넉넉히
     g.player.money = 1000;
     pass(g, kid);
     const s = IS(g);
@@ -143,6 +163,7 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
     const greedy = s.greedy;
     for (let i = 0; i < 12 * 8 && playerAge(g) < 16; i++) tick(g);
     tick(g);
+    if (!unc.alive) continue; // 58단계: 삼촌이 징집되어 전사하기도 한다. 후견인이 죽는 판은 (다)에서 따로 본다
     if (greedy) { sawGreedy = true; ok(g.player.money <= 900 * 0.65 + 2, '굽은 후견인이 더 뗌', g.player.money); }
     else { sawFair = true; ok(Math.abs(g.player.money - 810) <= 2, '품삯 한 할', g.player.money); }
   }
@@ -169,13 +190,13 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
   const kid = child(g, 11);
   g.player.money = 600;
   pass(g, kid);
-  const y0 = g.date.year;
+  const y0 = g.date.year, sk0 = IS(g).tally.skipped; // 자라는 동안 제 부모를 일찍 여의고 건너뛰었을 수도 있다
   const r = direct(g, 'inh_ward', 'skip');
   ok(r.out && /흘렀다/.test(r.out), '건너뛴 글', r.out);
   if (!g.over && !L(g).heirPending) {
     ok(playerAge(g) >= 16 && g.date.year - y0 >= 4, '열여섯까지 건너뜀', playerAge(g), g.date.year - y0);
     ok(g.player.money >= 400, '건너뛴 뒤 맡긴 돈 받음', g.player.money);
-    ok(IS(g).tally.skipped === 1, 'tally');
+    ok(IS(g).tally.skipped === sk0 + 1, 'tally', JSON.stringify(IS(g).tally));
   }
 }
 
@@ -188,6 +209,7 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
   const wife = mk(g, 42, { sex: 'f' }); P.spouseId = wife.id; wife.spouseId = P.id;
   const step = mk(g, 18, { motherId: wife.id }); wife.childIds = [step.id];
   // 다른 핏줄은 치운다
+  P.fatherId = null; P.motherId = null; // 58단계: 이사 온 사람·재혼으로 성이 바뀐 형제가 남아 있어 부모 줄을 끊어 둔다
   for (const p of g.people) if (p.alive && !p.isPlayer && p.id !== wife.id && p.id !== step.id && (p.fatherId === P.fatherId || p.lastName === P.lastName)) p.alive = false;
   const hs = heirsOf(g);
   ok(hs[0]?.id === step.id, '의붓자식이 이음', hs.map((x) => x.name));

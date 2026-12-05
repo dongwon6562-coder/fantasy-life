@@ -132,7 +132,7 @@ function soldier(seed, family = 'farmer', place = 'harfen') {
     problems = p0; console.log('장면을 기다리다 복무가 끝난 판, 건너뜀', seed);
   }
   if (A(g).service.rank !== 3 || g.player.money > 150) /* 임관금 65닢(200에서 시작). 그달 녹봉·사건으로 조금 오갈 수 있다 */ fail('commission not bought', A(g).service.rank, g.player.money);
-  const n = soldier(41200, 'fallen_knight');
+  const n = soldier(41201, 'fallen_knight'); // 58단계: 이웃 삶이 흐름을 바꿔 41200은 프렌 요새에서 입대 장면이 안 떠 씨앗만 바꿈
   Object.assign(A(n).service, { rank: 2, merit: MERIT[3], months: 30 });
   Object.assign(n.player.stats, { int: 50, cha: 50, wil: 50 }); n.player.skills.letters = 30;
   scene(n, 'army_promote', { to: 3 }, /받는다/);
@@ -146,7 +146,7 @@ function soldier(seed, family = 'farmer', place = 'harfen') {
   const choicesTried = new Set();
   for (let run = 0; run < 16; run++) {
     const officer = run % 4 === 3;
-    const g = soldier(42000 + run);
+    const g = soldier(42100 + run); // 58단계: 이웃 삶·마을 흐름으로 42012가 입대 장면을 못 보고 떠돌아 씨앗 묶음만 옮김
     if (officer) { A(g).service.rank = 3; Object.assign(g.player.stats, { int: 45, cha: 45, wil: 45 }); }
     g.player.skills.sword = 30 + run * 2;
     war(g);

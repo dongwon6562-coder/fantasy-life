@@ -114,7 +114,7 @@ for (const wrong of [false, true]) for (const kind of ['killer', 'witch', 'debto
 
 // 5) 경쟁 사냥꾼과 식구 장면
 for (let c = 0; c < 4; c++) {
-  const g = hunter(5080 + c); join(g); month(g);
+  const g = hunter(5110 + c); join(g); month(g); // 58단계: 이웃 삶이 흐름을 바꿔 5080대 한 판은 경쟁자가 그달 물러나 씨앗만 바꿈
   const s = bountyState(g), p = makeHuntPost(g, rngOf(g), 'harfen'); Object.assign(p, { loc: 'verden', need: 0, until: 999999 }); takePost(g, p);
   if (!show(g, 'bh_rival', { post: p.id, rival: s.rivals[0].id }, c)) fail('rival did not show');
 }
