@@ -123,7 +123,7 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
   // (나) 부모가 모두 없고 삼촌이 맡으면 품삯 한 할, 굽은 마음이면 더
   let sawGreedy = false, sawFair = false;
   for (let k = 0; k < 14 && !(sawGreedy && sawFair); k++) {
-    const g = adult(5710 + k, 35);
+    const g = adult(5730 + k, 35); // 57단계 도우미4: 자식 키우기 장면이 서른다섯 해 흐름을 바꿔 5710대는 더 넉넉한 삼촌이 이미 있어 씨앗만 바꿈
     const P = me(g);
     const kid = child(g, 9);
     const gpa = byId(g, P.fatherId) ?? mk(g, 70, { sex: 'm' });
