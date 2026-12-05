@@ -358,7 +358,7 @@ export const iconBase = (name) => (BASE[name] ?? (I[name] ? name : 'scroll'));
 export const ICON_NAMES = Object.keys(I);
 
 const BY_ID = {
-  play: 'play', help_home: 'home', study: 'book', train_body: 'body', sword_father: 'sword', sword_guard: 'shield',
+  play: 'play', hire_pick: 'labor', dv_crew: 'pick', help_home: 'home', study: 'book', train_body: 'body', sword_father: 'sword', sword_guard: 'shield',
   meditate: 'meditate', magic_lesson: 'magic', herbs: 'herb', inn_kitchen: 'cook', day_labor: 'labor',
   wander: 'wander', visit: 'visit', rest: 'rest',
   peoples_custom: 'visit', peoples_rite: 'pray',

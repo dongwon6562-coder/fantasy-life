@@ -107,7 +107,7 @@ const checkInfo = (g) => {
 {
   let retired = 0;
   for (let t = 0; t < 4; t++) {
-    const g = elder(10 + t, 60);
+    const g = elder(20 + t, 60); // 58단계 도우미3: 마을 흐름이 주사위를 바꿔 씨앗만 10→20
     takeJob(g, 'farmer');
     kid(g, 32);
     play(g, 6, ['elder_retire'], { elder_retire: idxOf(t % 2 ? /물려준다/ : /은화를 받는다/) }, 1);

@@ -26,6 +26,8 @@ import { spendInfo, spendStatus, SP, bigPrice } from '../src/spend/index.js';
 import { realmState } from '../src/realms/index.js';
 import { AG, genInfo, changedLines } from '../src/aftergen/index.js';
 import { heirsOf, becomeHeir } from '../src/heir.js';
+import { TF, townInfo, townLine } from '../src/townflow/index.js';
+import { living } from '../src/npc.js';
 
 const T0 = Date.now();
 SCENE_STRICT.on = true;
@@ -301,6 +303,42 @@ const next = (g) => { g.date.month = g.date.month % 12 + 1; if (g.date.month ===
   check(!AG(o).marks[0].used, '흔적은 그 고장에서만 돌아온다');
   // 바뀐 게 없으면 한 줄
   const q = mk(61); check(changedLines(q, AG(q).snap, '아버지').length === 1, '바뀐 게 없으면 한 줄');
+}
+
+// 58단계: 마을이 늘고 줄기
+{
+  const tick = (g, k) => { const sim = []; for (const f of HOOKS.afterNpc) f(g, makeRng({ s: k }), sim); next(g); return sim; };
+  const pop = (g) => living(g).filter((p) => !p.isPlayer).length;
+  const bad = (sim) => sim.filter((e) => BAD.test(e.text));
+  // 흉년이 길면 집이 떠나고, 풀리면 일부가 돌아온다
+  const g = mk(58); grown(g, 20); stay(g, 'ern');
+  const p0 = pop(g); let sims = [];
+  g.world.famine = true;
+  for (let k = 0; k < 24; k++) sims.push(...tick(g, k));
+  const left = g.people.filter((p) => p.leftWhy === 'famine');
+  check(left.length >= 2 && pop(g) < p0, `흉년 두 해에 떠난 사람 ${left.length}, ${p0}→${pop(g)}`);
+  check(!left.some((p) => g.player.familyIds.includes(p.id)), '내 식구는 흉년 떠남에 끼지 않는다');
+  g.world.famine = false;
+  for (let k = 0; k < 60; k++) sims.push(...tick(g, 100 + k));
+  check(g.people.some((p) => p.leftWhy === 'famine' && p.backAt), '흉년에 떠난 집 일부가 돌아온다');
+  check(TF(g).n.back > 0 && TF(g).n.out > 0, `셈 ${JSON.stringify(TF(g).n)}`);
+  check(bad(sims).length === 0, `마을 소식 글 ${bad(sims).map((e) => e.text)}`);
+  if (process.env.SHOW) for (const e of sims.slice(0, 8)) console.log('[town]', e.text);
+  // 사람이 적으면 들어온다, 형편 따라
+  const h = mk(59); grown(h, 20); stay(h, 'ern');
+  const fam = new Set([h.player.id, ...h.player.familyIds]);
+  for (const p of living(h)) if (!fam.has(p.id) && pop(h) > 30) { p.away = true; p.awayAt = 0; }
+  const h0 = pop(h);
+  for (let k = 0; k < 36; k++) tick(h, k);
+  check(pop(h) >= h0 + 4, `주저앉은 마을에 사람이 든다 ${h0}→${pop(h)}`);
+  check(h.people.some((p) => p.cameWhy === 'family' || p.cameWhy === 'single' || p.cameWhy === 'refugee'), '이사 온 사람에 까닭이 붙는다');
+  // 이 고장에 기술이 들어오면 그 가게가 선다
+  (h.history.inventions ??= []).push('glass');
+  for (let k = 0; k < 80 && !TF(h).shops.length; k++) tick(h, 300 + k);
+  check(TF(h).shops.some((x) => x.tech === 'glass'), '유리 기술이 들어오면 유리 가게가 선다');
+  const info = townInfo(h);
+  check(info.pop > 0 && info.target >= 34 && info.houses && info.shops.length && info.recent.length && ['grow', 'shrink', 'steady'].includes(info.trend), `townInfo ${JSON.stringify(info).slice(0, 200)}`);
+  check(townLine(h) === null || typeof townLine(h) === 'string', 'townLine');
 }
 
 console.log(fail ? `neartest: 실패 ${fail}` : `neartest: 통과 (${Date.now() - T0}ms)`);

@@ -59,3 +59,11 @@ MAP_INFO.push((g, place) => {
 
 // 38단계 지도 표: 산채가 있는 고장에 험한 곳 표
 MAP_MARKS.push((g) => liveBands(g).map((b) => ({ place: b.lair, kind: 'danger', text: `${LAIRS[b.lair].name}에 ${b.name}${b.toll ? ', 길목에서 통행세를 받는다' : ''}${b.heat >= 40 ? `, 두목 목에 은화 ${bounty(b)}닢` : ''}.` })));
+
+// 58단계 도우미3: 대를 이어도 산적 무리 자리는 넘어가지 않는다 (아홉 살 상속자가 산적 몫을 달마다 받던 것). 무리는 그대로 세상에 남는다.
+import { HOOKS as OUTLAW_HOOKS } from '../hooks.js';
+OUTLAW_HOOKS.heir.push((g) => {
+  const me = g.outlaws?.me;
+  if (!me?.band) return;
+  me.band = null; me.role = null; me.left = (me.left ?? 0) + 1;
+});

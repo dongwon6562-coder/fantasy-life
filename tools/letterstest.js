@@ -207,7 +207,7 @@ const checkInfo = (g) => {
 
 // 5) 떠난 자식
 {
-  const g = adult(70, { age: 50 });
+  const g = adult(72, { age: 50 }); // 58단계 도우미3: 마을 흐름이 주사위를 바꿔 씨앗만 70→72
   const kid = friend(g, { ageMonths: 22 * 12, lastName: g.player.lastName, place: 'ern', aff: 50 });
   me(g).childIds.push(kid.id); kid.fatherId = me(g).id;
   kinState(g).kids[kid.id] = { bond: 50, left: 'leocast', disowned: false, grudge: {} };

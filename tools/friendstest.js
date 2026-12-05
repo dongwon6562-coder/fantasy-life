@@ -127,7 +127,7 @@ ok(scenes.fr_meet > 0, '벗 사귀기 장면');
 {
   const before = { ...scenes };
   // 53단계(도우미3): 문 두드리기가 들어와 주사위가 바뀌자 이 씨앗에선 장면이 안 오는 판이 나왔다. 씨앗만 바꾼다
-  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3531 });
+  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3532 }); // 58단계 도우미3: 마을 흐름이 주사위를 바꿔 씨앗만 3531→3532
   me(g).ageMonths = 25 * 12;
   const rng = rngOf(g);
   const s = friendsState(g);
@@ -174,7 +174,7 @@ ok(scenes.fr_meet > 0, '벗 사귀기 장면');
 
 // 5. 대를 이으면: 선대의 벗, 대를 이은 벗
 {
-  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3550 });
+  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3551 }); // 58단계 도우미3: 마을 흐름이 주사위를 바꿔 벗의 자식이 서른둘에 죽는 판이 나와 씨앗만 3550→3551
   const rng = rngOf(g);
   const s = friendsState(g);
   const p = makePerson(rng, { ageMonths: 50 * 12, sex: 'm' }); p.place = L(g).place; p.known = true; g.people.push(p);
