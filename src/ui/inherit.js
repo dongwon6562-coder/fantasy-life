@@ -5,6 +5,7 @@
 // heirPreview: 대 잇기 창(누구로 이을까)에 '넘어갈 것' 미리 보기(도우미2 heirloom).
 import { inheritInfo } from '../inherit/index.js';
 import { heirloom } from '../house/index.js';
+import { genInfo } from '../aftergen/index.js';
 import { L } from '../adventure/core.js';
 import { prefs, setPref } from './settings.js';
 import { esc } from './util.js';
@@ -60,6 +61,7 @@ export function renderInheritNow(game) {
   return `<section class="card ih-now" aria-label="물려받은 것">
     <h2>${x.gen}대째 <small>${esc(x.from)}의 ${esc(x.word || '뒤')}로 · ${x.age}살에 이음</small></h2>
     ${lastRows(x)}
+    ${(() => { const gi = safe(() => genInfo(game)); const ls = (gi?.lines ?? []).filter(Boolean).slice(0, 3); return ls.length ? `<div class="ih-changed"><span class="lbl">${esc(gi.who ? `${gi.who} 때와 달라진 것` : '선대 때와 달라진 것')}</span><ul>${ls.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''; })()}
     ${ward}
     <div class="actions-row"><button class="ghost small" id="inh-shut">다 보았다</button></div>
   </section>`;

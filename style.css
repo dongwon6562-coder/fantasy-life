@@ -2931,3 +2931,9 @@ html.motion .td-pages.from-l > .td-track > .card { animation: td-from-l .28s cub
 .ev-stake.ih-band b { color: #8a5a22; }
 .ev-stake.ih-band span { background: rgba(201, 162, 90, .16); }
 @media (max-width: 560px) { .ih-now .sm-row { grid-template-columns: 1fr; gap: 4px; } }
+.ih-changed { display: grid; gap: 4px; }
+.ih-changed .lbl, .lg-marks .lbl { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+.ih-changed ul, .lg-marks ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 13.5px; }
+.lg-marks { display: grid; gap: 4px; }
+.lg-marks b { color: var(--brass); font-weight: 600; }
+.lg-marks li.bad b { color: #e3917f; }

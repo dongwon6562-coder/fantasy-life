@@ -4,6 +4,7 @@ import { L } from '../adventure/core.js';
 import { me, playerAge, family } from '../game.js';
 import { byId, ageYears } from '../npc.js';
 import { portrait } from '../art/portrait.js';
+import { genInfo } from '../aftergen/index.js';
 import { esc } from './util.js';
 
 // 연대기에서 한 삶의 몫: 앞 세대가 죽은 해부터 이 사람이 죽은 해까지의 '내 일'(rel 100)
@@ -179,6 +180,9 @@ export function renderLegacy(game, ui = {}) {
     ${names.size ? `<div class="lg-names"><span class="lbl">대대로 쌓인 이름</span>${[...names.values()].map((v) => `<span class="chip">${esc(v.text)}<em>${v.gens.length > 3 ? `${v.gens[0]}대부터 ${v.gens.length}번` : v.gens.map((n) => `${n}대`).join('·')}</em></span>`).join('')}</div>` : `<p class="note">${anc.length ? '아직 집 밖까지 알려진 이름은 없다. 이름은 한 대에 다 쌓이지 않는다.' : '아직 대를 이은 적이 없다. 이 삶이 끝나면 여기에 이름이 남는다.'}</p>`}
     ${(() => { const house = game.player.lastName; const rows = gens.map((g, k) => treeRow(game, g, ids[k + 1], k, house)); const cut = rows.length > 5 && !ui.legacyAll ? rows.length - 4 : 0;
       return `${cut ? `<button class="ghost ft-older" data-legacy-all>앞선 ${cut}대 펼치기 <small>${esc(gens[0].first)}부터</small></button>` : ''}<ol class="ft${cut ? ' cut' : ''}">${rows.slice(cut).join('')}</ol>`; })()}
+    ${(() => { let gi = null; try { gi = genInfo(game); } catch (e) { console.error(e); } const ms = gi?.marks ?? []; if (!ms.length) return '';
+      const W = { gift: '기부로 새긴 이름', stone: '공사에 새긴 이름', good: '은혜를 기억하는 고장', bad: '원망이 남은 고장' };
+      return `<div class="lg-marks"><span class="lbl">세상에 남긴 흔적</span><ul>${ms.map((m) => `<li class="${m.kind === 'bad' ? 'bad' : ''}"><b>${esc(W[m.kind] ?? '흔적')}</b> ${esc(m.place ?? '')}${m.name ? ` · ${esc(m.name)}` : ''}${m.who ? ` <span class="note">(${esc(m.who)})</span>` : ''}${m.used ? ' <span class="note">· 다음 대에 돌아옴</span>' : ''}</li>`).join('')}</ul></div>`; })()}
     <p class="note">이름을 누르면 그 사람의 연표를 볼 수 있다.</p>
   </section>${detail}`;
 }
