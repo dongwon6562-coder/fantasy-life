@@ -2956,3 +2956,9 @@ html.motion .td-pages.from-l > .td-track > .card { animation: td-from-l .28s cub
 .tn-list li .note { overflow-wrap: anywhere; }
 .nb-who { color: var(--brass); cursor: pointer; text-decoration: underline dotted; }
 @media (max-width: 400px) { .tn-list li { grid-template-columns: auto auto; } .tn-list li .note { grid-column: 1 / -1; } }
+.nb-rel { font-style: normal; font-size: 11.5px; padding: 0 7px; border-radius: 999px; background: rgba(201, 162, 90, .14); color: var(--brass); }
+.nb-row.k-rich .nb-kind { color: var(--brass); border-color: rgba(201, 162, 90, .5); }
+.nb-hire { margin: 0 0 8px; line-height: 1.6; }
+.nb-hire b { margin-right: 4px; }
+.nb-row.k-good .nb-kind { color: var(--good); border-color: var(--good); }
+.nb-row.k-loss .nb-kind, .nb-row.k-feud .nb-kind { color: #e3917f; border-color: rgba(227, 145, 127, .5); }
