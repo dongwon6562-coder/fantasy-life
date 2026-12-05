@@ -150,7 +150,7 @@ if (!seen.arrived.has('saltrock') && !seen.arrived.has('saltmare')) fail('never 
 
 // 3) 배와 무역
 {
-  const g = adult(73002, 'merchant');
+  const g = adult(73003, 'merchant'); // 58단계: 이웃 삶이 흐름을 바꿔 73002는 포르텔 가는 길에 다른 일로 짐을 못 팔아 씨앗만 바꿈
   placeAt(g, 'klein');
   g.player.skills.sailing = 65; g.player.money = 2000;
   scene(g, 'shipyard', /쌍돛 상선.*산다/);

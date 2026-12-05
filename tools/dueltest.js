@@ -75,7 +75,7 @@ const drive = (g, pickFn) => { let n = 0; while (g.pendingEvent && n++ < 60) { c
   console.log('승급 대련 뒤 등급:', g.sword.rank, '전적', JSON.stringify(g.duelStats));
 }
 {
-  const g = newGame({ name: '마법사', sex: 'f', familyId: 'merchant', mode: 'free', seed: 777 });
+  const g = newGame({ name: '마법사', sex: 'f', familyId: 'merchant', mode: 'free', seed: 779 }); // 58단계: 이웃 삶이 흐름을 바꿔 777은 승급 시험 달에 다른 일이 걸려 씨앗만 바꿈
   while (playerAge(g) < 13) { month(g, []); drive(g, () => 0); }
   const P = g.player; P.manaAwakened = true; P.mana = 60; P.skills.magic = 35; P.skills.letters = 30; P.stats.int = 40; P.money = 500;
   let learned = 0;

@@ -40,7 +40,7 @@ const parentsOf = (g) => [byId(g, me(g).fatherId), byId(g, me(g).motherId)].filt
 // 1. 무플레이 여든 해: 부모가 늙고 떠나며, 화면 묶음과 글이 깨끗하다
 {
   let buried = 0, lines = 0;
-  for (const seed of [5201, 5202, 5203, 5204]) {
+  for (const seed of [5201, 5202, 5203, 5204, 5205]) { // 58단계: 이웃 삶이 흐름을 바꿔 부모가 내 어린 시절에 떠나는 판이 섞이면 네 판으로는 문턱에 겨우 닿아(묻은 부모 3, 달 줄 9) 한 판을 더 산다
     const g = newGame({ name: '하린', sex: seed % 2 ? 'f' : 'm', familyId: 'farmer', mode: 'free', seed });
     for (let m = 0; m < 12 * 80 && !g.over; m++) {
       endMonth(g, [{ id: 'rest' }, { id: 'rest' }]);

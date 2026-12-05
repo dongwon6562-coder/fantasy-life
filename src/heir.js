@@ -51,7 +51,13 @@ export function heirsOf(g) {
   if (cousins.length) return cousins;
   const unc = uncles.filter(ok).sort((a, b) => a.ageMonths - b.ageMonths);
   if (unc.length) return unc;
-  return sibs.filter((c) => c && c.alive && !c.isPlayer).sort((a, b) => a.ageMonths - b.ageMonths);
+  // 58단계 도우미2: 마지막으로 멀리 떠난 핏줄(형제·조카·사촌·손주)이라도 소식을 듣고 돌아와 잇는다. 이웃이 일거리를 찾아 떠나게 되자
+  // 집안에 남은 핏줄이 모두 떠나 있어 대가 끊기는 판이 늘었다(neighborwatch 6판 중 1→4)
+  const far = (c) => c && c.alive && !c.isPlayer;
+  const farSib = sibs.filter(far).sort((a, b) => a.ageMonths - b.ageMonths);
+  if (farSib.length) return farSib;
+  return [...meP.childIds.flatMap((id) => byId(g, id)?.childIds ?? []), ...sibs.flatMap((x) => x.childIds ?? []), ...uncles.flatMap((u) => u.childIds ?? [])]
+    .map((id) => byId(g, id)).filter((c) => far(c) && c.ageMonths >= 12 * 12).sort(byAge);
 }
 
 // 이을 사람이 나에게 누구인가 (아들, 손녀, 조카, 아우...)
@@ -169,6 +175,9 @@ export function becomeHeir(g, rng, child) {
   // 물려받는 돈: 장례비와 세금(한 할)을 떼고. 57단계 도우미2: 어른은 모두 제 손에(형제 몫은 inh_split에서 나눈다),
   // 열다섯 아래는 후견인이 맡아 두었다가 열여섯에 넘긴다(inherit 갈래). 전에는 절반이나 전부가 집안 돈으로 들어가 달마다 3%씩 녹았다
   const estate = Math.floor(old.money * 0.9);
+  // 58단계 도우미2: 다 큰 상속자(형제·사촌·자식)는 제가 모은 돈·제 일·제 집을 그대로 가지고 잇는다. 전에는 그 사람이 쌓은 돈은 사라지고
+  // 일은 고장이 맞을 때만 이어져, 마흔 넘어 이은 사람도 빈손에 여관살이로 시작했다
+  const own = age >= 15 ? Math.max(0, Math.round(child.wealth ?? 0)) : 0;
   const fatherId = child.fatherId, motherId = child.motherId;
   // 형제: 자식이 이으면 옛 주인의 다른 자식, 손주·조카가 이으면 그 아이의 친형제
   const sibPool = direct ? (oldP?.childIds ?? []) : [fatherId, motherId].flatMap((id) => byId(g, id)?.childIds ?? []);
@@ -189,7 +198,7 @@ export function becomeHeir(g, rng, child) {
     mana: awakened ? manaPotential * Math.min(age, 15) * 2 : 0,
     fatigue: 10,
     stress: 35,
-    money: age >= 15 ? estate : 0,
+    money: age >= 15 ? estate + own : 0,
     familyMoney: old.familyMoney,
     injuries: [],
     scars: [],
@@ -200,6 +209,8 @@ export function becomeHeir(g, rng, child) {
   g.player = np;
   if (oldP) { oldP.isPlayer = false; oldP.wasPlayer = true; oldP.known = true; oldP.affection = 80; }
   child.isPlayer = true;
+  if (child.away) { child.away = false; child.place = life.place; } // 멀리 떠나 있던 핏줄은 집으로 돌아와 잇는다
+  if (own) child.wealth = 0;
   child.known = true;
   if (child.job === 'child' && age >= 15) child.job = 'idle';
 
@@ -220,9 +231,15 @@ export function becomeHeir(g, rng, child) {
   life.renown = Math.floor(life.renown * 0.5);
   life.notoriety = Math.floor(life.notoriety * 0.5);
   life.travel = null;
+  // 다른 고장에 제 살림을 꾸린 어른 상속자는 제 고장에서 산다
+  const homeAway = age >= 18 && !child.away && child.place && PLACES[child.place] && !PLACES[child.place].hidden && child.place !== life.place;
+  if (homeAway) life.place = child.place;
   life.home = life.houses.includes(life.place) ? 'own' : life.place === 'ern' ? 'family' : life.home === 'barracks' ? 'inn' : life.home;
   // 어린 상속자는 앞 사람의 길바닥·셋방·여관 살림을 잇지 않는다. 남은 부모나 친척 집에서 자란다 (48단계 헤드).
   if (age < 15 && life.home !== 'own') life.home = 'family';
+  // 제 살림을 하던 어른(짝이 있거나 스무 살 넘음)은 여관·길바닥이 아니라 제 셋집에서 산다
+  const ownHouse = age >= 20 || (age >= 18 && byId(g, child.spouseId)?.alive);
+  if (ownHouse && life.home !== 'own' && (['inn', 'street'].includes(life.home) || homeAway || (life.home === 'family' && age >= 24))) life.home = 'rent';
   if (age >= 15 && cj && WORK[child.job] && WORK[child.job].places.includes(life.place) && !WORK[child.job].faction) takeJob(g, child.job);
   for (const n of life.nemeses) if (n.alive) n.grudge += 1; // 부모의 원수는 자식도 기억한다
 
@@ -231,7 +248,7 @@ export function becomeHeir(g, rng, child) {
   life.prevFlags = flags;
   g.flags = Object.fromEntries(Object.entries(flags).filter(([k]) => k.startsWith('world_')));
 
-  life.heirInfo = { estate, age, word, direct, from: oldP?.id ?? null, fromName: old.name, siblings: siblings.slice() }; // inherit 갈래가 읽는다 (57단계)
+  life.heirInfo = { estate, own, age, word, direct, from: oldP?.id ?? null, fromName: old.name, siblings: siblings.slice() }; // inherit 갈래가 읽는다 (57단계)
   runHooks('heir', g, rng, old);
   const r = life.ancestors[life.ancestors.length - 1];
   note(g, `${r.name}의 뒤를 이어 ${life.gen}대째 집안의 주인이 되었다.`);
@@ -239,7 +256,7 @@ export function becomeHeir(g, rng, child) {
   const gear = life.gear.weaponName ? ` ${J(r.name, '이/가')} 쓰던 ${J(life.gear.weaponName, '이/가')} 이제 내 것이다.` : '';
   const house = life.houses.length ? ` ${life.houses.map((h) => PLACES[h].name).join(', ')}의 집도 물려받았다.` : '';
   const young = age < 15 ? ` 아직 ${age}살. ${direct && byId(g, child.motherId === r.id ? child.fatherId : child.motherId)?.alive ? '남은 부모의 손에서' : !direct && [child.fatherId, child.motherId].some((id) => byId(g, id)?.alive) ? '제 부모의 손에서' : '친척들 손에서'} 자라게 될 것이다. 물려받은 돈은 열여섯이 될 때까지 후견인이 맡아 둔다.` : '';
-  return `${J(child.name, '이/가')} ${r.name}의 뒤를 잇는다.${young} 물려받은 은화는 ${estate}닢.${house}${gear}${direct ? '' : ` ${r.name}에게 자식이 없어, ${word}인 내가 집안의 이름을 지게 되었다.`} ${direct ? '부모를' : J(r.name, '을/를')} 알던 사람들은 이제 나를 "${r.name}의 ${word}"${hasBatchim(word) ? '이라' : '라'} 부른다.`;
+  return `${J(child.name, '이/가')} ${r.name}의 뒤를 잇는다.${young} 물려받은 은화는 ${estate}닢.${own ? ` 내가 모아 둔 은화 ${own}닢과 더해 ${estate + own}닢이 손에 있다.` : ''}${life.home === 'rent' && !life.houses.includes(life.place) ? ' 사는 곳은 그대로 내 셋집이다.' : ''}${house}${gear}${direct ? '' : ` ${r.name}에게 자식이 없어, ${word}인 내가 집안의 이름을 지게 되었다.`} ${direct ? '부모를' : J(r.name, '을/를')} 알던 사람들은 이제 나를 "${r.name}의 ${word}"${hasBatchim(word) ? '이라' : '라'} 부른다.`;
 }
 
 export function lineage(g) {

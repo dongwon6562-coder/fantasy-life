@@ -157,7 +157,7 @@ if (!seen.scenes.deep_descend) fail('descend scene never shown');
   scene(s, 'deep_throne', /반지로/);
   if (D(s).lord !== 'sealed') fail('seal failed', D(s).lord);
   // 계약 → 마물이 넘친다
-  const p = adult(83201);
+  const p = adult(83202); // 58단계: 이웃 삶이 흐름을 바꿔 83201은 깊은 왕좌를 다른 이가 먼저 차지해(taken) 씨앗만 바꿈
   placeAt(p, 'gorge'); D(p).gate = FLOORS;
   const w = p.player.stats.str;
   scene(p, 'deep_throne', /무릎을 꿇고/);

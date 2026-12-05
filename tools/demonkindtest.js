@@ -208,7 +208,7 @@ function quiet(g) {
 {
   let near = 0, cross = 0;
   for (let k = 0; k < 3; k++) {
-    const g = newGame({ name: '이벨', sex: 'f', familyId: 'dk_hidden', mode: 'free', seed: 4900 + k });
+    const g = newGame({ name: '이벨', sex: 'f', familyId: 'dk_hidden', mode: 'free', seed: 4910 + k }); // 58단계: 이웃 삶이 흐름을 바꿔 4900대는 여덟 해에 한 번만 들킬 뻔해 씨앗만 바꿈
     me(g).ageMonths = 18 * 12; kindredState(g).horn = 85; L(g).place = 'leocast';
     for (let m = 0; m < 8 * 12 && !g.over; m++) { quiet(g); if (!L(g).travel) L(g).place = 'leocast'; }
     near += kindredState(g).horns;

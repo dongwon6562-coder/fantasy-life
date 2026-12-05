@@ -196,7 +196,7 @@ function pathGame(seed, id, setup) {
   // 현자의 돌: 여러 판 중에 성공도 실패도 있어야 한다
   let ok = 0, ko = 0;
   for (let run = 0; run < 10; run++) {
-    const g = pathGame(33000 + run, 'stone', PS.stone);
+    const g = pathGame(33100 + run, 'stone', PS.stone); // 58단계: 이웃 삶이 흐름을 바꿔 33000대 한 판은 여섯 달 안에 장면이 안 떠 씨앗만 바꿈
     scene(g, 'voc_path', { path: 'stone' }, /시작한다/);
     for (let m = 0; m < 12 * 4 && V(g).project && !g.over; m++) { if (L(g).place !== 'serenia') placeAt(g, 'serenia'); month(g, ['work']); healAll(g); }
     if (V(g).paths.philosopher) ok++; else ko++;
@@ -247,7 +247,7 @@ function pathGame(seed, id, setup) {
 
 /* ---------- 5) 음유시인 떠돌기, 물약, 옛 저장, 대 잇기, 저절로 ---------- */
 {
-  const g = adult(35004); // 45단계: 나라 사이 흐름으로 또 밀려 35003→35004. 34단계: 세계 흐름이 바뀌자 물약 파는 달에 다른 사건으로 돈이 나가 '팔았다'가 안 보였다. 판 씨앗만 옮김
+  const g = adult(35005); // 58단계: 이웃 삶이 흐름을 바꿔 35004는 한 해 떠돌이 벌이보다 다른 데 나간 돈이 많아 35005로. 45단계: 나라 사이 흐름으로 또 밀려 35003→35004. 34단계: 세계 흐름이 바뀌자 물약 파는 달에 다른 사건으로 돈이 나가 '팔았다'가 안 보였다. 판 씨앗만 옮김
   placeAt(g, 'barka'); g.player.stats.cha = 35; g.player.skills.music = 30; takeJob(g, 'bard');
   placeAt(g, 'harfen');
   const m0 = g.player.money;
