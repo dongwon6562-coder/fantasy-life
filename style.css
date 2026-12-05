@@ -2919,3 +2919,15 @@ html.motion .td-pages.from-l > .td-track > .card { animation: td-from-l .28s cub
 .ft-more { margin-top: 4px; font-size: 13px; }
 .ft-more > summary { cursor: pointer; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ft-more[open] > summary { white-space: normal; }
+/* 57단계 대를 잇는 화면: 물려받은 것 한 장 */
+.card.ih-now { border-color: rgba(201, 162, 90, .55); }
+.card.ih-now h2 small { font-size: 12px; }
+.ih-now .sm-row { grid-template-columns: 86px minmax(0, 1fr); }
+.ih-ward { display: grid; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--line); }
+.ih-ward p { margin: 0; }
+.ih-ward button { justify-self: start; }
+.ih-now .actions-row { justify-content: flex-end; margin: 0; }
+.ev-stake.ih-band { border-color: rgba(201, 162, 90, .5); background: rgba(201, 162, 90, .12); }
+.ev-stake.ih-band b { color: #8a5a22; }
+.ev-stake.ih-band span { background: rgba(201, 162, 90, .16); }
+@media (max-width: 560px) { .ih-now .sm-row { grid-template-columns: 1fr; gap: 4px; } }
