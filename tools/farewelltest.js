@@ -158,7 +158,8 @@ const dead = (g) => !!L(g).pendingDeath || g.over;
 
 // 2) 용의 참이름
 {
-  const g = adult(20, { place: 'serenia' }); strong(g);
+  // 58단계 헤드: 마을 흐름·일손 갈래가 주사위를 바꿔 씨앗 20에서 열여섯 번 내리 조각을 못 맞춤(21~25는 다 3개). 씨앗만 21로
+  const g = adult(21, { place: 'serenia' }); strong(g);
   ok(!has(g, 'dragonname_study'), 'no study unheard');
   noahState(g).hints.dragon = 2000; play(g, 1, ['rest'], {}, 1);
   ok(dragonnameState(g).heard, 'heard');
