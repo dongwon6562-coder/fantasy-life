@@ -2888,3 +2888,52 @@ html.motion .td-pages.from-l > .td-track > .card { animation: td-from-l .28s cub
 .hs-ladder li.can { border-color: var(--good); }
 .hs-ladder li.can em { color: var(--good); }
 .hs-ladder .note, .hs-life, .hs-trade { margin: 0; }
+/* 57단계 폰 높이: 다가오는 축제 한 줄, '지금 내 형편' 카드는 조금 촘촘히 */
+.card.rt-line { padding-top: 10px; padding-bottom: 10px; }
+.card.rt-line p { margin: 0; }
+@media (max-width: 560px) {
+  .main > .month-sub ~ .card { padding: 12px 14px; gap: 8px; }
+  .main > .month-sub ~ .card > h2 { font-size: 17px; }
+  .main > .month-sub { margin: 16px 4px 8px; }
+}
+@media (max-width: 560px) {
+  /* 접힌 일터 카드(내 일·농장·가게·떼…)는 한 줄: 이름표와 이름을 나란히 */
+  .main > details.card.workshop:not([open]) { padding-top: 10px; padding-bottom: 10px; }
+  .main > details.card.workshop:not([open]) .ws-title { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+  .main > details.card.workshop:not([open]) .ws-title strong { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .main > details.card.workshop:not([open]) > summary { min-height: 34px; }
+  /* 할 일을 익힌 뒤엔 '이번 달 계획' 제목을 숨긴다(칸 줄이 곧 제목) */
+  .card.plan > h2.pl-learned { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (max-width: 560px) {
+  /* 지난달 한눈에: 칩을 한 덩이로 흘린다 (이름표 줄을 빼서 높이를 줄임) */
+  .td-log .month-sum { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .td-log .month-sum h3.sub { margin-right: 4px; }
+  .td-log .month-sum .sm-row, .td-log .month-sum .sm-chips { display: contents; }
+  .td-log .month-sum .sm-row .lbl { display: none; }
+  .td-log .month-sum .sm-lines { flex-basis: 100%; }
+}
+/* 57단계 가문: 남긴 것 한 줄, 한 일은 마지막 하나만 보이고 접는다 */
+.ft-left { margin: 4px 0 0; font-size: 13px; }
+.ft-left b { color: var(--brass); font-size: 12px; letter-spacing: .06em; margin-right: 4px; }
+.ft-more { margin-top: 4px; font-size: 13px; }
+.ft-more > summary { cursor: pointer; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ft-more[open] > summary { white-space: normal; }
+/* 57단계 대를 잇는 화면: 물려받은 것 한 장 */
+.card.ih-now { border-color: rgba(201, 162, 90, .55); }
+.card.ih-now h2 small { font-size: 12px; }
+.ih-now .sm-row { grid-template-columns: 86px minmax(0, 1fr); }
+.ih-ward { display: grid; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--line); }
+.ih-ward p { margin: 0; }
+.ih-ward button { justify-self: start; }
+.ih-now .actions-row { justify-content: flex-end; margin: 0; }
+.ev-stake.ih-band { border-color: rgba(201, 162, 90, .5); background: rgba(201, 162, 90, .12); }
+.ev-stake.ih-band b { color: #8a5a22; }
+.ev-stake.ih-band span { background: rgba(201, 162, 90, .16); }
+@media (max-width: 560px) { .ih-now .sm-row { grid-template-columns: 1fr; gap: 4px; } }
+.ih-changed { display: grid; gap: 4px; }
+.ih-changed .lbl, .lg-marks .lbl { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+.ih-changed ul, .lg-marks ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 13.5px; }
+.lg-marks { display: grid; gap: 4px; }
+.lg-marks b { color: var(--brass); font-weight: 600; }
+.lg-marks li.bad b { color: #e3917f; }

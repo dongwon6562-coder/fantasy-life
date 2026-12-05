@@ -117,6 +117,8 @@ import { renderFilial } from './filial.js';
 import { echoTag, renderEchoBlock } from './echo.js';
 import { realmTitle, abroadRows } from './realmNow.js';
 import { sameFold, renderSame, bindSame } from './samefold.js';
+import { renderInheritNow, inheritBand, heirPreview, bindInherit } from './inherit.js';
+import { skipToAdult } from '../inherit/index.js';
 import { renderJobNow, stakeBand, loseTag, stakeSnap, lostOf, lostBand } from './workcard.js';
 import { renderArcBand } from './arc.js';
 import { arcStop } from '../arc/index.js';
@@ -726,6 +728,7 @@ function renderEvent() {
       <h2 id="ev-title">${esc(e.title)}</h2>
       ${echoTag(e)}
       ${stakeBand(e)}
+      ${inheritBand(game)}
       ${st ? battleHead(game) : ''}
       ${bBody == null ? `<p class="ev-text">${t.html}</p>` : bBody}
       ${heirReview()}
@@ -739,7 +742,7 @@ function renderEvent() {
 function heirReview() {
   const s = L(game).scene;
   if (game.pendingEvent?.id !== 'life_scene' || s?.kind !== 'heir') return '';
-  try { return renderLifeReview(game, s.record, { compact: true }); } catch (e) { console.error(e); return ''; }
+  try { return heirPreview(game) + renderLifeReview(game, s.record, { compact: true }); } catch (e) { console.error(e); return ''; }
 }
 
 function renderOver() {
@@ -845,7 +848,7 @@ function renderGame() {
     const { open, same } = sameFold(game, [...jobs, ...stParts]);
     const isOpen = new Set(open);
     const st = nowCards(stParts.filter((h) => isOpen.has(h))) + renderSame(same);
-    return renderArcBand(game, ui) + renderCrisis(game) + renderNews() + renderSiegeNow(game) + renderYouthCard(game, ui) + jobs.filter((h) => isOpen.has(h)).join('') + renderPlan(game, ui) + (st.trim() ? `<h3 class="month-sub">지금 내 형편</h3>${st}` : '');
+    return renderInheritNow(game) + renderArcBand(game, ui) + renderCrisis(game) + renderNews() + renderSiegeNow(game) + renderYouthCard(game, ui) + jobs.filter((h) => isOpen.has(h)).join('') + renderPlan(game, ui) + (st.trim() ? `<h3 class="month-sub">지금 내 형편</h3>${st}` : '');
   })();
   else if (ui.view === 'me') main = renderSheet();
   else if (ui.view === 'people') main = withJump([['notebook', '인물 수첩', renderPeople(game, ui)], ['tree', '족보', renderFamTree(game)], ['love', '사랑', renderLove(game)], ['kin', '자식', renderKin(game)], ['siblings', '형제', renderSiblings(game)], ['filial', '부모 모시기', renderFilial(game)], ['stepfamily', '새 식구', renderStepfamily(game)], ['adopt', '거둔 아이', renderAdopt(game)], ['baseborn', '서자', renderBaseborn(game)], ['friends', '벗', renderFriends(game)], ['peers', '같은 세대', renderPeers(game)], ['rites', '축제와 의례', renderRites(game)], ['society', '사교계', renderSociety(game)], ['oath', '맹세', renderOath(game)], ['household', '식솔', renderHousehold(game)], ['troupe', '극단', renderTroupe(game)], ['letters', '편지', renderLetters(game)], ['village', '이웃', renderVillage(game)], ['aftermath', '전쟁 뒤', renderAftermath(game)], ['mentor', '제자', renderMentor(game)], ['beasts', '짐승', renderBeasts(game)], ['mount', '하늘 짐승', renderMountCard(game)], ['feud', '원한', renderFeud(game)], ['peoples', '종족의 땅', renderPeoples(game)], ['party', '동료', renderParty(game)]]); // 54단계: 인물 수첩(가까운 사람 먼저)을 맨 위로
@@ -988,6 +991,7 @@ function bindGame() {
   bindPlan(game, ui, rePlan);
   bindSame();
   bindTdPages(ui);
+  bindInherit(game, { rerender: renderGame, run: () => { let text = ''; try { text = skipToAdult(game); } catch (err) { console.error(err); } ui.outcome = { title: '후견', text: text || '세월이 흘렀다.' }; renderGame(); autosaveSoon(game); window.scrollTo({ top: 0 }); } });
   bindPeople(game, ui, rerender);
   bindPolitics(ui, rerender);
   bindWorld(game, ui, rerender);
