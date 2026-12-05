@@ -24,6 +24,8 @@ import { frontierLine, frontierInfo } from '../src/frontier/index.js';
 import { FS } from '../src/frontier/state.js';
 import { spendInfo, spendStatus, SP, bigPrice } from '../src/spend/index.js';
 import { realmState } from '../src/realms/index.js';
+import { AG, genInfo, changedLines } from '../src/aftergen/index.js';
+import { heirsOf, becomeHeir } from '../src/heir.js';
 
 const T0 = Date.now();
 SCENE_STRICT.on = true;
@@ -235,6 +237,70 @@ const next = (g) => { g.date.month = g.date.month % 12 + 1; if (g.date.month ===
   // 값은 빵값을 따라 오른다
   h.realm.bread = 1; const p1 = bigPrice(h, 500); h.realm.bread = 1.8; const p2 = bigPrice(h, 500);
   check(p2 > p1 * 1.3, `빵값이 오르면 큰돈 값도 오른다 ${p1}→${p2}`);
+}
+
+// 57단계: 대를 넘어 달라진 세상, 가문의 흔적이 돌아온다
+{
+  const runM = (g, k) => { next(g); for (const f of HOOKS.afterMonth) { try { f(g, makeRng({ s: k })); } catch {} } };
+  const show = (g, kind, key) => {
+    const i0 = L(g).queue.findIndex((x) => x.kind === kind);
+    check(i0 >= 0, `${kind}가 줄에 선다`);
+    if (i0 < 0) return null;
+    const s = L(g).queue.splice(i0, 1)[0];
+    check(showScene(g, s, { force: true }), `${kind} 장면이 뜬다`);
+    const pe = g.pendingEvent;
+    check(!BAD.test(pe.text) && !BAD.test(pe.title), `${kind} 글: ${pe.text}`);
+    const i = key == null ? pe.choices.length - 1 : s.choices.findIndex((c) => c.key === key);
+    const out = resolveEvent(g, makeRng({ s: 4 }), Math.max(0, i));
+    check(typeof out === 'string' && !BAD.test(out), `${kind} 결과(${key}): ${out}`);
+    if (process.env.SHOW) console.log(`[${kind}/${key}] ${pe.text}\n  > ${out}`);
+    return pe;
+  };
+  // 실제로 대를 이으면: 어른 상속자는 곧장 '달라진 것'을 본다
+  const g = mk(57); grown(g, 45); stay(g, 'harfen');
+  const S = AG(g);
+  check(!!S.snap, '첫 대 세상을 찍어 둔다');
+  S.snap.bread = 0.8; S.snap.ruler = '옛 왕'; S.snap.era = 0; g.realm.era = Math.max(1, g.realm.era);
+  // 이을 자식 하나를 세운다 (집안 사람 하나를 내 자식으로)
+  const kid = g.people.find((p) => p.alive && !p.isPlayer && g.player.familyIds.includes(p.id));
+  if (kid) { const meP = g.people.find((p) => p.id === g.player.id); meP.childIds = [...(meP.childIds ?? []), kid.id]; if (meP.sex === 'm') kid.fatherId = meP.id; else kid.motherId = meP.id; kid.lastName = meP.lastName; }
+  const hh = heirsOf(g).find((p) => p.id === kid?.id) ?? heirsOf(g)[0];
+  check(!!hh, '이을 사람이 있다');
+  if (hh) {
+    hh.ageMonths = Math.max(hh.ageMonths, 20 * 12);
+    L(g).ancestors.push({ name: g.player.name, lastName: g.player.lastName, age: 65, cause: '병', gen: L(g).gen }); // 죽음 흐름이 남기는 기록
+    becomeHeir(g, rngOf(g), hh); g.pendingEvent = null; L(g).scene = null;
+    const pe = show(g, 'gen_world', 'grave');
+    check(pe && /시대/.test(pe.text) && /왕좌/.test(pe.text) && /빵/.test(pe.text), `달라진 것에 시대·왕·빵값 ${pe?.text}`);
+    check(genInfo(g).lines.length >= 3 && genInfo(g).who, `genInfo ${JSON.stringify(genInfo(g))}`);
+    check(AG(g).snap.y === g.date.year, '새 대의 세상을 다시 찍는다');
+  }
+  // 아이 상속자는 열다섯에 본다
+  const c = mk(58); grown(c, 10); stay(c, 'ern');
+  AG(c).pending = { snap: { ...AG(c).snap, bread: 2 }, who: '어머니' };
+  c.people.find((p) => p.id === c.player.id).ageMonths = 15 * 12;
+  runM(c, 1);
+  check(L(c).queue.some((x) => x.kind === 'gen_world') || AG(c).pending === null, '열다섯이 되면 달라진 것을 본다');
+  // 흔적: 고장에 가면 돌아온다, 갈래마다 고르기마다
+  for (const [kind, what, keys] of [['bad', null, ['amend', 'stand', 'leave']], ['good', null, ['claim', 'own', 'leave']], ['gift', 'alms', ['give', 'take', 'leave']], ['gift', 'school', ['take']], ['gift', 'bell', ['give']], ['stone', 'harfen_wall', ['give', 'story', 'leave']]]) {
+    for (const key of keys) {
+      const h = mk(59); grown(h, 30); stay(h, 'harfen'); h.player.money = 2000;
+      const place = kind === 'stone' ? (Object.entries((h.works?.w) ?? {}).length ? 'harfen' : 'harfen') : 'harfen';
+      AG(h).marks = [{ kind, place, what: kind === 'stone' ? Object.keys(h.works?.w ?? {})[0] : what, who: '할머니', name: '마르타', gen: 1, y: 540, y0: 538, used: false }];
+      AG(h).markAt = -999;
+      for (let k = 0; k < 60 && !L(h).queue.some((x) => x.kind === 'gen_mark'); k++) { stay(h, 'harfen'); runM(h, k); }
+      const pe = show(h, 'gen_mark', key);
+      if (pe && key === keys[0]) check(pe.stake?.length && pe.loses?.length === pe.choices.length, `흔적 stake/loses ${JSON.stringify([pe.stake, pe.loses])}`);
+      check(AG(h).marks[0].used, '돌아온 흔적은 다시 오지 않는다');
+    }
+  }
+  // 다른 고장에선 오지 않는다
+  const o = mk(60); grown(o, 30); stay(o, 'ern');
+  AG(o).marks = [{ kind: 'bad', place: 'harfen', what: null, who: '아버지', name: '한스', gen: 1, y: 540, used: false }]; AG(o).markAt = -999;
+  for (let k = 0; k < 40; k++) { stay(o, 'ern'); runM(o, k); }
+  check(!AG(o).marks[0].used, '흔적은 그 고장에서만 돌아온다');
+  // 바뀐 게 없으면 한 줄
+  const q = mk(61); check(changedLines(q, AG(q).snap, '아버지').length === 1, '바뀐 게 없으면 한 줄');
 }
 
 console.log(fail ? `neartest: 실패 ${fail}` : `neartest: 통과 (${Date.now() - T0}ms)`);
