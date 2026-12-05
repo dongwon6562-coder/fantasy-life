@@ -231,7 +231,9 @@ defineScene('rear_appr', {
 });
 
 /* ---------- 혼처 고르기 ---------- */
-const matchable = (g) => myKids(g).filter((p) => { const a = ageYears(p), k = kinRec(g, p.id); return a >= 18 && a <= 30 && !p.spouseId && !k?.disowned && !p.away; });
+// 집안끼리 혼약(oath marry)이 살아 있으면 그 약속이 먼저다
+const promised = (g) => (g.oath?.pacts ?? []).some((x) => x.kind === 'marry' && !x.done);
+const matchable = (g) => promised(g) ? [] : myKids(g).filter((p) => { const a = ageYears(p), k = kinRec(g, p.id); return a >= 18 && a <= 30 && !p.spouseId && !k?.disowned && !p.away; });
 function candidates(g, p) {
   const rng = ownRng(g, p.id * 7);
   const sex = p.sex === 'm' ? 'f' : 'm', age = ageYears(p);
@@ -244,7 +246,7 @@ function candidates(g, p) {
 const DOWRY = { near: 4, rich: -30, love: 0 };
 defineScene('rear_match', {
   title: (g, s) => `${byId(g, s.id)?.name ?? '자식'}의 혼처`,
-  need: (g, s) => { const p = byId(g, s.id); return !!p?.alive && !p.spouseId && ready(g); },
+  need: (g, s) => { const p = byId(g, s.id); return !!p?.alive && !p.spouseId && ready(g) && !promised(g); },
   text: (g, s) => {
     const p = byId(g, s.id);
     const love = s.cands.find((c) => c.kind === 'love');
