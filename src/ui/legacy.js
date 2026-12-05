@@ -108,7 +108,20 @@ export function renderLifeReview(game, rec, { compact = false } = {}) {
 
 /* ---------- 가계도 ---------- */
 
-function treeRow(game, { name, first, last, years, cause, person, summary, current }, nextId, idx, house) {
+// 57단계: 대를 넘길 때 남긴 것 한 줄 (도우미2가 ancestors[i].left를 적는다. 옛 저장엔 없다)
+export function leftLine(left) {
+  if (!left || typeof left !== 'object') return '';
+  const bits = [];
+  if (left.money > 0) bits.push(`은화 ${Math.round(left.money)}닢`);
+  if (Array.isArray(left.houses) && left.houses.length) bits.push(left.houses.length > 1 ? `집 ${left.houses.length}채` : String(left.houses[0]));
+  if (Array.isArray(left.land) && left.land.length) bits.push(left.land.join('·'));
+  if (left.trade) bits.push(String(left.trade));
+  if (left.debt > 0) bits.push(`빚 은화 ${Math.round(left.debt)}닢`);
+  if (!bits.length && !left.to) return '';
+  return `${bits.length ? bits.join(', ') : '남긴 것 없이'}${left.to ? ` → ${left.to}${left.word ? `(${left.word})` : ''}` : ''}`;
+}
+
+function treeRow(game, { name, first, last, years, cause, person, summary, current, left }, nextId, idx, house) {
   const shown = last && last !== house ? `${first} ${last}` : first;
   const deeds = deedsOf(game, idx, first).slice(-4);
   const sp = person?.spouseId != null ? byId(game, person.spouseId) : null;
@@ -122,7 +135,8 @@ function treeRow(game, { name, first, last, years, cause, person, summary, curre
       ${sp ? `<div class="ft-sp" data-ws-person="${sp.id}" role="button" tabindex="0">${portrait(game, sp, { size: 36 })}<span class="note">${esc(sp.name)}${sp.alive ? '' : ' †'}</span></div>` : ''}
     </div>
     ${summary ? `<p class="ft-sum">${esc(summary)}</p>` : ''}
-    ${deeds.length ? `<ul class="ft-deeds">${deeds.map((d) => `<li><span>${d.age}살</span>${esc(d.text)}</li>`).join('')}</ul>` : ''}
+    ${leftLine(left) ? `<p class="ft-left"><b>남긴 것</b> ${esc(leftLine(left))}</p>` : ''}
+    ${deeds.length ? (current || deeds.length <= 1 ? `<ul class="ft-deeds">${deeds.map((d) => `<li><span>${d.age}살</span>${esc(d.text)}</li>`).join('')}</ul>` : `<details class="ft-more"><summary>${esc(deeds[deeds.length - 1].text)}${deeds.length > 1 ? ` 외 ${deeds.length - 1}가지` : ''}</summary><ul class="ft-deeds">${deeds.map((d) => `<li><span>${d.age}살</span>${esc(d.text)}</li>`).join('')}</ul></details>`) : ''}
     ${kids.length ? `<div class="ft-kids">${kids.map((k) => `<span class="ft-kid${k.id === nextId ? ' heir' : ''}${k.alive ? '' : ' dead'}" ${k.isPlayer ? '' : `data-ws-person="${k.id}" role="button" tabindex="0"`}>${esc(k.name)}${k.alive ? '' : ' †'}</span>`).join('')}</div>` : ''}
   </li>`;
 }
@@ -133,7 +147,7 @@ export function renderLegacy(game, ui = {}) {
   const anc = life.ancestors;
   const meP = me(game);
   const alive = !game.over && game.player.alive !== false;
-  const gens = anc.map((a) => ({ name: `${a.name} ${a.lastName ?? ''}`.trim(), first: a.name, last: a.lastName, years: `${a.born}~${a.died}년, ${a.age}살`, cause: a.cause, person: byId(game, a.id), summary: a.summary }));
+  const gens = anc.map((a) => ({ name: `${a.name} ${a.lastName ?? ''}`.trim(), first: a.name, last: a.lastName, years: `${a.born}~${a.died}년, ${a.age}살`, cause: a.cause, person: byId(game, a.id), summary: a.summary, left: a.left }));
   if (alive) gens.push({ name: `${game.player.name} ${game.player.lastName}`, first: game.player.name, last: game.player.lastName, years: `${game.date.year - playerAge(game)}년~ 살아 있음, ${playerAge(game)}살`, person: meP, current: true });
   const ids = [...anc.map((a) => a.id), alive ? meP.id : null];
   const first = anc[0]?.born ?? game.date.year - playerAge(game);
