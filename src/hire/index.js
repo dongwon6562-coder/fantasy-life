@@ -19,7 +19,7 @@ import { PLACES } from '../places.js';
 import { WORK, takeJob } from '../jobs.js';
 import { remember } from '../relations.js';
 import { deed } from '../repute/index.js';
-import { farm } from '../farm/core.js';
+import { farm, newField } from '../farm/core.js';
 import { flock } from '../herd/core.js';
 import { shop as craftShop, apprentices } from '../craft/shop.js';
 
@@ -390,7 +390,7 @@ defineScene('hi_rival', {
       case 'poach:match': { const n = crewPeople(g).length; for (const { c } of crewPeople(g)) { c.wage += 1; c.loyal = clamp(c.loyal + 5, 0, 100); } like(-5); return `일손 ${n}명 모두 삯을 한 닢씩 올렸다. 달마다 나가는 돈이 늘었다. 대신 아무도 떠나지 않았다.`; }
       case 'poach:let': { const c = crewOf(g, s.hand); const h = byId(g, s.hand); if (c && h) { release(g, c, 'poached', 0); const site = siteOf(g, c.where); if (site?.hands > 0) site.hands -= 1; h.employer = p.id; h.history.push({ y: g.date.year, m: g.date.month, text: `${p.name}의 집으로 일터를 옮겼다.` }); return `${J(h.name, '은/는')} ${p.name}네로 갔다. 떠나며 미안하다고 했다. 미안할 일은 아니다. 품꾼은 삯을 따라간다.`; } return '가겠다던 사람이 마음을 바꿨다.'; }
       case 'poach:talk': like(-8); remember(g, p, '일손 빼 가는 일로 따지러 왔다', -1, { tag: 'hire_rival' }); if (g.player.stats.cha + rng.int(0, 40) >= 55) return `찾아가 따졌다. ${J(p.name, '은/는')} 웃으며 오해라고 했다. 그 뒤로 사람을 보내지 않았다.`; return `찾아가 따졌지만 ${J(p.name, '은/는')} 어깨만 으쓱했다. "삯은 내가 정하는 거요."`;
-      case 'land:buy': { const n = 50 + rng.int(0, 30); if (g.player.money + g.player.familyMoney < n) return `값을 더 부르려 했지만 돈궤에 은화가 모자랐다. 땅은 ${p.name}에게 갔다.`; const f = Math.min(g.player.familyMoney, n); g.player.familyMoney -= f; g.player.money -= n - f; like(-10); const fm = farm(g); if (fm && fm.fields.length < 8 && fm.place === L(g).place) fm.fields.push({ crop: null, sown: null, care: 0, seed: 'local' }); return `은화 ${n}닢에 그 땅을 샀다. ${J(p.name, '은/는')} 장터에서 나를 보고도 못 본 척했다.`; }
+      case 'land:buy': { const n = 50 + rng.int(0, 30); if (g.player.money + g.player.familyMoney < n) return `값을 더 부르려 했지만 돈궤에 은화가 모자랐다. 땅은 ${p.name}에게 갔다.`; const f = Math.min(g.player.familyMoney, n); g.player.familyMoney -= f; g.player.money -= n - f; like(-10); const fm = farm(g); if (fm && fm.fields.length < 8 && fm.place === L(g).place) fm.fields.push(newField(g)); /* 58단계 도우미3: 땅심·id 없는 밭이 들어가 파종 글에 NaN이 뜨던 것 */ return `은화 ${n}닢에 그 땅을 샀다. ${J(p.name, '은/는')} 장터에서 나를 보고도 못 본 척했다.`; }
       case 'land:share': like(8); remember(g, p, '물길을 같이 쓰자고 약조했다', 1, { tag: 'hire_rival' }); return `${J(p.name, '과/와')} 마주 앉아 물길을 반씩 쓰자고 약조했다. 술 한 잔이 오갔다. 맞수와도 손잡을 날이 있다.`;
       case 'land:leave': { const fm = farm(g); if (fm) fm.water = clamp((fm.water ?? 60) - 15, 0, 100); return `내버려 두었다. ${J(p.name, '은/는')} 그 땅에 둑을 쌓았다. 그해 여름 내 밭머리 물이 눈에 띄게 줄었다.`; }
       case 'price:cut': { const n = pay(rng.int(4, 10)); like(-5); return `나도 값을 내렸다. 단골은 돌아왔지만 그 철 벌이는 은화 ${n}닢쯤 줄었다. 장터 사람들만 좋았다.`; }

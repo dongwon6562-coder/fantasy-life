@@ -340,9 +340,9 @@ function tick(g, rng) {
   r.bread = clamp(r.bread + (target - r.bread) * 0.2 + rng.normal(0, 0.02), 0.6, 3);
   r.bread = Math.round(r.bread * 100) / 100;
   // 48단계: 문턱 언저리에서 오르내릴 때마다 '뛰었다'·'가라앉았다'가 번갈아 뜨지 않게, 한 번 뛰면 가라앉을 때까지 한 번만 말한다
-  if (r.bread >= 1.3 && before < 1.3 && !r.breadHigh) { r.breadHigh = true; say(`빵값이 뛰었다. 평년의 ${Math.round(r.bread * 10) / 10}배다. ${BREAD_UP[g.date.year % BREAD_UP.length]}`); }
+  if (r.bread >= 1.3 && before < 1.3 && !r.breadHigh) { r.breadHigh = true; say(`빵값이 뛰었다. 평년의 ${Math.round(r.bread * 10) / 10}배다. ${BREAD_UP[g.date.year % BREAD_UP.length]}`, true); }
   if (r.bread >= 1.8 && before < 1.8 && r.breadHigh !== 'mad') { r.breadHigh = 'mad'; say('밀값이 미쳤다. 가난한 집들은 귀리죽으로 버틴다. 굶어 죽는 사람이 나올 거라는 말이 돈다.', true); }
-  if (r.bread < 1.15 && before >= 1.15 && r.breadHigh) { r.breadHigh = false; say(BREAD_DOWN[g.date.year % BREAD_DOWN.length]); }
+  if (r.bread < 1.15 && before >= 1.15 && r.breadHigh) { r.breadHigh = false; say(BREAD_DOWN[g.date.year % BREAD_DOWN.length], true); } // 58단계 도우미3: 뛰고 가라앉는 말은 짝이 맞아야 해서 '두 해 안 같은 소식 빼기'에 걸리지 않게 큰 소식으로
 
   // ---------- 기술 ----------
   // 34단계: 기술 값은 기술 나무(src/techtree/)가 정한다. 선행 기술·연구할 사람·재료·수요가 갖춰져야 자란다 (history powers 틱에서 techGrow).
