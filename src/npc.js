@@ -267,15 +267,7 @@ export function simulateMonth(game, rng) {
     ev(`${fullName(h)}의 집에 ${baby.sex === 'm' ? '아들' : '딸'}이 태어났다. 이름은 ${baby.name}.`, [w.id, h.id, baby.id], 2);
   }
 
-  // 마을에 새 사람이 들어온다 (인구가 너무 줄지 않게. 60년을 돌리면 47명에서 36명까지 줄어 문턱을 40으로 올림, 17단계 헤드)
-  if (living(game).length < 40 && rng.chance(0.04)) {
-    const p = makePerson(rng, { ageMonths: rng.int(18, 35) * 12, job: rng.pick(ADULT_JOB_CHOICES) });
-    p.name = freshName(p.name, p.sex, namesAt(game.people, 'ern'));
-    p.skill = rng.int(15, 50);
-    game.people.push(p);
-    note(p, `${JOBS[p.job].name} 일을 하러 에른 마을로 이사 왔다.`);
-    ev(`낯선 ${p.sex === 'm' ? '남자' : '여자'}가 마을에 정착했다. ${JOBS[p.job].name}인 ${fullName(p)}라고 한다.`, [p.id], 2);
-  }
+  // 마을에 새 사람이 들어오고 떠나고 돌아오는 것은 src/townflow/ (58단계 도우미3: 마을 형편을 따라 오르내린다)
 
   return events;
 }

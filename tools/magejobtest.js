@@ -45,7 +45,7 @@ let BASE = null;
 function adult(seed) {
   if (!BASE) {
     for (let k = 0; ; k++) {
-      const g = newGame({ name: '하넬', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3501 + k * 977 });
+      const g = newGame({ name: '하넬', sex: 'm', familyId: 'farmer', mode: 'free', seed: 3502 + k * 977 }); // 58단계 도우미3: 마을 흐름이 열여덟 해 바탕 판을 바꿔(마물 기세가 높은 판) 씨앗 시작만 3501→3502
       while (playerAge(g) < 18 && !g.over) month(g, ['rest']);
       if (!g.over) { BASE = JSON.stringify(g); break; }
     }

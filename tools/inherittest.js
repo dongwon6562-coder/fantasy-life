@@ -89,6 +89,8 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
   }
   // 형제가 없으면 나누기 장면이 없다
   const g = adult(5702);
+  // 58단계 도우미3: 마을 흐름이 바뀌어 이 씨앗에 다 큰 자식이 이미 있어, 차림에서 다른 자식을 치운다
+  for (const id of me(g).childIds ?? []) { const x = byId(g, id); if (x) x.alive = false; }
   const a = child(g, 22);
   g.player.money = 500;
   pass(g, a);
@@ -129,6 +131,8 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
     const gpa = byId(g, P.fatherId) ?? mk(g, 70, { sex: 'm' });
     if (!P.fatherId) P.fatherId = gpa.id;
     for (const id of [P.fatherId, P.motherId]) { const x = byId(g, id); if (x) x.alive = false; }
+    // 58단계 도우미3: 마을 흐름이 바뀌어 다른 삼촌이 살아 있는 씨앗이 생겨, 차림에서 다른 삼촌은 치운다
+    for (const id of gpa.childIds ?? []) { const x = byId(g, id); if (x && !x.isPlayer && id !== P.id) x.alive = false; }
     const unc = mk(g, 38, { fatherId: gpa.id, sex: 'm' }); gpa.childIds = [...(gpa.childIds ?? []), unc.id];
     unc.affection = 0; unc.wealth = 500;
     g.player.money = 1000;
@@ -208,6 +212,8 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
   const unc = mk(g, 58, { fatherId: gpa.id }); gpa.childIds = [dad.id, unc.id];
   const cou = mk(g, 30, { fatherId: unc.id }); unc.childIds = [cou.id];
   for (const p of g.people) if (p.alive && !p.isPlayer && ![unc.id, cou.id].includes(p.id)) { if ((dad.childIds ?? []).includes(p.id) || p.id === dad.id) p.alive = false; }
+  // 58단계 도우미3: 마을 흐름이 바뀌어 조카가 살아 있는 씨앗이 생겨, 형제의 자식도 치운다
+  for (const p of g.people) if (p.alive && !p.isPlayer && ![unc.id, cou.id].includes(p.id) && (dad.childIds ?? []).some((sid) => sid !== P.id && (p.fatherId === sid || p.motherId === sid))) p.alive = false;
   if (g.mentor) g.mentor.disciples = {};
   const hs = heirsOf(g);
   ok(hs[0]?.id === cou.id, '사촌이 이음', hs.map((x) => `${x.name}/${heirWord(g, x)}`));

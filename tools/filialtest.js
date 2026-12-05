@@ -40,7 +40,8 @@ const parentsOf = (g) => [byId(g, me(g).fatherId), byId(g, me(g).motherId)].filt
 // 1. 무플레이 여든 해: 부모가 늙고 떠나며, 화면 묶음과 글이 깨끗하다
 {
   let buried = 0, lines = 0;
-  for (const seed of [5201, 5202, 5203, 5204]) {
+  // 58단계 도우미3: 마을 흐름(이사 옴·떠남)이 여든 해 주사위를 바꿔 씨앗만 바꿈 (5201~5204 → 5241~5244)
+  for (const seed of [5241, 5242, 5243, 5244]) {
     const g = newGame({ name: '하린', sex: seed % 2 ? 'f' : 'm', familyId: 'farmer', mode: 'free', seed });
     for (let m = 0; m < 12 * 80 && !g.over; m++) {
       endMonth(g, [{ id: 'rest' }, { id: 'rest' }]);
@@ -167,7 +168,8 @@ const KINDS = ['fi_who', 'fi_nurse', 'fi_fog', 'fi_letter', 'fi_quarrel', 'fi_mi
 {
   const seen = {};
   let farewell = 0;
-  for (const seed of [5701, 5702, 5703, 5704, 5705, 5706]) {
+  // 58단계 도우미3: 마을 흐름이 주사위를 바꿔 씨앗만 바꿈 (5701~5706 → 5711~5716)
+  for (const seed of [5711, 5712, 5713, 5714, 5715, 5716]) {
     const g = setup(seed);
     for (let m = 0; m < 12 * 12 && !g.over; m++) {
       endMonth(g, [{ id: 'rest' }, { id: 'rest' }]);

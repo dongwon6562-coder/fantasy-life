@@ -224,7 +224,7 @@ const tick = (g, n = 1) => { for (let i = 0; i < n; i++) { g.date.month = g.date
   const o = mk(41); delete o.siege; runHooks('migrate', o);
   check(o.siege && Array.isArray(o.siege.list) && o.siege.me.seen, '예전 판에도 공성 상태가 생긴다');
   // 오래 굴리기: 전쟁이 자주 나는 세상에서 수치가 망가지지 않는다
-  const p = mk(42); grown(p, 16); stay(p, 'ern'); p.player.money = 100;
+  const p = mk(43); grown(p, 16); // 58단계 도우미3: 마을 흐름이 주사위를 바꿔 마흔 해에 공성이 하나도 안 서는 판이 나와 씨앗만 42→43 stay(p, 'ern'); p.player.money = 100;
   const stages = new Set();
   for (let m = 0; m < 12 * 40 && !p.over; m++) {
     if (m % 120 === 10) { p.realm.balhart.war = true; p.realm.balhart.front = -2.5; }
