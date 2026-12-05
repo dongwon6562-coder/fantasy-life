@@ -2937,3 +2937,22 @@ html.motion .td-pages.from-l > .td-track > .card { animation: td-from-l .28s cub
 .lg-marks { display: grid; gap: 4px; }
 .lg-marks b { color: var(--brass); font-weight: 600; }
 .lg-marks li.bad b { color: #e3917f; }
+/* 58단계 이웃 근황 */
+.nb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.nb-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: center; }
+.nb-txt { display: grid; gap: 1px; min-width: 0; }
+.nb-top { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
+.nb-kind { font-style: normal; font-size: 11.5px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.nb-row.k-dead .nb-kind { color: #e3917f; border-color: rgba(227, 145, 127, .5); }
+.nb-row.k-wed .nb-kind, .nb-row.k-kid .nb-kind, .nb-row.k-back .nb-kind { color: var(--good); border-color: var(--good); }
+.nb-row.k-shop .nb-kind, .nb-row.k-job .nb-kind { color: var(--brass); border-color: rgba(201, 162, 90, .5); }
+.nb-top time { margin-left: auto; font-size: 12px; color: var(--muted); }
+.nb-line { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.tn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tn-list li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 4px 10px; align-items: baseline; font-size: 14px; }
+.tn-list li .lbl { color: var(--muted); font-size: 13px; }
+.tn-list li.up b { color: var(--good); }
+.tn-list li.down b { color: #e3917f; }
+.tn-list li .note { overflow-wrap: anywhere; }
+.nb-who { color: var(--brass); cursor: pointer; text-decoration: underline dotted; }
+@media (max-width: 400px) { .tn-list li { grid-template-columns: auto auto; } .tn-list li .note { grid-column: 1 / -1; } }
