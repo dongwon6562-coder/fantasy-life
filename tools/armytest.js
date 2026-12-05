@@ -146,7 +146,7 @@ function soldier(seed, family = 'farmer', place = 'harfen') {
   const choicesTried = new Set();
   for (let run = 0; run < 16; run++) {
     const officer = run % 4 === 3;
-    const g = soldier(42000 + run);
+    const g = soldier(42100 + run); // 58단계: 이웃 삶·마을 흐름으로 42012가 입대 장면을 못 보고 떠돌아 씨앗 묶음만 옮김
     if (officer) { A(g).service.rank = 3; Object.assign(g.player.stats, { int: 45, cha: 45, wil: 45 }); }
     g.player.skills.sword = 30 + run * 2;
     war(g);

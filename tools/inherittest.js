@@ -209,6 +209,7 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
   const wife = mk(g, 42, { sex: 'f' }); P.spouseId = wife.id; wife.spouseId = P.id;
   const step = mk(g, 18, { motherId: wife.id }); wife.childIds = [step.id];
   // 다른 핏줄은 치운다
+  P.fatherId = null; P.motherId = null; // 58단계: 이사 온 사람·재혼으로 성이 바뀐 형제가 남아 있어 부모 줄을 끊어 둔다
   for (const p of g.people) if (p.alive && !p.isPlayer && p.id !== wife.id && p.id !== step.id && (p.fatherId === P.fatherId || p.lastName === P.lastName)) p.alive = false;
   const hs = heirsOf(g);
   ok(hs[0]?.id === step.id, '의붓자식이 이음', hs.map((x) => x.name));

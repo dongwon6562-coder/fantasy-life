@@ -227,6 +227,7 @@ HOOKS.afterNpc.push((g, _rng, sim) => {
   for (const p of living(g)) {
     // 내 식구는 식구 갈래(kin·filial·stepfamily)가 맡는다
     if (p.isPlayer || p.job === 'child' || (p.id % 12) + 1 !== m || fam.has(p.id)) continue;
+    if (p.employer != null && p.employer === g.player?.id) continue; // 내가 부리는 사람은 일손 갈래(hire)가 맡는다
     if (p.spouseId) (p.nb ??= {}).wed = true;
     if (p.nb?.wed && !p.spouseId) p.nb.wedBefore = true;
     if (p.away) {
