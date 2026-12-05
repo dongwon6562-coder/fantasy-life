@@ -3,6 +3,7 @@
 // renderNeighborNews: 사람 화면 '이웃 근황' (아는 이웃의 최근 한 해 바뀜, 사람마다 한 줄)
 // renderTownNow: 사람 화면 '요즘 마을' (지금 사는 고장에 두 해 사이 새로 온 사람·떠난 사람·세상 떠난 사람·새 가게·닫은 가게)
 // 도우미4 hireInfo(내 일꾼·제자·주인·맞수·옛 일꾼·마을 큰손)는 근황 줄 꼬리표와 '내 사람들' 한 줄로.
+// 에른 마을이면 도우미3 townInfo(사람 수·형편·까닭·집·가게·최근 드나듦)를 머리에 얹는다. townLine은 소식(g.news)에 이미 들어가서 이번 달 화면엔 다시 안 띄운다.
 // renderNeighborNow: 이번 달 화면 이웃 소식 한 줄 (한 번 보인 소식은 다시 안 보임, prefs.nbSeen)
 import { knownPeople, fullName } from '../game.js';
 import { L } from '../adventure/core.js';
@@ -12,6 +13,7 @@ import { prefs, setPref } from './settings.js';
 import { lifeId } from './saves.js';
 import { esc } from './util.js';
 import { hireInfo } from '../hire/index.js';
+import { townInfo } from '../townflow/index.js';
 
 const safe = (fn, d = null) => { try { return fn() ?? d; } catch (e) { console.error(e); return d; } };
 const mk = (y, m) => y * 12 + (m ?? 1);
@@ -24,7 +26,7 @@ const KINDS = [
   ['jail', '옥살이', /감옥|옥에 갇|붙잡혀|풀려났|유배/],
   ['back', '돌아옴', /돌아왔|돌아와|다시 왔/],
   ['left', '떠남', /떠났|떠나갔|이사 갔|집을 나갔/],
-  ['came', '이사 옴', /이사 왔|이사를 왔|자리를 잡았|흘러들/],
+  ['came', '이사 옴', /이사 왔|이사를 왔|마을로 왔|자리를 잡았|흘러들/],
   ['widow', '사별', /배우자.{0,8}잃|홀로 되|사별/],
   ['wed', '혼인', /혼인|결혼|부부가|짝을 맺|재혼/],
   ['kid', '아이', /아이를 낳|아이가 태어|딸을 낳|아들을 낳|첫아이|(아들|딸) \S+(이|가) 태어/],
@@ -143,21 +145,48 @@ export function townChanges(g, months = 24) {
   return { place: pl, placeName: PLACES[pl]?.name ?? '이 고장', came: uniq(came), left: uniq(left), dead: uniq(dead), open: uniq(open), shut: uniq(shut) };
 }
 
+const TREND = { grow: ['사람이 느는 중', 'up'], shrink: ['사람이 주는 중', 'down'], steady: ['사람 수 그대로', ''] };
+const LEFT_WHY = { famine: '흉년', plague: '돌림병', crowd: '일자리' };
+
+/** 도우미3 townInfo: 에른 마을에서만 */
+function townHead(g, pl) {
+  if (pl !== 'ern') return null;
+  const t = safe(() => townInfo(g));
+  if (!t || !t.pop) return null;
+  const now = nowOf(g);
+  const recentY = (y) => (now - mk(y, 12)) <= 24;
+  return {
+    pop: t.pop, trend: TREND[t.trend] ?? TREND.steady,
+    why: (t.why ?? []).filter((w) => w.word).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 2).map((w) => w.word),
+    houses: t.houses,
+    shops: (t.shops ?? []).filter((x) => recentY(x.y)), closed: (t.closed ?? []).filter((x) => recentY(x.y)),
+    allShops: (t.shops ?? []).length,
+  };
+}
+
 export function renderTownNow(game) {
   if (L(game).travel) return '';
   const s = safe(() => townChanges(game));
   if (!s) return '';
+  const hd = townHead(game, s.place);
   const names = (a, n = 4) => `${a.slice(0, n).map((p) => esc(p.name)).join(', ')}${a.length > n ? ` 외 ${a.length - n}명` : ''}`;
   const rows = [];
   if (s.came.length) rows.push(['새로 온 사람', `${s.came.length}명`, names(s.came), 'up']);
-  if (s.left.length) rows.push(['떠난 사람', `${s.left.length}명`, names(s.left), '']);
+  if (s.left.length) {
+    const ws = [...new Set(s.left.map((p) => LEFT_WHY[p.leftWhy]).filter(Boolean))];
+    rows.push(['떠난 사람', `${s.left.length}명`, `${names(s.left)}${ws.length ? ` <small>(${esc(ws.join('·'))} 탓)</small>` : ''}`, '']);
+  }
   if (s.dead.length) rows.push(['세상을 떠난 사람', `${s.dead.length}명`, names(s.dead), 'down']);
-  if (s.open.length) rows.push(['새 가게', `${s.open.length}곳`, s.open.slice(0, 3).map((x) => `${esc(x.p.name)}`).join(', '), 'up']);
-  if (s.shut.length) rows.push(['닫은 가게', `${s.shut.length}곳`, s.shut.slice(0, 3).map((x) => `${esc(x.p.name)}`).join(', '), 'down']);
-  if (!rows.length) return '';
+  const open = [...(hd ? [] : s.open.map((x) => esc(x.p.name))), ...(hd?.shops ?? []).map((x) => `${esc(x.name)}${x.owner ? ` <small>(${esc(x.owner.split(' ')[0])})</small>` : ''}`)];
+  const shut = [...(hd ? [] : s.shut.map((x) => esc(x.p.name))), ...(hd?.closed ?? []).map((x) => esc(x.name))];
+  if (open.length) rows.push(['새 가게', `${open.length}곳`, open.slice(0, 3).join(', '), 'up']);
+  if (shut.length) rows.push(['닫은 가게', `${shut.length}곳`, shut.slice(0, 3).join(', '), 'down']);
+  if (!rows.length && !hd) return '';
+  const head = hd ? `<div class="sm-chips tn-head"><span class="sm-chip ${hd.trend[1]}"><span>사람</span><b>${hd.pop}명</b></span><span class="sm-chip ${hd.trend[1]}"><b>${esc(hd.trend[0])}</b></span>${hd.houses ? `<span class="sm-chip"><span>사는 집</span><b>${hd.houses.lived}채</b></span>${hd.houses.empty ? `<span class="sm-chip"><span>빈집</span><b>${hd.houses.empty}채</b></span>` : ''}` : ''}${hd.allShops ? `<span class="sm-chip"><span>가게</span><b>${hd.allShops}곳</b></span>` : ''}</div>${hd.why.length ? `<p class="note tn-why">${hd.why.map(esc).join(' · ')}</p>` : ''}` : '';
   return `<section class="card town-now">
     <h2>요즘 마을 <small>${esc(s.placeName)} · 지난 두 해</small></h2>
-    <ul class="tn-list">${rows.map(([k, n, who, cls]) => `<li class="${cls}"><span class="lbl">${esc(k)}</span><b>${esc(n)}</b><span class="note">${who}</span></li>`).join('')}</ul>
+    ${head}
+    ${rows.length ? `<ul class="tn-list">${rows.map(([k, n, who, cls]) => `<li class="${cls}"><span class="lbl">${esc(k)}</span><b>${esc(n)}</b><span class="note">${who}</span></li>`).join('')}</ul>` : ''}
   </section>`;
 }
 
@@ -171,8 +200,12 @@ export function renderNeighborNow(game) {
       const hit = neighborChanges(game, 3).find((c) => c.key === m.cur.key);
       return hit ?? null;
     }
-    const pick = neighborChanges(game, 2).find((c) => !m.seen.includes(c.key) && c.kind !== 'etc') ?? null;
-    m = { life, seen: pick ? [...m.seen, pick.key].slice(-60) : m.seen, cur: pick ? { mk: now, key: pick.key } : { mk: now, key: null } };
+    // 같은 일을 두 사람 쪽에서 두 번 말하지 않게(혼인 둘 등): 지난 석 달 보인 사람 이름이 글에 있고 갈래가 같으면 건너뜀
+    const recent = (m.recent ?? []).filter((r) => now - r.mk <= 3);
+    const twin = (c) => recent.some((r) => r.kind === c.kind && (c.h.text.includes(r.name) || r.text?.includes(c.p.name)));
+    const pick = neighborChanges(game, 2).find((c) => !m.seen.includes(c.key) && c.kind !== 'etc' && !twin(c)) ?? null;
+    m = { life, seen: pick ? [...m.seen, pick.key].slice(-60) : m.seen, cur: pick ? { mk: now, key: pick.key } : { mk: now, key: null },
+      recent: pick ? [...recent, { mk: now, kind: pick.kind, name: pick.p.name, text: pick.h.text }].slice(-6) : recent };
     setPref('nbSeen', m);
     return pick;
   });

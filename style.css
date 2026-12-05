@@ -2962,3 +2962,5 @@ html.motion .td-pages.from-l > .td-track > .card { animation: td-from-l .28s cub
 .nb-hire b { margin-right: 4px; }
 .nb-row.k-good .nb-kind { color: var(--good); border-color: var(--good); }
 .nb-row.k-loss .nb-kind, .nb-row.k-feud .nb-kind { color: #e3917f; border-color: rgba(227, 145, 127, .5); }
+.tn-head { margin: 0 0 6px; }
+.tn-why { margin: 0 0 8px; }
