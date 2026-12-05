@@ -273,7 +273,7 @@ defineScene('pr_sick', {
   resolve(g, rng, s, key) {
     S(g).done.sick = mi(g);
     const m = byId(g, s.mateId);
-    if (key === 'pay') { g.player.money -= 8; aff(m, 15); return '약초꾼 노파가 쓴 물을 끓여 왔다. 둘 다 그걸 마셨다. 열은 닷새 만에 내렸다. 옆 감방에서는 그러지 못한 사람이 하나 들려 나갔다.'; }
+    if (key === 'pay' && g.player.money >= 8) { g.player.money -= 8; aff(m, 15); return '약초꾼 노파가 쓴 물을 끓여 왔다. 둘 다 그걸 마셨다. 열은 닷새 만에 내렸다. 옆 감방에서는 그러지 못한 사람이 하나 들려 나갔다.'; }
     if (key === 'share') { aff(m, 20); if (rng.chance(0.5)) g.player.injuries.push({ name: '옥중 열병', months: 2 }); return `담요를 덮어 주었다. 밤새 떨었다. 새벽에 ${J(s.mate, '이/가')} 눈을 뜨고 담요를 내 쪽으로 반 밀어 주었다. 둘이 반씩 덮고 열이 내리기를 기다렸다.`; }
     if (rng.chance(0.5)) g.player.injuries.push({ name: '옥중 열병', months: 2 });
     stress(g, 8); return '벽에 등을 대고 이를 악물었다. 열은 왔다 갔다 했다. 열흘 뒤 일어나 보니 동료의 자리가 비어 있었다. 아무도 어디로 갔는지 말해 주지 않았다.';
