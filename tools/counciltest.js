@@ -27,9 +27,14 @@ const adultIn = (seed, place, sex = 'm') => {
 // 1. 무플레이 예순 해: 표결·선거·집정관이 바뀌고, 자리는 늘 스물넷
 {
   const tot = { votes: 0, passed: 0, elections: 0, heads: 0 };
-  for (const seed of [5011, 5012, 5013]) {
+  // 59단계 도우미4: 주인공이 일찍 죽어(5012는 열일곱에 돌림병) 삶이 끝나면 표결을 셀 달이 모자라다. 예순 해를 다 산 삶 셋을 센다.
+  let lives = 0;
+  for (const seed of [5011, 5012, 5013, 5014, 5015, 5016]) {
+    if (lives >= 3) break;
     const g = newGame({ name: '하린', sex: 'f', familyId: 'farmer', mode: 'free', seed });
     for (let m = 0; m < 12 * 60 && !g.over; m++) { endMonth(g, [{ id: 'rest' }, { id: 'rest' }]); g.pendingEvent = null; L(g).queue.length = 0; L(g).scene = null; }
+    if (g.over) continue;
+    lives++;
     const s = councilState(g);
     for (const k of Object.keys(tot)) tot[k] += s.tally[k];
     for (const [id, cs] of Object.entries(s.cities)) {
@@ -41,6 +46,7 @@ const adultIn = (seed, place, sex = 'm') => {
     ok(info.cities.length === 4 && info.cities.every((c) => !bad(c.head) && !bad(c.word) && !bad(c.vote.what) && c.seats.length === 4), `화면 묶음 ${JSON.stringify(info.cities[0])}`);
     ok(info.news.length >= 8 && info.news.every((x) => !bad(x.text)), `소식 ${info.news.length}`);
   }
+  ok(lives === 3, `예순 해를 산 삶 ${lives}`);
   ok(tot.votes >= 600 && tot.passed > tot.votes * 0.2 && tot.passed < tot.votes * 0.85, `표결 ${tot.passed}/${tot.votes}`);
   ok(tot.elections >= 40, `선거 ${tot.elections}`);
   ok(tot.heads >= 8, `집정관 바뀜 ${tot.heads}`);

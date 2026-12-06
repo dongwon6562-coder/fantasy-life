@@ -117,7 +117,8 @@ const mi = (g) => g.date.year * 12 + g.date.month;
 
 // 6) 빵값 소식은 한 번 뛰면 가라앉을 때까지 다시 '뛰었다'고 하지 않는다
 {
-  const g = fresh(4813); setAge(g, 20); // 58단계: 이웃 삶이 흐름을 바꿔 4803은 한 해에 빵값이 두 번 뛰어 두 번째 '뛰었다'가 두 해 안 같은 말 거르기(seenRecently)에 걸림. 씨앗만 바꿈 (world.js 쪽 실제 틈은 헤드에 알림)
+  // 59단계 도우미3: 빵값 틈(다른 갈래가 달 사이에 값을 올리면 '뛰었다'를 건너뛰던 것)을 world.js에서 고쳐 58단계에 비켜 갔던 4803 판으로 되돌린다
+  const g = fresh(4803); setAge(g, 20);
   const seq = [];
   for (let m = 0; m < 12 * 40 && !g.over; m++) {
     endMonth(g, [{ id: 'rest' }]);

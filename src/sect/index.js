@@ -872,7 +872,8 @@ function monthTick(g) {
       if (x.zeal >= 40 && !s.seen[`miracle:${x.id}`] && r.chance(0.07)) { s.seen[`miracle:${x.id}`] = now; return q('sx_miracle', { k: (x.id + now) % T.MIRACLE.length, v: now }); }
       if (x.purity < 35 && !s.seen[`doubt:${x.id}`] && r.chance(0.1)) { s.seen[`doubt:${x.id}`] = now; return q('sx_doubt', {}); }
       if (r.chance(0.04) && kinScene(g, r, x, q, false)) return;
-      if (r.chance(0.1)) return q('sx_gather', { v: now }, 10);
+      // 59단계 도우미3: 한 판에 열일곱~스물다섯 번(두 해에 한 번꼴) 뜨던 모임 밤. 쉼을 열 달→두 해에서 시작해 갈수록 길게(넉 해까지), 확률도 조금 낮춘다
+      if (r.chance(0.08)) return q('sx_gather', { v: now }, Math.min(48, 24 + 3 * (m.nights ?? 0)));
     }
     return;
   }

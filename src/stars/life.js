@@ -199,12 +199,29 @@ ACTIONS.push({
 });
 
 /* ---------- 사건 ---------- */
+// 59단계 도우미3: 하늘 갈래마다 본 횟수와 마지막 달 (세상 것이라 대를 이어도 남는다. 같은 하늘 글을 대마다 처음처럼 다시 읽지 않게)
+const skySeen = (g) => (SS(g).seenKinds ??= {});
+const SKY_AGAIN = {
+  comet: ['꼬리별이 또 왔다. 이번에는 사람들이 일손을 다 놓지는 않는다. 노인들만 지붕에 올라가 손을 이마에 얹는다.', '북쪽 하늘에 다시 꼬리 긴 별이 걸렸다. 장터 점쟁이들 좌판에 줄이 선다. 지난번 꼬리별 때 무슨 일이 있었는지 저마다 다르게 기억한다.', '또 꼬리별이다. 아이들은 처음 보는 것이라 소리를 지르고, 어른들은 지난번을 떠올리며 말이 없다.'],
+  eclipse: ['또 한낮에 해가 먹혀 들어간다. 이번에는 냄비 두드리는 소리가 덜하다. 지난번에 빛이 돌아온 것을 기억하는 사람이 많다.', '다시 해가 검게 가려진다. 닭들은 또 운다. 아이를 품에 안은 어미가 "금방 돌아온다" 하고 속삭인다.', '한낮이 저녁처럼 어두워졌다. 이번에는 몇몇이 그을린 유리 조각을 들고 나와 해를 본다.'],
+  shower: ['또 별똥이 쏟아지는 밤이다. 지붕에 올라가 세는 아이들 얼굴이 바뀌었다.', '별똥비가 다시 내린다. 젊은 연인들이 언덕으로 올라간다. 소원을 비는 소리가 바람에 섞인다.', '밤하늘에 다시 금줄이 그어진다. 늙은 목동이 "이번 것은 지난번보다 성기다" 하고 혼잣말을 한다.'],
+  nova: ['서쪽 하늘에 또 처음 보는 별이 떴다. 이번에는 장터가 들썩이지 않는다. 학자들만 밤마다 탑에 오른다.', '새 별이 또 떴다. 설교자들이 지난번 새 별 이야기를 끌어와 다시 외친다.'],
+  conj: ['밝은 별 둘이 또 맞붙었다. 길에 모이는 사람이 지난번보다 적다.', '저녁 하늘에서 행성 둘이 다시 겹친다. 술집에서 누가 지난번엔 무슨 일이 있었더라 하고 묻는다. 아무도 똑똑히 기억하지 못한다.', '또 별 둘이 한 점처럼 붙어 보인다. 이번에는 점성술사들이 먼저 장터에 나와 있다.'],
+  aurora: ['북쪽 하늘이 다시 너울거린다. 이번에는 개들도 덜 숨는다.', '북쪽 빛이 또 섰다. 늙은이들이 문 앞에 의자를 내놓고 말없이 본다.', '초록 빛이 다시 하늘을 쓸고 지나간다. 아이들이 그 빛을 잡겠다고 들판으로 뛰어간다.'],
+};
 EVENTS.push(
   {
     id: 'st_skynight', road: true, cooldown: 2,
     cond: (g) => grown(g) && !!skyNow(g),
-    chance: (g) => (skyNow(g).kind === 'eclipse' || skyNow(g).kind === 'comet' || skyNow(g).kind === 'nova' ? 0.8 : 0.35), weight: 45,
-    prepare: (g) => { const s = skyNow(g); M(g).sawn.push(s.id); if (M(g).sawn.length > 30) M(g).sawn.shift(); return { kind: s.kind, told: s.told }; },
+    // 59단계 도우미3: 한 삶에 열네 번(같은 글 스물네 번) 뜨던 것. 같은 갈래 하늘을 얼마 전에 보았으면 덜 올려다보고(큰 것은 열 해, 작은 것은 다섯 해),
+    // 두 번째부터는 첫 글 대신 '또'를 아는 짧은 글로 (몇 해 만인지, 그동안 몇 번째인지)
+    chance: (g) => { const k = skyNow(g).kind, big = k === 'eclipse' || k === 'comet' || k === 'nova', last = skySeen(g)[k]?.at; const near = last != null && mi(g) - last < (big ? 120 : 60); return big ? (near ? 0.3 : 0.8) : near ? 0.08 : 0.3; }, weight: 45,
+    prepare: (g) => {
+      const s = skyNow(g); M(g).sawn.push(s.id); if (M(g).sawn.length > 30) M(g).sawn.shift();
+      const seen = skySeen(g), was = seen[s.kind];
+      seen[s.kind] = { n: (was?.n ?? 0) + 1, at: mi(g) };
+      return { kind: s.kind, told: s.told, n: seen[s.kind].n, gap: was ? Math.max(1, Math.round((mi(g) - was.at) / 12)) : 0 };
+    },
     title: '하늘을 올려다본 밤',
     text: (g, c) => {
       const base = {
@@ -215,7 +232,9 @@ EVENTS.push(
         conj: '저녁 하늘에 밝은 별 둘이 맞붙어 하나처럼 보인다. 사람들이 길에 모여 손가락질을 한다.',
         aurora: '북쪽 하늘이 초록과 붉은 빛으로 너울거린다. 소리도 없이. 개들이 짖지도 않고 숨는다.',
       }[c.kind];
-      return `${base}${c.told ? ` ${OBS[c.told].name}에서 미리 말한 대로다.` : ''}`;
+      const again = (c.n ?? 1) >= 2 ? SKY_AGAIN[c.kind]?.[((c.n ?? 2) - 2) % SKY_AGAIN[c.kind].length] : null;
+      const lead = again ? `${c.gap >= 2 ? `${c.gap}해 만에 ` : '얼마 지나지 않아 '}${again}` : base;
+      return `${lead}${c.told ? ` ${OBS[c.told].name}에서 미리 말한 대로다.` : ''}`;
     },
     choices: [
       { label: '아는 대로 사람들에게 풀어 준다', run: (g, rng, c) => {

@@ -41,7 +41,11 @@ const parentsOf = (g) => [byId(g, me(g).fatherId), byId(g, me(g).motherId)].filt
 {
   let buried = 0, lines = 0;
   // 58단계 도우미3: 마을 흐름(이사 옴·떠남)이 여든 해 주사위를 바꿔 씨앗만 바꿈 (5201~5204 → 5241~5244)
-  for (const seed of [5241, 5242, 5243, 5244, 5245]) { // 58단계 도우미2: 이웃 삶까지 더해지자 네 판으로는 문턱에 겨우 닿아(묻은 부모 2, 달 줄 9) 한 판을 더 산다
+  // 58단계 도우미2: 이웃 삶까지 더해지자 네 판으로는 문턱에 겨우 닿아(묻은 부모 2, 달 줄 9) 한 판을 더 산다
+  // 59단계 도우미4: 기울어 모시던 부모의 마지막만 세므로(갑자기 떠난 부모는 장례 글이 맡음) 몇 판을 사느냐는 주사위에 달렸다.
+  // 다섯 판을 산 뒤에도 문턱에 못 닿으면 여덟 판까지 더 산다.
+  for (const seed of [5241, 5242, 5243, 5244, 5245, 5246, 5247, 5248]) {
+    if (seed > 5245 && buried >= 3 && lines >= 10) break;
     const g = newGame({ name: '하린', sex: seed % 2 ? 'f' : 'm', familyId: 'farmer', mode: 'free', seed });
     for (let m = 0; m < 12 * 80 && !g.over; m++) {
       endMonth(g, [{ id: 'rest' }, { id: 'rest' }]);

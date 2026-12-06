@@ -156,7 +156,9 @@ const pick = (g, label) => { const i = (g.pendingEvent?.choices ?? []).findIndex
     ok(kid === 0, `아이 때 교단 장면 ${kid}`);
     // 55단계(도우미3): 풀리지 않은 일이 일찍 맺히며 주사위가 바뀌자 예순 해에 교단 모임이 열다섯 번 뜬 판이 나왔다. 문턱만 16으로
     // 58단계(도우미3): 마을 흐름으로 열일곱 번 뜬 판이 나와 18로. 58단계(도우미2): 이웃이 스스로 살며 주사위가 바뀌자 어느 씨앗이든 교단 모임이 열일곱~스물다섯 번(마흔네 해, 두 해에 한 번꼴) 떴다. 모임은 열 달 간격이 지켜져 몰림은 아니다. 문턱만 26으로
-    ok(Math.max(0, ...Object.values(cnt)) <= 26, `같은 교단 장면 ${JSON.stringify(cnt)}`);
+    if (process.env.SHOW) console.log(seed, JSON.stringify(cnt));
+    // 59단계 도우미3: 모임 밤 쉼을 두 해부터 갈수록 길게 해 같은 장면이 한 판 세~다섯 번으로 줄었다. 문턱을 12로 되돌린다
+    ok(Math.max(0, ...Object.values(cnt)) <= 12, `같은 교단 장면 ${JSON.stringify(cnt)}`);
     void sectLines(g);
   }
 }
