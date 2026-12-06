@@ -274,7 +274,8 @@ function slave(seed, place = 'saltmare', opts = {}) {
   const h = adult(101);
   V(h).freed = { y: h.date.year, how: 'ransom', branded: true, papers: true, oldName: null };
   ok(scene(h, 'bondage_brand', {}, idxOf(/똑바로/)), 'brand stand');
-  const k = adult(102, { place: 'saltmare' });
+  // 60단계 도우미3: 다른 나라 살림 사건이 들어와 주사위가 바뀌자 102 판은 민첩 0인데도 달아나기에 성공했다. 씨앗만 바꾼다
+  const k = adult(103, { place: 'saltmare' });
   k.player.stats.agi = 0;
   V(k).freed = { y: k.date.year, how: 'escape', branded: true, papers: false, oldName: null };
   scene(k, 'bondage_brand', {}, idxOf(/달아난다/));
