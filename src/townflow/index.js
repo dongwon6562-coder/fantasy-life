@@ -207,7 +207,8 @@ function comeBack(g, rng, ev, S) {
   let h = null, kind = 'hard';
   if (heads.length && !hard(g) && rng.chance(0.08)) h = rng.pick(heads);
   else {
-    const city = away.filter((p) => !p.leftWhy && !p.nb?.left && !p.backAt && ageYears(p) >= 20 && ageYears(p) <= 50 && now - (p.leftAt ?? p.awayAt ?? 0) >= 36 && p.job !== 'adventurer');
+    // 59단계 도우미2: 싸움터에 끌려간 사람(p.drafted)은 도시로 간 사람이 아니다. 전쟁이 끝나야 돌아온다(aftermath)
+    const city = away.filter((p) => !p.leftWhy && !p.nb?.left && !p.backAt && !p.drafted && ageYears(p) >= 20 && ageYears(p) <= 50 && now - (p.leftAt ?? p.awayAt ?? 0) >= 36 && p.job !== 'adventurer');
     if (city.length && rng.chance(0.012)) { h = rng.pick(city); kind = 'city'; }
   }
   if (!h) return false;

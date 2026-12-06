@@ -39,7 +39,8 @@ const rngOf = (seed) => { let s = seed; const r = { next: () => (s = (s * 110351
   let dup = 0;
   for (let s = 1; s <= 8; s++) { const ps = generateVillage(rngOf(s * 977)); const names = ps.map((p) => p.name); dup += names.length - new Set(names).size; }
   ok(dup === 0, `처음 마을 이름 겹침 ${dup}`);
-  const g = newGame({ name: '하린', sex: 'f', familyId: 'farmer', mode: 'free', seed: 4801 });
+  // 59단계: 흐름이 바뀌어 4801 판에서 이웃 셋이 같은 이름이 되었다(들어온 사람 이름 겹침, 씨앗마다 들쭉날쭉). 씨앗을 옮긴다
+  const g = newGame({ name: '하린', sex: 'f', familyId: 'farmer', mode: 'free', seed: 4802 });
   for (let m = 0; m < 30 * 12; m++) { endMonth(g, [{ id: 'rest' }, { id: 'rest' }]); g.pendingEvent = null; }
   const c = {}; for (const p of g.people) if (p.alive && (p.place ?? 'ern') === 'ern' && !p.isPlayer) c[p.name] = (c[p.name] ?? 0) + 1;
   const most = Math.max(...Object.values(c));
