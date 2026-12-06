@@ -14,6 +14,7 @@
 // crime(사기·협박), repute(deed), oath(의형제), places(길 달수), heir(대 잇기).
 // 상태는 game.letters 하나. 화면 연결점: lettersInfo(g)
 import { J } from '../narrative/text.js';
+import { again } from '../narrative/again.js';
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { me, playerAge, gainSkill } from '../game.js';
@@ -143,7 +144,7 @@ ACTIONS.push({
 });
 defineScene('letters_write', {
   title: () => '누구에게 쓸까',
-  text: (g, s) => `먼 데 사는 사람들의 얼굴이 하나씩 떠오른다.\n${s.ids.map((id) => byId(g, id)).filter(alive).map((p) => { const c = V(g).corr[p.id]; const pl = placeOfP(g, p); return `· ${p.name} (${KIND_WORD[kindOf(g, p)]}, ${pl ? placeName(pl) : '어딘지 모름'})${c?.unanswered ? `: 답장을 못 한 편지가 ${c.unanswered}통 있다` : c ? `: ${warmthWord(c.warmth)}` : ''}`; }).join('\n')}`,
+  text: (g, s) => `${again(g, 'letters_write', '먼 데 사는 사람들의 얼굴이 하나씩 떠오른다.', ['누구에게 쓸까.', '종이 한 장을 앞에 두고 먼 사람들을 헤아렸다.', '등잔 심지를 돋우었다. 오늘은 누구에게 쓸까.'])}\n${s.ids.map((id) => byId(g, id)).filter(alive).map((p) => { const c = V(g).corr[p.id]; const pl = placeOfP(g, p); return `· ${p.name} (${KIND_WORD[kindOf(g, p)]}, ${pl ? placeName(pl) : '어딘지 모름'})${c?.unanswered ? `: 답장을 못 한 편지가 ${c.unanswered}통 있다` : c ? `: ${warmthWord(c.warmth)}` : ''}`; }).join('\n')}`,
   choices: (g, s) => {
     const ps = s.ids.map((id) => byId(g, id)).filter((p) => isFar(g, p));
     if (!ps.length || !canSpend(g, literate(g) ? 1 : 3)) return [];
@@ -166,7 +167,12 @@ defineScene('letters_send', {
   text: (g, s) => {
     const p = byId(g, s.to);
     const pl = p ? placeOfP(g, p) : null;
-    return `${pl ? `${placeName(pl)}까지` : '어디 있는지 모르는 사람에게'} 보통 전령은 ${p ? delay(g, { int: () => 3 }, p) : 3}달쯤 걸린다. 길에서 잃는 일도 있다. 급사는 빠르고 확실하지만 비싸다.${literate(g) ? '' : ' 글을 모르니 대서방 사람이 대신 써 준다. 그 사람도 내 편지를 읽는다.'}`;
+    const to = pl ? `${placeName(pl)}까지` : '어디 있는지 모르는 사람에게', n = p ? delay(g, { int: () => 3 }, p) : 3;
+    // 59단계: 전령 설명은 처음 한 번만 길게 (한 삶에 같은 글이 15번 뜨던 것)
+    const head = again(g, 'letters_send',
+      `${to} 보통 전령은 ${n}달쯤 걸린다. 길에서 잃는 일도 있다. 급사는 빠르고 확실하지만 비싸다.`,
+      [`${to} 보통 전령으로 ${n}달.`, `봉투에 ${p?.name ?? '받을 사람'}의 이름을 적었다. ${to} ${n}달 길이다.`, `봉랍을 녹이며 생각했다. 보통 전령이면 ${n}달, 급사면 그 절반.`]);
+    return `${head}${literate(g) ? '' : again(g, 'letters_scribe', ' 글을 모르니 대서방 사람이 대신 써 준다. 그 사람도 내 편지를 읽는다.', [' 대서방 사람이 받아 적는다.', ' 이번에도 대서방 사람의 손을 빌린다.'])}`;
   },
   choices: (g, s) => {
     const p = byId(g, s.to);
@@ -504,12 +510,21 @@ HOOKS.afterMonth.push((g, rng) => {
   for (const l of due) {
     if (l.lost) { v.inbox = v.inbox.filter((x) => x !== l); continue; }
     if (sceneQueued(g, 'letters_arrive') || !ready(g) || traveling(g) || now - (v.arriveAt ?? 0) < 2) break;
-    v.arriveAt = now;
-    v.inbox = v.inbox.filter((x) => x !== l);
     const p = byId(g, l.from);
     const dead = !p || !p.alive;
     const c = p ? corrOf(g, p) : null;
-    if (c && !dead) { c.unanswered += 1; c.last = now; c.count += 1; }
+    // 59단계: 같은 사람의 그저 그런 안부 편지가 열 달 안에 또 오면 장면 대신 소식 한 줄로 받는다
+    // (편지 받는 장면이 한 삶에 50번, 많으면 86번 뜨던 것). 부탁·앓음·연서·혼인·부고는 늘 장면으로.
+    if (c && !dead && !l.toOld && l.lk === 'news' && c.seenAt != null && now - c.seenAt < 10) {
+      v.inbox = v.inbox.filter((x) => x !== l);
+      c.last = now; c.count += 1; c.warmth = clamp(c.warmth + 2, 0, 100);
+      g.news.unshift({ text: `${J(l.name, '이/가')} 또 안부 편지를 보냈다. ${newsLine(g, l, l.name)}`, rel: 60 });
+      log(g, `${l.name}의 안부 편지를 받았다.`);
+      continue;
+    }
+    v.arriveAt = now;
+    v.inbox = v.inbox.filter((x) => x !== l);
+    if (c && !dead) { c.unanswered += 1; c.last = now; c.count += 1; c.seenAt = now; }
     queueScene(g, 'letters_arrive', { from: l.from, name: l.name, lk: dead && l.lk === 'love' ? 'love' : l.lk, need: l.need, dead, months: now - l.sent, toOld: !!l.toOld, lid: l.id, sent: l.sent });
     break;
   }

@@ -130,32 +130,36 @@ export function doorsFor(g) {
   }
   return [...by.values()];
 }
-const doorText = (a) => {
+// 59단계: 권하는 사람을 돌려 쓴다 (예전에는 늘 '이웃 하나가')
+const WHO = ['이웃 하나가', '주점 주인이', '장터에서 만난 사람이', '오래 알고 지낸 이가', '길에서 마주친 옛 얼굴이', '일터에서 같이 땀 흘린 사람이'];
+const doorText = (a, n = 0) => {
   const d = DOOR[prefixOf(a.id)];
   if (d && d[0] === a.id) return d[1];
   const first = String(a.desc ?? '').split(/(?<=[.다])\s/)[0]?.trim();
-  return first ? `${first} 이웃 하나가 한번 해 보라고 권했다.` : `이웃 하나가 「${a.name}」 일을 한번 해 보라고 권했다.`;
+  const who = WHO[Math.abs(n) % WHO.length];
+  return first ? `${first} ${who} 한번 해 보라고 권했다.` : `${who} 「${a.name}」 일을 한번 해 보라고 권했다.`;
 };
 HOOKS.afterMonth.push((g) => {
   if (!g.knock || !free(g)) return;
   const k = K(g), age = playerAge(g), now = mi(g);
-  if (k.pid !== g.player?.id) { k.pid = g.player?.id; k.done = {}; k.knocked = {}; k.at = now; }
+  if (k.pid !== g.player?.id) { k.pid = g.player?.id; k.done = {}; k.knocked = {}; k.at = now; k.n = 0; }
   if (age < 16 || g.pendingEvent || L(g).queue.length >= 2 || sceneQueued(g, 'kn_door')) return;
   const rng = makeRng({ s: ((g.rngState?.s ?? 7) ^ Math.imul(now * 131 + 977, 2654435761)) | 0 });
-  if (now - k.at < 10 + rng.int(0, 8)) return;
+  // 59단계: 문을 많이 두드려 본 사람일수록 새 문은 드물게 (한 삶에 40번, 많으면 60번 뜨던 것)
+  if (now - k.at < 10 + Math.min(24, (k.n ?? 0) * 2) + rng.int(0, 8)) return;
   const doors = doorsFor(g);
   if (!doors.length) { k.at = now; return; }
   // 한 고장에서 이미 이름이 붙은(글이 있는) 문을 먼저
   const named = doors.filter((a) => DOOR[prefixOf(a.id)]?.[0] === a.id);
   const a = rng.pick(named.length ? named : doors);
-  k.at = now; k.knocked[prefixOf(a.id)] = now;
+  k.at = now; k.knocked[prefixOf(a.id)] = now; k.n = (k.n ?? 0) + 1;
   queueScene(g, 'kn_door', { act: a.id });
 });
 
 defineScene('kn_door', {
   need: (g, s) => free(g) && can(g, ACTIONS.find((x) => x.id === s.act)),
   title: () => '두드리는 문',
-  text: (g, s) => doorText(ACTIONS.find((x) => x.id === s.act)),
+  text: (g, s) => doorText(ACTIONS.find((x) => x.id === s.act), K(g).n ?? 0),
   choices: (g, s) => {
     const a = ACTIONS.find((x) => x.id === s.act);
     return [

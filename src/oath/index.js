@@ -12,6 +12,7 @@
 // crime(감옥), world(영주·국왕 이름), domain(영지가 있으면 가신), heir(대 잇기).
 // 상태는 game.oath 하나. 화면 연결점: oathInfo(g)
 import { J } from '../narrative/text.js';
+import { again } from '../narrative/again.js';
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { me, playerAge, gainStat } from '../game.js';
@@ -121,7 +122,7 @@ function bloodCandidates(g) {
 ACTIONS.push({
   id: 'oath_blood', name: '의형제 맺기', icon: 'heart',
   desc: '목숨을 맡길 만한 벗과 피를 섞어 의형제(의자매)를 맺는다. 서로 어려울 때 부르면 간다. 저버리면 원수가 된다.',
-  available: (g) => ready(g) && bondsOf(g, 'blood').length < 3 && !sceneQueued(g, 'oath_blood') && bloodCandidates(g).length > 0,
+  available: (g) => ready(g) && bondsOf(g, 'blood').length < 3 && !sceneQueued(g, 'oath_blood') && mi(g) >= (O(g).bloodRest ?? 0) && bloodCandidates(g).length > 0,
   run(g) {
     queueScene(g, 'oath_blood', { ids: bloodCandidates(g).map((p) => p.id) });
     return '술잔을 앞에 두고 오래 생각했다. 피를 섞을 만한 사람이 누구인가.';
@@ -134,13 +135,24 @@ const RITUAL = [
 ];
 defineScene('oath_blood', {
   title: () => '피로 맺는 맹세',
-  text: (g) => `피를 섞는 맹세는 무겁다. 의형제는 남보다 가깝고, 때로는 핏줄보다 질기다. 그 사람이 부르면 가야 하고, 저버리면 평생 등 뒤를 조심해야 한다.${O(g).brand >= 40 ? ' 내가 맹세를 어긴 적이 있다는 걸 다들 안다.' : ''}`,
+  text: (g) => {
+    const n = bondsOf(g, 'blood').length;
+    const head = again(g, 'oath_blood',
+      '피를 섞는 맹세는 무겁다. 의형제는 남보다 가깝고, 때로는 핏줄보다 질기다. 그 사람이 부르면 가야 하고, 저버리면 평생 등 뒤를 조심해야 한다.',
+      [
+        n ? `이미 피를 나눈 사람이 ${n === 1 ? '하나' : '둘'} 있다. 하나를 더 묶으면 그만큼 불려 갈 일도 는다.` : '전에도 이 자리까지 왔다가 잔만 비우고 일어났다.',
+        '술잔 옆에 작은 칼을 내려놓았다. 누구 손바닥을 맞잡을지가 남았다.',
+        '오래 본 얼굴들을 하나씩 떠올렸다. 등을 맡길 수 있는 사람이 누구인가.',
+      ]);
+    return `${head}${O(g).brand >= 40 ? ' 내가 맹세를 어긴 적이 있다는 걸 다들 안다.' : ''}`;
+  },
   choices: (g, s) => {
     const ps = s.ids.map((id) => byId(g, id)).filter((p) => alive(p) && !swornTo(g, p.id));
     if (!ps.length) return [];
     return [...ps.map((p) => ({ label: `${J(p.name, '과/와')} 피를 섞자고 한다`, key: `p:${p.id}` })), { label: '아직 그만한 사이는 아니다', key: 'no' }];
   },
   resolve(g, rng, s, key) {
+    if (key === 'no') { O(g).bloodRest = mi(g) + 4; } // 59단계: 물린 맹세는 몇 달 뒤에야 다시 꺼낸다
     if (key === 'no') return cycle(g, 'blood', ['술만 마시고 일어났다. 맹세는 가볍게 할 것이 아니다.', '잔을 비우고 손을 거두었다. 피로 묶는 일은 한 번 더 생각하기로 했다.', '웃으며 사양했다. 그 사람이 서운한 얼굴을 하다가 이내 잔을 채워 주었다.', '오늘은 아니라고 했다. 칼을 꺼내던 손이 멈췄다.']);
     const p = byId(g, Number(key.slice(2)));
     if (!alive(p)) return '그 사람은 이미 곁에 없었다.';
@@ -448,7 +460,7 @@ const VOWS = {
 ACTIONS.push({
   id: 'oath_vow', name: '서원 세우기', icon: 'pray',
   desc: '신 앞에서 서원을 세운다. 청빈, 독신, 칼을 들지 않음, 순례, 침묵, 금식. 지키면 믿음이 깊어지고, 어기면 낙인이 남는다.',
-  available: (g) => ready(g) && playerAge(g) >= 15 && !O(g).vow && (faithState(g).devotion ?? 0) >= 20 && !sceneQueued(g, 'oath_vow'),
+  available: (g) => ready(g) && playerAge(g) >= 15 && !O(g).vow && (faithState(g).devotion ?? 0) >= 20 && !sceneQueued(g, 'oath_vow') && mi(g) >= (O(g).vowRest ?? 0),
   run(g) {
     queueScene(g, 'oath_vow', {});
     return '예배당 맨 앞자리에 오래 앉아 있었다.';
@@ -456,7 +468,17 @@ ACTIONS.push({
 });
 defineScene('oath_vow', {
   title: () => '서원',
-  text: (g) => `사제가 말했다. "서원은 신과 하는 약속입니다. 사람과의 약속은 사람이 용서하지만, 이것은 다릅니다." 무엇을 바칠까.`,
+  text: (g) => {
+    const past = O(g).vows;
+    const last = past[past.length - 1];
+    return again(g, 'oath_vow',
+      '사제가 말했다. "서원은 신과 하는 약속입니다. 사람과의 약속은 사람이 용서하지만, 이것은 다릅니다." 무엇을 바칠까.',
+      [
+        last ? `${J(VOWS[last.kind]?.name ?? '서원', '을/를')} ${last.how === 'kept' ? '지켜 낸 지' : '내려놓은 지'} ${Math.max(1, g.date.year - last.y)}해. 다시 제단 앞에 섰다. 무엇을 바칠까.` : '다시 제단 앞에 섰다. 사제는 지난번처럼 아무것도 묻지 않았다. 무엇을 바칠까.',
+        '촛불 사이로 사제가 나를 알아보고 고개를 끄덕였다. 이번에는 무엇을 바칠까.',
+        '빈 예배당에 무릎을 꿇었다. 말 한마디가 평생을 묶는다. 무엇을 바칠까.',
+      ]);
+  },
   choices: (g) => {
     if (O(g).vow) return [];
     const out = [];
@@ -468,6 +490,7 @@ defineScene('oath_vow', {
     return [...out, { label: '아직 바칠 것이 없다', key: 'none' }];
   },
   resolve(g, rng, s, key) {
+    if (key === 'none') O(g).vowRest = mi(g) + 6; // 59단계: 바칠 것이 없다고 일어선 뒤 반년은 다시 서원을 꺼내지 않는다
     if (key === 'none') return cycle(g, 'vowno', ['일어나 나왔다. 서원은 가볍게 세우는 것이 아니다.', '무릎을 펴고 일어섰다. 지킬 수 있을지 모르는 말은 하지 않기로 했다.', '사제에게 다음에 오겠다고 했다. 사제는 그것도 지혜라고 했다.']);
     const v = O(g), V = VOWS[key];
     v.vow = { kind: key, since: mi(g), until: V.months ? mi(g) + V.months : null, kills: L(g).stats?.kills ?? 0, tests: 0 };

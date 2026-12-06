@@ -272,7 +272,8 @@ const plotTargets = (g) => foes(g).filter(([p]) => !g.player.familyIds.includes(
 ACTIONS.push({
   id: 'feud_plot', name: '복수를 꾸미기', icon: 'sword',
   desc: '원수에게 갚아 줄 길을 찾는다. 망신, 살림 망치기, 사람 사서 혼내기, 결투, 목숨까지. 복수는 또 다른 원한을 부른다.',
-  available: (g) => ready(g) && plotTargets(g).length > 0 && !sceneQueued(g, 'feud_plot'),
+  // 59단계: 꾸미다 그만둔 복수는 몇 달 뒤에야 다시 꺼낸다 (한 삶에 복수 장면 26번, 화해 장면 27번)
+  available: (g) => ready(g) && plotTargets(g).length > 0 && !sceneQueued(g, 'feud_plot') && mi(g) >= (F(g).plotRest ?? 0),
   run(g) {
     const p = plotTargets(g).sort((a, b) => grudgeOf(g, b.id).heat - grudgeOf(g, a.id).heat)[0];
     if (!p) return '갚아 줄 사람이 없었다.';
@@ -304,7 +305,7 @@ defineScene('feud_plot', {
     const p = byId(g, s.id);
     const gr = grudgeOf(g, s.id);
     if (!p || !gr) return '원수는 이미 없다.';
-    if (key === 'none') { stress(g, -2); return cycle(g, 'r1', ['그만두었다. 원한을 쥐고 있으면 내 손이 먼저 썩는다고, 어머니가 말했었다.', '하려던 일을 접었다. 그 사람을 미워하는 데 쓰는 하루가 아까웠다.', '그만두었다. 이긴다고 무엇이 돌아오는 것도 아니다.', '손을 거두었다. 분은 남았지만, 오늘은 그 분을 내 안에 두기로 했다.']); }
+    if (key === 'none') { stress(g, -2); F(g).plotRest = mi(g) + 3; return cycle(g, 'r1', ['그만두었다. 원한을 쥐고 있으면 내 손이 먼저 썩는다고, 어머니가 말했었다.', '하려던 일을 접었다. 그 사람을 미워하는 데 쓰는 하루가 아까웠다.', '그만두었다. 이긴다고 무엇이 돌아오는 것도 아니다.', '손을 거두었다. 분은 남았지만, 오늘은 그 분을 내 안에 두기로 했다.']); }
     const sneak = (crimeState(g).craft ?? 0) * 0.4 + g.player.stats.int * 0.3 + g.player.stats.cha * 0.3;
     if (key === 'shame') {
       if (check(rng, g.player.stats.cha * 0.6 + g.player.stats.int * 0.3, 35)) {
@@ -353,7 +354,7 @@ defineScene('feud_plot', {
 ACTIONS.push({
   id: 'feud_reconcile', name: '화해를 청하기', icon: 'visit',
   desc: '원한을 품은 사람을 찾아가 화해를 청한다. 사과하거나, 피의 값을 치르거나, 무릎을 꿇는다. 원한이 깊을수록 어렵다.',
-  available: (g) => ready(g) && foes(g).length > 0 && !sceneQueued(g, 'feud_peace'),
+  available: (g) => ready(g) && foes(g).length > 0 && !sceneQueued(g, 'feud_peace') && mi(g) >= (F(g).peaceRest ?? 0),
   run(g) {
     const [p] = foes(g).sort((a, b) => a[1].heat - b[1].heat)[0];
     tired(g, 3);
@@ -400,6 +401,7 @@ defineScene('feud_peace', {
     if (!p || !gr) return '원한은 이미 풀려 있었다.';
     const done = () => { F(g).forgiven += gr.heat < 15 || !grudgeOf(g, p.id) ? 1 : 0; };
     gr.tries = (gr.tries ?? 0) + 1;
+    if (key === 'leave') F(g).peaceRest = mi(g) + 4; // 59단계: 문 앞에서 돌아선 뒤 몇 달은 다시 가지 않는다
     if (key === 'leave') return compose(g, 'leave', ['말을 꺼내지 못하고 돌아섰다.', '그 집 앞까지 갔다가 발길을 돌렸다.', '입을 열려다 말았다.', '인사만 하고 지나쳤다.', '멀찍이서 그 사람 얼굴만 보고 왔다.'], ['다음에는, 하고 생각했다. 다음이 있을지는 모르겠다.', '화해도 때가 있는 법이라고 스스로를 달랬다.', '그 사람의 굳은 얼굴을 보니 오늘은 아니었다.', '그것만 해도 몇 해 만이었다.']);
     if (key === 'pay') {
       let n = Math.round(gr.heat * 2);

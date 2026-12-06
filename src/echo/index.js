@@ -178,7 +178,8 @@ function monthTick(g) {
   const faded = s.owed.filter((o) => o.faded).length;
   if (faded) { s.owed = s.owed.filter((o) => !o.faded); s.tally.faded += faded; }
   if (!free(g) || playerAge(g) < 16) return;
-  if (now - s.sceneAt < 3 || L(g).queue.length >= 3 || L(g).queue.some((z) => /^ec_/.test(z.kind)) || L(g).scene?.kind?.startsWith('ec_') || g.pendingEvent) return;
+  // 59단계: 따지러 온 일 뒤에는 반년을 쉰다 (한 삶에 묵은 셈 장면이 33번, 많으면 49번 줄지어 오던 것)
+  if (now - s.sceneAt < (s.lastBad ? 6 : 3) || L(g).queue.length >= 3 || L(g).queue.some((z) => /^ec_/.test(z.kind)) || L(g).scene?.kind?.startsWith('ec_') || g.pendingEvent) return;
   const due = s.owed.filter((o) => o.due != null && o.due <= now).sort((a, b) => a.due - b.due)[0];
   if (!due) return;
   const comer = comerOf(g, due);
@@ -189,7 +190,7 @@ function monthTick(g) {
   const wk = comer.byId ?? `n:${comer.by}`, seen = (s.came ??= {})[wk];
   if (seen && seen.n >= 2) { s.owed = s.owed.filter((x) => x !== due); s.tally.faded += 1; return; }
   if (seen && now - seen.at < 120) { due.due = seen.at + 120 + (due.id % 24); return; }
-  s.sceneAt = now;
+  s.sceneAt = now; s.lastBad = !!due.bad;
   queueScene(g, due.kind === 'promise' ? 'ec_due' : (due.bad ? 'ec_reckon' : 'ec_repay'), { oid: due.id, ...comer });
 }
 // 누가 오나: 본인 → 그 식구 → 이름 모를 사람은 본인으로

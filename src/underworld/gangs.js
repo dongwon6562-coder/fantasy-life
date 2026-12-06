@@ -12,7 +12,7 @@ import { runFight } from '../adventure/fight.js';
 import { nudge } from '../world.js';
 import { remember } from '../relations.js';
 import {
-  crimeState, reportCrime, addNotoriety, notoriety, setGangProtect, assassinate, here, isJailed, craftOf,
+  crimeState, reportCrime, addNotoriety, notoriety, setGangProtect, assassinate, here, isJailed, craftOf, loseTrail,
 } from '../crime.js';
 
 Object.assign(JOBS, {
@@ -417,6 +417,7 @@ defineScene('gang_rescue', {
     const place = c.jailed.place;
     c.jailed = null;
     c.heat[place] = 60;
+    loseTrail(g, place, rng.int(3, 6)); // 59단계: 조직이 숨겨 준다
     if (c.gang) c.gang.rep = Math.max(0, c.gang.rep - 10);
     note(g, `${GANGS[s.id].name}의 손을 빌려 감옥을 빠져나왔다.`);
     return '젖은 계단을 내려가 수로를 따라 걸었다. 강가에서 마차가 기다리고 있었다. 마부가 말했다. "두목께서 이 빚은 언젠가 받으신답니다."';

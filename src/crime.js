@@ -149,6 +149,14 @@ export function sentenceAt(g, place = here(g)) {
 }
 export const fineAt = (g, place = here(g)) => Math.round(sentenceAt(g, place) * 8 * lawAt(g, place).fine);
 const unpaidAt = (g, place = here(g)) => C(g).record.some((r) => !r.paid && r.place === place);
+// 59단계: 달아나거나 뇌물을 먹이거나 경비대를 물리친 뒤 그 고장 경비대가 한동안 뒤를 놓친다.
+// 예전에는 다음 달 바로 또 붙잡혀 체포 장면이 한 삶에 65번(많으면 138번) 떴다. 새 죄를 지으면 다시 쫓는다.
+export function loseTrail(g, place, months) { const c = C(g); (c.lost ??= {})[place] = { until: mi(g) + months, at: mi(g) }; }
+export function trailLost(g, place) {
+  const t = C(g).lost?.[place];
+  if (!t || mi(g) >= t.until) return false;
+  return !C(g).record.some((r) => !r.paid && r.place === place && r.at > t.at);
+}
 function clearAt(g, place) {
   const c = C(g);
   for (const r of c.record) if (r.place === place) r.paid = true;
@@ -597,6 +605,7 @@ ACTIONS.push(
         c.jailed = null;
         reportCrime(g, 'jailbreak', place);
         c.heat[place] = 100;
+        loseTrail(g, place, rng.int(2, 4)); // 59단계: 숨어 지내는 동안은 바로 붙잡히지 않는다
         note(g, `${placeName(g, place)} 감옥을 빠져나왔다.`);
         chron(g, `${g.player.name}, ${placeName(g, place)} 감옥을 탈옥하다.`);
         return T.ESCAPE_OK(placeName(g, place));
@@ -656,7 +665,7 @@ function resolveArrest(g, rng, key) {
     if (g.player.money < cost) { jail(g, months + 1); return T.BRIBE_BROKE(months + 1); }
     g.player.money -= cost;
     const odds = 0.55 + lawAt(g, place).bribe + (temperAt(g) === 'greedy' ? 0.25 : 0) - (temperAt(g) === 'harsh' ? 0.25 : 0) + (c.gang && GANG_PROTECT(g, place) ? 0.2 : 0) - (notoriety(g) > 60 ? 0.2 : 0);
-    if (rng.chance(clamp(odds, 0.1, 0.95))) { c.heat[place] = Math.max(0, (c.heat[place] ?? 0) - 40); return T.BRIBE_OK(cost); }
+    if (rng.chance(clamp(odds, 0.1, 0.95))) { c.heat[place] = Math.max(0, (c.heat[place] ?? 0) - 40); loseTrail(g, place, rng.int(5, 9)); return T.BRIBE_OK(cost); }
     jail(g, months + 2);
     return T.BRIBE_FAIL(cost, months + 2);
   }
@@ -665,6 +674,7 @@ function resolveArrest(g, rng, key) {
       c.heat[place] = Math.min(100, (c.heat[place] ?? 0) + 10);
       c.bounty[place] = (c.bounty[place] ?? 0) + 10;
       addNotoriety(g, 2);
+      loseTrail(g, place, rng.int(3, 6));
       return T.FLEE_OK(placeName(g));
     }
     jail(g, months + 3);
@@ -677,6 +687,7 @@ function resolveArrest(g, rng, key) {
     if (r.outcome === 'win' || r.outcome === 'overwhelm' || r.outcome === 'flee') {
       reportCrime(g, 'resist');
       c.heat[place] = 100;
+      loseTrail(g, place, rng.int(2, 4));
       return join(r.text, T.FIGHT_WIN(watchName(g)));
     }
     reportCrime(g, 'resist');
@@ -817,6 +828,7 @@ HOOKS.afterNpc.push((g, rng, sim) => {
     if (c.jailed.months <= 0) {
       const total = c.jailed.total;
       c.jailed = null;
+      loseTrail(g, place, 3); // 59단계: 갓 풀려난 사람을 옛 일로 바로 다시 잡지 않는다
       note(g, `${total}달 만에 감옥에서 풀려났다.`);
       sim.push({ text: `${total}달 옥살이를 마치고 풀려났다.`, who: [g.player.id], weight: 6 });
       stress(g, -10);
@@ -833,7 +845,7 @@ HOOKS.afterNpc.push((g, rng, sim) => {
   if (L(g).travel || g.over) return;
   // 체포
   const h = c.heat[place] ?? 0;
-  if (h >= 35 && unpaidAt(g) && playerAge(g) >= 14 && !sceneQueued(g, 'arrest') && rng.chance((h - 25) / 110)) {
+  if (h >= 35 && unpaidAt(g) && playerAge(g) >= 14 && !sceneQueued(g, 'arrest') && !trailLost(g, place) && rng.chance((h - 25) / 110)) {
     queueScene(g, 'arrest', {}, { first: true });
     return;
   }

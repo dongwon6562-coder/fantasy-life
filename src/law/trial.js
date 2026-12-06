@@ -2,7 +2,7 @@
 // 체포 장면에 "재판을 청한다"를 붙여, 붙잡힌 뒤 바로 감옥으로 가는 대신 법정에 설 수 있게 한다.
 import { J } from '../narrative/text.js';
 import { L, defineScene, queueScene, note, chron, stress, check, SCENES } from '../adventure/core.js';
-import { crimeState, CRIMES, sentenceAt, lawAt, jail, reportCrime, isJailed } from '../crime.js';
+import { crimeState, CRIMES, sentenceAt, lawAt, jail, reportCrime, isJailed, loseTrail } from '../crime.js';
 import { queueDuel, registerDuelEnd } from '../duel/registry.js';
 import { faithState } from '../faith/index.js';
 import { deed } from '../repute/index.js';
@@ -261,6 +261,7 @@ if (AR && !AR.lawWrapped) {
     const worst = recs.reduce((a, r) => (CRIMES[r.c].sev > CRIMES[a.c].sev ? r : a), recs[0]);
     const c = openCase(g, { role: 'accused', charge: 'crime', crime: true, crimeName: CRIMES[worst.c].name, guilty: true, evidence: 30 + (cr.heat[pl] ?? 0) * 0.4 + recs.length * 5 });
     askTrial(g, c);
+    loseTrail(g, pl, 6); // 59단계: 재판을 기다리는 동안 같은 죄로 또 붙잡지 않는다
     return `"재판을 받겠소." 경비대장이 얼굴을 찌푸렸지만 법은 법이다. ${lawOf(pl).court}에 이름이 올랐다. 재판 날까지 고장을 떠나지 말라는 말을 들었다.`;
   };
 }

@@ -2,6 +2,7 @@
 // 나라마다 법(범죄 처벌, 신분), 종교, 말과 이름, 물가, 받아 주는 직업이 다르다.
 // 국경 통과, 추방, 망명, 거주와 귀화. 지도 화면은 아래 "화면용" export를 쓴다.
 import { J } from '../narrative/text.js';
+import { seenTimes } from '../narrative/again.js';
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { playerAge, gainStat, gainSkill, circleOf } from '../game.js';
@@ -208,12 +209,16 @@ defineScene('border', {
   text: (g, s) => {
     const R = RS(g);
     const r = REALMS[s.to];
-    const lines = [BORDER_LINE[s.to] ?? ''];
+    // 59단계: 같은 나라 국경은 두 번째부터 짧게 (레오니아 국경 글이 한 삶에 17번 똑같이 뜨던 것)
+    const k = seenTimes(g, `border_${s.to}`);
+    const nm = realmShort(s.to);
+    const again2 = [`다시 ${nm} 국경 초소다. 낯익은 깃발이 걸려 있다.`, `${nm} 국경. 병사들이 짐마차 줄을 하나씩 세운다.`, `${J(nm, "으로/로")} 드는 길목. 지난번과 다른 병사가 장부를 들고 서 있다.`, `또 ${nm} 국경이다. 길가 돌기둥에 지나간 사람들이 새긴 이름이 빼곡하다.`];
+    const lines = [k === 0 ? (BORDER_LINE[s.to] ?? '') : again2[(k - 1) % again2.length]];
     if (bannedLeft(g, s.to)) lines.push(`나는 이 나라에서 쫓겨난 몸이다. 앞으로 ${Math.ceil(bannedLeft(g, s.to) / 12)}해는 들어올 수 없다. 얼굴을 알아보면 끝이다.`);
     else if (treatmentIn(g, s.to) === 'banned') lines.push(RACE_BAN_LINE[s.to] ?? '병사가 내 얼굴을 보더니 창을 가로질렀다. 이 나라는 나 같은 종족을 들이지 않는다.');
     else if (atWarWith(g, s.to)) lines.push(`지금은 전쟁 중이다. ${realmShort(R.citizen)} 사람은 모두 첩자로 의심받는다.`);
     if (s.to === 'holy' && g.flags?.faith !== 'devout') lines.push('믿음이 얕은 외지인은 이곳에서 오래 붙잡혀 있곤 한다.');
-    lines.push(`통행세는 은화 ${tollOf(g, s.to)}닢. ${r.law.sum}`);
+    lines.push(k === 0 ? `통행세는 은화 ${tollOf(g, s.to)}닢. ${r.law.sum}` : `통행세는 은화 ${tollOf(g, s.to)}닢.`);
     return lines.filter(Boolean).join(' ');
   },
   choices: (g, s) => {
@@ -397,7 +402,7 @@ ACTIONS.push({
   name: '관청에 가 보기',
   icon: 'scroll',
   desc: '이 나라의 관청에서 거주 신고, 귀화, 망명을 알아본다. 나라마다 받아 주는 조건이 다르다.',
-  available: (g) => isAdult(g) && !traveling(g) && !isJailed(g) && isForeigner(g) && !sceneQueued(g, 'realm_office'),
+  available: (g) => isAdult(g) && !traveling(g) && !isJailed(g) && isForeigner(g) && !sceneQueued(g, 'realm_office') && mi(g) >= (RS(g).officeRest ?? 0),
   run(g, rng) { queueScene(g, 'realm_office'); return opener(g, 'realm_office', rng); },
 });
 
@@ -409,8 +414,11 @@ defineScene('realm_office', {
     const R = RS(g);
     const why = naturalizeBlock(g, realm);
     const accent = accentOf(g);
+    // 59단계: 나라 설명은 그 나라 관청에 처음 갔을 때만 (같은 글이 한 삶에 14번 뜨던 것)
+    const k = seenTimes(g, `office_${realm}`);
+    const AG = ['관청 줄은 오늘도 길다. 서기가 낯익은 얼굴이라는 듯 턱짓을 했다.', '같은 창구, 같은 서기. 서류 더미만 조금 높아졌다.', `${realmShort(realm)}의 관청 문턱을 또 넘었다. 벽의 공고문이 몇 장 바뀌었다.`];
     return [
-      `${r.name}. 다스리는 이는 ${rulerNow(g, realm, r)}. ${r.status}`,
+      k === 0 ? `${r.name}. 다스리는 이는 ${rulerNow(g, realm, r)}. ${r.status}` : AG[(k - 1) % AG.length],
       `귀화: ${r.naturalize.how}${why ? ` 아직은 안 된다. ${why}.` : ' 지금 신청할 수 있다.'}`,
       R.asylum === realm ? '이 나라는 나를 망명자로 받아 주었다.' : '',
       accent ? `서기가 내 ${J(accent, '을/를')} 듣고 눈썹을 올렸다.` : '',
@@ -432,7 +440,7 @@ defineScene('realm_office', {
     const realm = currentRealm(g);
     const r = REALMS[realm];
     const R = RS(g);
-    if (key === 'leave' || !r) return '서류 더미와 긴 줄을 보고 발길을 돌렸다.';
+    if (key === 'leave' || !r) { R.officeRest = mi(g) + 6; return '서류 더미와 긴 줄을 보고 발길을 돌렸다.'; } // 59단계: 그냥 돌아온 뒤 반년은 다시 가지 않는다
     if (key === 'naturalize') {
       if (naturalizeBlock(g, realm)) return '서기가 서류를 밀어냈다. 조건이 모자랐다.';
       g.player.money -= r.naturalize.fee ?? 0;
