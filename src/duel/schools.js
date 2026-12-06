@@ -203,6 +203,7 @@ export function hallMaster(g, school, place, who) {
 export const poolName = (rng, school) => rng.pick(NAME_POOL[school] ?? NAME_POOL.yusu);
 
 // 지금 있는 곳에서 배울 수 있는 유파와 스승
+export const MASTER_EXTRA = [];
 export function mastersHere(g) {
   const out = [];
   const pl = here(g);
@@ -238,6 +239,8 @@ export function mastersHere(g) {
       out.push({ school, id: null, name: m.name, skill: m.skill, who: t.who, hall: true });
     }
   }
+  // 61단계: 다른 갈래가 더하는 스승 (마을 퇴역병·도시 도장, src/swordway/). 앞의 스승 목록을 보고 더할지 정한다
+  for (const f of MASTER_EXTRA) { const m = f(g, pl, out); if (m) out.push(m); }
   // 우리 집안이 세운 유파 (세운 사람이 가르치거나, 그 도장이 남아 있으면)
   const own = g.swordhall?.own;
   if (own && own.place === pl && own.pupils > 0 && !own.mine) out.push({ school: own.base, id: null, name: own.headName ?? own.name, skill: Math.min(85, 50 + own.fame / 3), who: `${own.name} 도장`, house: true, houseName: own.name });
@@ -272,7 +275,8 @@ ACTIONS.push(
       const m = myMaster(g);
       if (!m) return '스승을 찾아갔지만 자리에 없었다. 혼자 형을 몇 번 휘두르다 돌아왔다.';
       g.player.fatigue = Math.min(100, g.player.fatigue + 15);
-      const bonus = 1.4 + Math.min(0.8, m.skill / 100);
+      // 61단계: 마을 퇴역병·도시 도장(cap)은 그 높이를 넘으면 가르칠 것이 적다
+      const bonus = (1.4 + Math.min(0.8, m.skill / 100)) * (m.cap != null && g.player.skills.sword >= m.cap ? 0.3 : 1);
       const sc = SCHOOLS[schoolOf(g)];
       const k = gainSkill(g, 'sword', bonus, sc.stat);
       const st = gainStat(g, sc.stat, 0.4);
@@ -289,7 +293,8 @@ ACTIONS.push(
       if (g.player.skills.sword < RANK_NEED[r + 1]) return false;
       if (r + 1 === 3 && !(g.player.manaAwakened && g.player.mana >= 40) && g.player.stats.wil < 75) return false;
       if (r + 1 === 4 && !(SCHOOLS[schoolOf(g)].seat ?? ['leocast']).includes(here(g))) return false; // 검왕은 그 유파의 본산에서
-      return !!myMaster(g);
+      const mm = myMaster(g);
+      return !!mm && !(mm.maxRank != null && r + 1 > mm.maxRank); // 61단계: 마을 퇴역병은 숙련까지, 도시 도장은 상급까지 인정한다
     },
     run(g, rng) {
       const m = myMaster(g);

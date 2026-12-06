@@ -95,7 +95,8 @@ for (const [i, path] of PATH_IDS.entries()) {
   ok(n >= 15, '길 장면이 너무 적다', path, n);
   ok(n <= 50, '길 장면이 너무 많다', path, n);
   ok(cnt.take >= 1 && w.master != null, '스승을 모시지 못했다', path);
-  ok(Object.values(dec).every((x) => x.size >= 4), '10년에 갈래가 적다', path);
+  // 61단계 도우미4: 마지막 달에 45살이 되면 넷째 10년(한 달뿐)이 생겨 갈래 하나로 잡혔다. 다 채운 10년만 본다
+  ok(Object.entries(dec).every(([d, x]) => Number(d) >= 3 || x.size >= 4), '10년에 갈래가 적다', path);
   if (bad(pathfolkLine(g) ?? '없음') || /NaN|undefined/.test(JSON.stringify(pathfolkInfo(g)))) fail('화면 글', path, pathfolkLine(g), JSON.stringify(pathfolkInfo(g)));
 }
 

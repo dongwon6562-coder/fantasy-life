@@ -130,7 +130,8 @@ HOOKS.afterMonth.push((g) => {
     if (!under(w)) continue;
     const m = aliveP(g, w.master);
     if (!m) continue;
-    if ((m.place ?? 'ern') !== here(g) && !traveling(g)) { w.apart += 1; if (w.apart >= 18) { w.sent = mi(g); log(g, `길이 갈라져 ${PATHS[path].mw} ${m.name}의 곁을 떠났다.`); } }
+    // 61단계 도우미4: 스승이 먼 길(away)에 나가 있어도 곁을 떠난 셈이다. 전에는 스승이 몇 해씩 나가 있으면 배움도 하산도 없이 묶여 있었다
+    if (((m.place ?? 'ern') !== here(g) || m.away) && !traveling(g)) { w.apart += 1; if (w.apart >= 18) { w.sent = mi(g); log(g, `길이 갈라져 ${PATHS[path].mw} ${m.name}의 곁을 떠났다.`); } }
     else w.apart = 0;
   }
   if (!best || playerAge(g) < 14) return;

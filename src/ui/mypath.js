@@ -91,14 +91,15 @@ function swordPath(g) {
   const out = { id: 'sword', name: '검', level: sc && rk >= 0 ? `${schoolName(g)} ${RANKS[rk]}` : `검술 ${skill}`, next: null, bars: [], learn: null, block: null };
   if (sc && rk >= 0 && rk + 1 < RANKS.length) { out.next = RANKS[rk + 1]; out.bars = [{ k: '검술', have: skill, need: RANK_NEED[rk + 1] }]; }
   else if (!sc) { out.next = '유파 입문'; out.bars = [{ k: '검술', have: skill, need: Math.max(skill, 25) }]; }
-  const here = ['sword_school_join', 'sword_school_train', 'sword_rank_test', 'sword_father', 'sword_spar', 'sword_guard'].filter((id) => can(g, id));
+  // 61단계 도우미4: 마을 퇴역병·도시 도장·혼자 형 수련(src/swordway/)도 배울 곳이다
+  const here = ['sword_school_join', 'sword_school_train', 'sword_rank_test', 'sword_hall', 'sword_veteran', 'sword_father', 'sword_hall_travel', 'sword_drill', 'sword_spar', 'sword_guard'].filter((id) => can(g, id));
   const masters = safe(() => mastersHere(g), []) ?? [];
   if (here.length) out.learn = `여기서: ${here.slice(0, 3).map(actName).join(', ')}${masters.length ? ` · 스승 ${masters.slice(0, 2).map((m) => m.name).join(', ')}` : ''}`;
   else {
     const spots = nearest(g, Object.values(TEACH).flat().map((t) => t.place));
     out.learn = spots.length ? `검을 가르치는 곳: ${placesWord(g, spots)}` : '근처에 검을 가르칠 사람이 없다';
   }
-  if (!here.some((id) => id !== 'sword_spar' && id !== 'sword_guard') && skill >= 25 && !sc) out.block = '혼자 휘두르는 것으로는 검술이 30 언저리에서 멈춘다 · 유파나 스승이 있어야 한다';
+  if (!here.some((id) => !['sword_spar', 'sword_guard', 'sword_drill'].includes(id)) && skill >= 25 && !sc) out.block = '혼자 휘두르는 것으로는 검술이 30 언저리에서 멈춘다 · 유파나 스승이 있어야 한다';
   else if (sc && rk >= 0 && rk + 1 < RANKS.length && skill >= RANK_NEED[rk + 1] && !can(g, 'sword_rank_test')) out.block = `${RANKS[rk + 1]} 시험을 볼 만큼 됐다 · 유파 도장이 있는 고장에서 본다`;
   return out;
 }
@@ -109,12 +110,12 @@ function guildPath(g) {
   if (!f?.member) {
     if (playerAge(g) < 15 || ((g.player.skills.sword ?? 0) < 15 && !(L(g).fac?.adventurer))) return null;
     const hereSeat = seats.includes(L(g).place);
-    return { id: 'guild', name: '모험가', level: '길드에 들지 않음', next: 'F급 등록', bars: [], learn: hereSeat ? '여기 길드 지부에서 등록할 수 있다 (은화 2닢)' : `길드 지부: ${placesWord(g, nearest(g, seats))}`, block: null };
+    return { id: 'guild', name: '모험가', level: '길드에 들지 않음', next: 'F급 등록', bars: [], learn: hereSeat ? '여기 길드 지부에서 등록할 수 있다 (은화 2닢)' : can(g, 'guild_post') ? '여기 길드 연락소에서 등록할 수 있다 (은화 2닢)' : `길드 지부: ${placesWord(g, nearest(g, seats))}`, block: null };
   }
   const n = f.rank + 1, pow = Math.round(safe(() => playerPower(g), 0) ?? 0);
   const out = { id: 'guild', name: '모험가', level: `${F.ranks[f.rank]}급`, next: n < F.ranks.length ? `${F.ranks[n]}급` : null, bars: [], learn: null, block: null };
   if (out.next) out.bars = [{ k: '공적', have: Math.round(f.merit ?? 0), need: F.merit[n] }, { k: '실력', have: pow, need: F.power[n] }];
-  out.learn = seats.includes(L(g).place) ? '여기 길드 지부에서 의뢰와 등급 심사' : `길드 지부: ${placesWord(g, nearest(g, seats))}`;
+  out.learn = seats.includes(L(g).place) ? '여기 길드 지부에서 의뢰와 등급 심사' : can(g, 'guild_errand') ? '여기 길드 연락소에서 작은 의뢰와 등급 심사' : `길드 지부: ${placesWord(g, nearest(g, seats))}`;
   if (out.next && (f.merit ?? 0) >= F.merit[n] && pow < F.power[n]) out.block = `공적은 찼는데 실력이 모자라 심사에서 밀린다 (실력 ${pow}/${F.power[n]})`;
   return out;
 }
