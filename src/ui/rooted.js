@@ -13,6 +13,7 @@ import { REALMS } from '../realms/data.js';
 import { tongueLvl } from '../envoy/index.js';
 import { abroadInfo, abroadLine } from '../abroad/index.js';
 import { abroadJobInfo } from '../abroadjob/index.js';
+import { realmLifeInfo } from '../realmlife/index.js';
 import { J } from '../narrative/text.js';
 import { esc } from './util.js';
 import { MAP_INFO, MAP_MARKS } from '../art/map.js';
@@ -98,6 +99,9 @@ export function renderRealmLife(game) {
   // 도우미4 abroadJobInfo: 이 나라에서만 하는 일 (막힌 일은 무엇이 있어야 하는지)
   const aj = safe(() => abroadJobInfo(game));
   if (aj?.jobs?.length) rows.push(['일자리', `<div class="sm-chips">${aj.jobs.map((j) => chip('', j.name, j.why ? '' : 'up')).join('')}${aj.letter ? chip('', '소개장 있음', 'up') : ''}</div>${aj.jobs.some((j) => j.why) ? `<p class="note">${aj.jobs.filter((j) => j.why).map((j) => `${esc(j.name)}: ${esc(j.why)} 있어야`).join(' · ')}</p>` : ''}`]);
+  // 도우미3 realmLifeInfo: 이 나라 살림 사건을 몇 가지 겪었나, 최근 넷
+  const li = safe(() => realmLifeInfo(game));
+  if (li?.total && li.realm === x.id) rows.push(['살림', `<p class="note">이 나라 살림 ${li.here}/${li.total}가지를 겪었다</p>${li.recent?.length ? `<div class="sm-chips">${li.recent.map((r) => chip(r.kind, r.title)).join('')}</div>` : ''}`]);
   if (x.law) rows.push(['법', `<p class="note">${esc(x.law)}${x.homeLaw && x.homeLaw !== x.law ? `<br><small>${esc(x.homeName)}에서는: ${esc(x.homeLaw)}</small>` : ''}</p>`]);
   if (x.faith || x.status) rows.push(['풍습', `<p class="note">${x.faith ? `<b>${esc(x.faith)}</b> ${esc(x.faithDesc)} ` : ''}${esc(x.status)}</p>`]);
   // 도우미2 abroadInfo: 이웃이 받아 준 정도·고향 생각·벗·혼인 (이방인일 때)
