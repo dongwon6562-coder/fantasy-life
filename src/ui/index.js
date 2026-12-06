@@ -27,6 +27,7 @@ import { snapshot, diffSummary, summaryBody } from './summary.js';
 import { renderToday, revealSpans, bindTdPages } from './today.js';
 import { planScene, sameOutcome, foldHtml, sentences } from './seen.js';
 import { renderRealmLife, renderRealmNow, renderPlacesLived } from './rooted.js';
+import { renderMyPath, renderPathNow } from './mypath.js';
 import { renderPeople, bindPeople } from './people.js';
 import { yearFold, yearSpan } from './yearfold.js';
 import { applyPrefs, prefs, setPref, reducedMotion, revealOn, smoothOn, renderSettings, bindSettings } from './settings.js';
@@ -383,6 +384,7 @@ function renderSheet() {
         <p>${esc(family(game).name)}</p>
       </div>
     </div>
+    ${renderMyPath(game)}
     <div class="block">
       <h3>능력치</h3>
       ${STATS.map((s) => bar(s.name, p.stats[s.id])).join('')}
@@ -860,7 +862,7 @@ function renderGame() {
     // 55단계: 지난달과 같은 카드는 '그대로인 일' 한 줄로 접는다 (src/ui/samefold.js)
     const jobsRest = [renderCompanyNow(game, ui), renderFarmNow(game, ui), renderHerdNow(game, ui), renderCuisineNow(game, ui), renderApoNow(game, ui), renderBrewNow(game, ui), renderHarborNow(game, ui), renderClothNow(game, ui), renderBuilderNow(game, ui), renderCarrierNow(game, ui), renderCreditNow(game, ui), renderUndertakerNow(game, ui), renderSurveyNow(game, ui), renderMagejobNow(game, ui), renderBountyBoard(game), renderHunterNow(game, ui), renderInnNow(game, ui), renderWorkshop(game, ui)];
     const jobs = [renderJobNow(game, ui, { others: jobsRest.some((h) => h && h.trim()) }), ...jobsRest];
-    const stParts = [renderPrisonNow(game), renderBondageNow(game), renderMigrateNow(game), renderExileNow(game), renderLawNow(game), renderSecretNow(game), renderEnvoyNow(game), renderSpyNow(game, ui), renderHeistNow(game, ui), renderClaimNow(game, ui), renderRevoltNow(game), renderPoorNow(game), renderArmyNow(game), renderAftermathNow(game), renderDragonNow(game), renderHauntNow(game), renderExploreNow(game), renderFrontierNow(game), renderWildsNow(game), renderMineNow(game), renderHerdLine(game), renderTradeNow(game), renderWorksNow(game), renderNatureNow(game), renderManaNow(game), renderRelicNow(game), renderAgelessNow(game), renderSpiritNow(game), renderHealthNow(game), renderMysteryNow(game), renderOmenNow(game), renderLineageNow(game), renderSchoolNow(game), renderTroupeNow(game), renderRitesNow(game), renderRealmNow(game), renderNeighborNow(game)];
+    const stParts = [renderPrisonNow(game), renderBondageNow(game), renderMigrateNow(game), renderExileNow(game), renderLawNow(game), renderSecretNow(game), renderEnvoyNow(game), renderSpyNow(game, ui), renderHeistNow(game, ui), renderClaimNow(game, ui), renderRevoltNow(game), renderPoorNow(game), renderArmyNow(game), renderAftermathNow(game), renderDragonNow(game), renderHauntNow(game), renderExploreNow(game), renderFrontierNow(game), renderWildsNow(game), renderMineNow(game), renderHerdLine(game), renderTradeNow(game), renderWorksNow(game), renderNatureNow(game), renderManaNow(game), renderRelicNow(game), renderAgelessNow(game), renderSpiritNow(game), renderHealthNow(game), renderMysteryNow(game), renderOmenNow(game), renderLineageNow(game), renderSchoolNow(game), renderTroupeNow(game), renderRitesNow(game), renderRealmNow(game), renderPathNow(game), renderNeighborNow(game)];
     const { open, same } = sameFold(game, [...jobs, ...stParts]);
     const isOpen = new Set(open);
     const st = nowCards(stParts.filter((h) => isOpen.has(h))) + renderSame(same);
