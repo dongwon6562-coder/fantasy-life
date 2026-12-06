@@ -201,6 +201,7 @@ function leave(g, rng, ev, S, why) {
 function comeBack(g, rng, ev, S) {
   const now = mi(g);
   const fam = mine(g);
+  const wentToCity = (p) => /도시에서 일을 찾겠다며/.test(p.history?.at(-1)?.text ?? '');
   const away = g.people.filter((p) => p.alive && p.away && !p.isPlayer && !fam.has(p.id));
   // 흉년·돌림병으로 떠난 집: 형편이 풀리고 한 해 넘게 지났으면
   const heads = away.filter((p) => ['famine', 'plague'].includes(p.leftWhy) && now - (p.leftAt ?? now) >= 12 && ageYears(p) >= 15 && !p.backAt);
@@ -208,7 +209,8 @@ function comeBack(g, rng, ev, S) {
   if (heads.length && !hard(g) && rng.chance(0.08)) h = rng.pick(heads);
   else {
     // 59단계 도우미2: 싸움터에 끌려간 사람(p.drafted)은 도시로 간 사람이 아니다. 전쟁이 끝나야 돌아온다(aftermath)
-    const city = away.filter((p) => !p.leftWhy && !p.nb?.left && !p.backAt && !p.drafted && ageYears(p) >= 20 && ageYears(p) <= 50 && now - (p.leftAt ?? p.awayAt ?? 0) >= 36 && p.job !== 'adventurer');
+    // 59단계 도우미3: 감옥·바다·빚 종살이·교단 같은 다른 away 갈래도 걸리지 않게, 마지막 기록이 '도시에서 일을 찾겠다며 떠났다'인 사람만
+    const city = away.filter((p) => !p.leftWhy && !p.nb?.left && !p.backAt && !p.drafted && wentToCity(p) && ageYears(p) >= 20 && ageYears(p) <= 50 && now - (p.leftAt ?? p.awayAt ?? 0) >= 36 && p.job !== 'adventurer');
     if (city.length && rng.chance(0.012)) { h = rng.pick(city); kind = 'city'; }
   }
   if (!h) return false;
