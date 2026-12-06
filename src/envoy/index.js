@@ -156,6 +156,7 @@ ACTIONS.push({
   available: (g) => playerAge(g) >= 12 && alive(g) && free(g) && !!studyTongue(g) && mi(g) - V(g).tongueAt >= 2,
   run(g, rng) {
     const t = studyTongue(g);
+    if (!t) return '배울 만한 말을 쓰는 사람을 찾지 못했다. 귀만 열어 두었다.';
     const v = V(g);
     v.tongueAt = mi(g);
     tired(g, 5);
@@ -167,7 +168,7 @@ ACTIONS.push({
     if (before < 55 && now >= 55) return `${TONGUES[t]}로 쓴 공문을 사전 없이 읽었다. 거기 적힌 존댓말의 층이 일곱 개라는 것도 알았다.`;
     return rng.pick([
       `${TONGUES[t]}의 동사 끝을 외웠다. 같은 말이 높이는 말도 되고 꾸짖는 말도 된다.`,
-      `${TONGUES[t]}를 쓰는 늙은 짐꾼에게 술을 사고 하룻저녁 떠들었다. 반은 알아들었다.`,
+      `${J(TONGUES[t], '을/를')} 쓰는 늙은 짐꾼에게 술을 사고 하룻저녁 떠들었다. 반은 알아들었다.`,
       `${TONGUES[t]}로 된 노래를 따라 불렀다. 뜻은 모르고 소리만 맞혔다. 그래도 귀가 열린다.`,
     ]);
   },
