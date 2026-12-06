@@ -36,7 +36,7 @@ ACTIONS.push({
   desc: '장터에 새로 들어온 물건을 본다. 시대가 바뀌면 사는 모습도 바뀐다.',
   // 새 물건은 장날에나 들어온다: 한 번 보고 나면 반년은 지나야 다시 볼 거리가 있다
   available: (g) => playerAge(g) >= 12 && !traveling(g) && g.player.money >= 3 && !sceneQueued(g, 'era_shop')
-    && monthNow(g) - (E(g).lastShop ?? -99) >= 6 && shopList(g).some((id) => priceOf(g, id) <= g.player.money),
+    && monthNow(g) - (E(g).lastShop ?? -99) >= (shopList(g).some((id) => !(E(g).shown ?? []).includes(id)) ? 6 : 18) && shopList(g).some((id) => priceOf(g, id) <= g.player.money), // 59단계 도우미3: 처음 보는 물건이 없으면 한 해 반에 한 번
   run(g) {
     // 같은 달에 여러 칸을 골라도 좌판은 한 번만 연다
     if (sceneQueued(g, 'era_shop')) return '좌판을 한 바퀴 더 돌았다. 아까 본 물건들이 그대로 놓여 있었다.';
@@ -45,10 +45,19 @@ ACTIONS.push({
 });
 defineScene('era_shop', {
   title: () => '새 물건 좌판',
-  text: (g) => {
+  text: (g, s) => {
+    if (s?.__t) return s.__t; // 59단계 도우미3: 본 물건을 적는 글이라 같은 장면을 다시 그려도 한 번만 센다
     const list = shopList(g);
     const fresh = list.filter((id) => (g.history.inventions.length - 1 - g.history.inventions.indexOf(GOODS[id].need)) <= 0);
-    return `${fresh.length ? `${J(GOODS[fresh[0]].name, '이/가')} 새로 들어왔다고 사람들이 몰려 있다. ` : ''}${list.map((id) => `${GOODS[id].name}: ${GOODS[id].desc}`).join(' ')} 가진 돈은 은화 ${g.player.money}닢.`;
+    // 59단계 도우미3: 한 삶에 열여덟 번 같은 물건 풀이를 통째로 읽던 것. 풀이는 처음 본 물건만, 본 물건은 이름만 (본 것은 era.shown에 남긴다)
+    const shown = (E(g).shown ??= []), newOnes = list.filter((id) => !shown.includes(id)), old = list.filter((id) => shown.includes(id));
+    for (const id of newOnes) shown.push(id);
+    const head = fresh.length ? `${J(GOODS[fresh[0]].name, '이/가')} 새로 들어왔다고 사람들이 몰려 있다. ` : !newOnes.length ? ['지난번 그 좌판이다. 새로 든 물건은 없고, 값만 조금 달라졌다. ', '좌판 주인이 나를 알아보고 고개를 까딱한다. 늘 보던 물건들이 늘 보던 자리에 있다. ', '장날이라 좌판이 다시 섰다. 물건은 그대로다. ', '좌판 앞이 한산하다. 새것 구경도 몇 해 지나니 다들 시들한 모양이다. ', '상인이 먼지 앉은 물건을 털며 하품을 한다. '][(E(g).visits = (E(g).visits ?? 0) + 1) % 5] : '';
+    const descs = newOnes.map((id) => `${GOODS[id].name}: ${GOODS[id].desc}`).join(' ');
+    const rest = old.length ? `${newOnes.length ? '그 밖에 ' : ''}${old.map((id) => GOODS[id].name).join(', ')}${newOnes.length ? '도 있다.' : '.'}` : '';
+    const out = `${head}${descs}${descs && rest ? ' ' : ''}${rest} 가진 돈은 은화 ${g.player.money}닢.`;
+    if (s) s.__t = out;
+    return out;
   },
   choices: (g) => shopList(g).slice(0, 5).map((id) => ({ label: `${GOODS[id].name} (은화 ${priceOf(g, id)}닢)`, key: id })).concat([{ label: '구경만 한다', key: 'none' }]),
   resolve(g, rng, s, key) {

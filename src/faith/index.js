@@ -329,12 +329,20 @@ ACTIONS.push({
 ACTIONS.push({
   id: 'pilgrimage', name: '순례 길', icon: 'travel',
   desc: '내 신앙의 성지로 길을 떠난다. 몇 달이 걸리고 길은 위험하지만, 돌아오는 사람은 무언가를 얻는다.',
-  available: (g) => isAdult(g) && !traveling(g) && !F(g).pilgrim && F(g).devotion >= 30 && !!PILGRIM[F(g).god] && !sceneQueued(g, 'pilgrim_pick'),
+  // 59단계 도우미3: 한 삶에 서른 번 같은 첫 글로 열리던 것. '아직은 떠나지 않는다'를 고르거나 순례를 마치면 두 해는 쉰다(f.pilgrimNo)
+  available: (g) => isAdult(g) && !traveling(g) && !F(g).pilgrim && F(g).devotion >= 30 && !!PILGRIM[F(g).god] && !sceneQueued(g, 'pilgrim_pick') && mi(g) - (F(g).pilgrimNo ?? -99) >= 24,
   run(g) { queueScene(g, 'pilgrim_pick', {}); return '순례자의 지팡이와 조개껍데기 목걸이를 꺼내 보았다.'; },
 });
+// 59단계 도우미3: 처음 한 번만 긴 글, 다녀온 적이 있거나 미룬 적이 있으면 그에 맞는 한 줄 (연 횟수를 세므로 장면마다 한 번만 부른다)
+function pilgrimText(g) {
+  const f = F(g), went = f.pilgrimages?.length ?? 0, put = f.pilgrimPut ?? 0, k = (f.pilgrimOpen = (f.pilgrimOpen ?? 0) + 1);
+  if (went >= 1) return [`${godName(f.god)}의 성지 길은 한 번 걸어 본 길이다. 발바닥이 그 돌길을 기억한다.`, `순례를 다녀온 지 몇 해가 지났다. 지팡이 끝이 닳아 있다. 다시 갈까.`, `${went}번 다녀온 길이다. 갈 때마다 길동무 얼굴이 바뀌었다.`, `조개껍데기 목걸이가 바랬다. 성지에서 받아 온 것이다. 그 길이 다시 부른다.`, `장터에서 순례자 한 무리를 보았다. 저들 발걸음이 낯익다. 나도 저렇게 걸었다.`][k % 5];
+  if (put >= 1 || k >= 2) return [`지난번에는 지팡이를 도로 벽에 기대 두었다. 이번에는 어떨까.`, `떠나자고 마음먹은 게 몇 번째인지. 성지는 그사이에도 그 자리에 있다.`, `이웃 노인이 성지에 다녀왔다며 성수 한 병을 건넸다. 지팡이에 눈이 간다.`, `${godName(f.god)}의 축일 설교에서 순례 이야기가 나왔다. 사제가 나를 보는 것 같았다.`][k % 4];
+  return `${godName(f.god)}의 성지는 멀다. 길 위에서 죽는 순례자도 있다. 그래도 사람들은 간다.`;
+}
 defineScene('pilgrim_pick', {
   title: () => '어디로 순례를 떠날까',
-  text: (g) => `${godName(F(g).god)}의 성지는 멀다. 길 위에서 죽는 순례자도 있다. 그래도 사람들은 간다.`,
+  text: (g, s) => (s ? (s.__t ??= pilgrimText(g)) : pilgrimText(g)), // 같은 장면을 다시 그려도 한 번만 센다
   choices: (g) => {
     const f = F(g);
     if (traveling(g) || isJailed(g) || f.pilgrim) return [];
@@ -347,7 +355,7 @@ defineScene('pilgrim_pick', {
   },
   resolve(g, rng, s, key) {
     const f = F(g);
-    if (key === 'no') return '지팡이를 다시 벽에 기대 두었다.';
+    if (key === 'no') { f.pilgrimNo = mi(g); f.pilgrimPut = (f.pilgrimPut ?? 0) + 1; return '지팡이를 다시 벽에 기대 두었다.'; }
     const x = PILGRIM[f.god]?.[Number(key)];
     if (!x || traveling(g) || isJailed(g)) return '길을 떠날 수 없었다.';
     f.pilgrim = { to: x.place, at: mi(g) };
@@ -378,7 +386,7 @@ defineScene('pilgrim_end', {
   resolve(g, rng, s, key) {
     const f = F(g);
     const x = (PILGRIM[f.god] ?? []).find((p) => p.place === s.to);
-    f.pilgrim = null;
+    f.pilgrim = null; f.pilgrimNo = mi(g);
     f.pilgrimages.push(x?.name ?? PLACES[s.to]?.name ?? s.to);
     believe(g, 12); stress(g, -20);
     L(g).renown = (L(g).renown ?? 0) + 1;

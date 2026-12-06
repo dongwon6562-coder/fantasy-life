@@ -487,12 +487,21 @@ EVENTS.push({
   ],
 });
 EVENTS.push({
+  // 59단계 도우미3: 한 삶에 여덟 번, 늘 같은 늙은 행상이던 것. 세 번 넘게 본 사람에게는 덜 뜨고(0.3→0.15), 파는 사람과 첫마디를 돌린다
   id: 'haunt_cursed_buy', cooldown: 48, weight: 5,
-  chance: () => 0.3,
+  chance: (g) => ((g.evSeen?.haunt_cursed_buy ?? 0) >= 3 ? 0.15 : 0.3),
   cond: (g) => free(g) && isMarket(here(g)) && HS(g).items.length < 2,
-  prepare: (g, rng) => ({ kind: rng.pick(ITEM_IDS) }),
+  prepare: (g, rng) => ({ kind: rng.pick(ITEM_IDS), n: (g.evSeen?.haunt_cursed_buy ?? 0) + 1 }),
   title: '싸게 나온 물건',
-  text: (g, c) => `장터 구석의 늙은 행상이 천에 싼 것을 펼쳤다. ${ITEMS[c.kind].name}. 값을 들으니 터무니없이 싸다. 행상은 어서 넘기고 싶어 하는 얼굴이다. 손이 자꾸 그 물건에서 떨어진다.`,
+  text: (g, c) => {
+    const n = c.n ?? 1, nm = ITEMS[c.kind].name;
+    return [
+      `장터 구석의 늙은 행상이 천에 싼 것을 펼쳤다. ${nm}. 값을 들으니 터무니없이 싸다. 행상은 어서 넘기고 싶어 하는 얼굴이다. 손이 자꾸 그 물건에서 떨어진다.`,
+      `상복을 입은 젊은 과부가 좌판도 없이 바닥에 보자기를 깔았다. 보자기 위에 ${nm}. "남편 것이에요. 집에 두기가…" 말끝을 흐리며 값을 반으로 깎는다.`,
+      `전당포 주인이 나를 뒷방으로 불렀다. "물건 볼 줄 아는 사람한테만 보여 주는 거요." ${nm}. 찾으러 오는 사람이 없다고, 이번이 세 번째로 맡겨진 물건이라고 덧붙였다.`,
+      `또 그런 물건이다. 이번에는 떠돌이 고물상의 수레 맨 밑에서 나왔다. ${nm}. 고물상은 그 물건을 맨손으로 만지지 않고 집게로 집어 올렸다.`,
+    ][(n - 1) % 4];
+  },
   choices: [
     { label: '산다', show: (g, c) => canSpend(g, Math.round(ITEMS[c.kind].value * 0.25)), run: (g, rng, c) => { const cost = Math.round(ITEMS[c.kind].value * 0.25); if (!spend(g, cost)) return '돈이 모자랐다.'; gainItem(g, c.kind, null, rng.int(35, 65)); return `은화 ${cost}닢을 건넸다. 행상이 돈을 받자마자 짐을 쌌다. 물건을 품에 넣으니 가슴께가 서늘했다.`; } },
     { label: '어디서 난 물건인지 묻는다', run: (g, rng, c) => { if (check(rng, st(g, 'sen') + st(g, 'cha') / 2, 40)) return `행상이 한참 머뭇거리다 털어놓았다. 죽은 사람에게서 나온 것이라고. 세 번 팔았는데 세 번 돌아왔다고. ${ITEMS[c.kind].desc} 사지 않았다.`; return '행상은 "좋은 집안 물건"이라고만 했다. 어쩐지 꺼림칙해 사지 않았다.'; } },
@@ -527,7 +536,13 @@ EVENTS.push({
   cond: (g) => free(g) && (!!restlessHere(g) || HS(g).items.length > 0),
   prepare: (g) => ({ spot: restlessHere(g) }),
   title: '한밤의 소리',
-  text: (g, c) => { const s = c.spot ? spot(g, c.spot) : null; return s ? `자정 무렵 ${s.name} 쪽에서 소리가 났다. 개들이 일제히 짖다가 일제히 멎었다. 이웃집 창에 하나둘 불이 켜진다.` : `자정 무렵 궤짝 속 ${HS(g).items[0]?.name ?? '물건'} 쪽에서 무엇인가 긁는 소리가 났다. 방이 추웠다.`; },
+  // 59단계 도우미3: 늘 같은 두 글이던 것. 몇 번째 밤인지 따라 소리를 바꾼다
+  text: (g, c) => {
+    const s = c.spot ? spot(g, c.spot) : null, n = (g.evSeen?.haunt_night ?? 1) - 1;
+    if (s) return [`자정 무렵 ${s.name} 쪽에서 소리가 났다. 개들이 일제히 짖다가 일제히 멎었다. 이웃집 창에 하나둘 불이 켜진다.`, `${s.name} 쪽에서 또 소리가 난다. 이번에는 우는 소리다. 아이 같기도 하고 늙은이 같기도 하다. 이웃집 창은 켜지지 않는다. 다들 깨어 있으면서 불을 켜지 않는 것이다.`, `새벽녘, ${s.name} 쪽 길에 서리 발자국이 났다. 맨발이고, 우리 집 담 앞에서 멈췄다가 돌아간다.`, `${s.name} 쪽에서 문 두드리는 소리가 세 번 났다. 그쪽에는 문이 없다.`][n % 4];
+    const it = HS(g).items[0]?.name ?? '물건';
+    return [`자정 무렵 궤짝 속 ${it} 쪽에서 무엇인가 긁는 소리가 났다. 방이 추웠다.`, `또 궤짝이다. ${J(it, '을/를')} 넣어 둔 쪽에서 누가 숨을 쉬는 소리가 난다. 등잔불이 그쪽으로 눕는다.`, `잠결에 누가 이름을 불렀다. 눈을 뜨니 궤짝 뚜껑이 손가락 한 마디만큼 열려 있었다. 안에는 ${it}뿐이다.`, `밤새 ${J(it, '을/를')} 넣은 궤짝 위에 물방울이 맺혔다. 아침에 닦으니 손이 얼얼하게 차가웠다.`][n % 4];
+  },
   choices: [
     { label: '나가 본다', show: (g, c) => !!c.spot, run: (g, rng, c) => { const s = spot(g, c.spot); if (!at(g, s)) return '나가 보니 조용했다.'; queueScene(g, 'haunt_spot', { spot: c.spot }, { first: true }); return '등불을 들고 나섰다.'; } },
     { label: '기도하고 잔다', run: (g) => { if (g.faith) faithState(g).devotion = clamp(faithState(g).devotion + 1, 0, 100); stress(g, 2); return '이불 속에서 기도문을 외웠다. 소리는 새벽닭이 울 때 멎었다.'; } },
