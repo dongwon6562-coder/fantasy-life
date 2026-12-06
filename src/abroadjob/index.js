@@ -338,20 +338,21 @@ defineScene('fw_shift', {
 HOOKS.afterMonth.push((g) => {
   if (!g?.player || g.over || !free(g)) return;
   const realm = realmOf(here(g));
-  if (!REALM_JOBS[realm] || L(g).queue.length >= 2) return;
+  if (!REALM_JOBS[realm] || L(g).queue.length >= 3) return;
   const r = ownRng(g, 3);
   const job = L(g).job;
   if (!job) {
-    if (!jobsHere(g).length || sceneQueued(g, 'fw_offer') || !rested(g, 'ajob:offer', 3) || !r.chance(0.6)) return;
+    if (!jobsHere(g).length || sceneQueued(g, 'fw_offer') || !rested(g, 'ajob:offer', 2) || !r.chance(0.7)) return;
     mark(g, 'ajob:offer');
     A(g).n.offer++;
-    queueScene(g, 'fw_offer', {});
+    // 일 없는 이방인에게는 살림이 걸린 일이라 다른 장면보다 먼저 보인다
+    queueScene(g, 'fw_offer', {}, { first: true });
     // 첫 글/짧은 글을 고르려 고장 나라마다 본 수를 센다 (그리기에서 세면 다시 그릴 때 늘어난다)
     mark(g, `ajob:offer:${realm}`);
     return;
   }
   const list = SHIFT[job.id];
-  if (!list || job.place !== here(g) || sceneQueued(g, 'fw_shift') || !rested(g, `ajob:shift:${job.id}`, 9) || !r.chance(0.25)) return;
+  if (!list || L(g).queue.length >= 2 || job.place !== here(g) || sceneQueued(g, 'fw_shift') || !rested(g, `ajob:shift:${job.id}`, 9) || !r.chance(0.25)) return;
   const v = seen(g, `ajob:shift:${job.id}`) % list.length;
   mark(g, `ajob:shift:${job.id}`);
   queueScene(g, 'fw_shift', { job: job.id, v });
