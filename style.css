@@ -2964,3 +2964,15 @@ html.motion .td-pages.from-l > .td-track > .card { animation: td-from-l .28s cub
 .nb-row.k-loss .nb-kind, .nb-row.k-feud .nb-kind { color: #e3917f; border-color: rgba(227, 145, 127, .5); }
 .tn-head { margin: 0 0 6px; }
 .tn-why { margin: 0 0 8px; }
+
+/* 59단계 같은 장면 덜 보기: 전에 본 장면·지난번처럼 한 줄 */
+.ev-seen { min-width: 0; max-width: 100%; overflow: hidden; box-sizing: border-box; margin: 0 0 10px; border: 1px dashed var(--line); border-radius: 10px; padding: 6px 10px; background: rgba(255, 255, 255, .02); }
+.ev-seen summary { display: flex; gap: 8px; align-items: baseline; cursor: pointer; list-style: none; min-width: 0; color: var(--muted); font-size: 14px; }
+.ev-seen summary::-webkit-details-marker { display: none; }
+.ev-seen summary::after { content: '펼치기'; margin-left: auto; flex: none; font-size: 12px; color: var(--brass); }
+.ev-seen[open] summary::after { content: '접기'; }
+.ev-seen summary b { flex: none; font-weight: 600; color: var(--brass); }
+.ev-seen summary span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-seen[open] summary span { display: none; }
+.ev-seen p { margin: 8px 0 2px; line-height: 1.7; }
+.ev-seen.out-same { margin-top: 4px; }
