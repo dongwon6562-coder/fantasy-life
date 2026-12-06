@@ -11,6 +11,7 @@ import { PLACES } from '../places.js';
 import { realmStatus, realmOf, realmName, realmState, treatmentIn } from '../realms/index.js';
 import { REALMS } from '../realms/data.js';
 import { tongueLvl } from '../envoy/index.js';
+import { abroadInfo, abroadLine } from '../abroad/index.js';
 import { J } from '../narrative/text.js';
 import { esc } from './util.js';
 import { MAP_INFO, MAP_MARKS } from '../art/map.js';
@@ -95,7 +96,17 @@ export function renderRealmLife(game) {
   if (x.nat) rows.push(['시민권', `<p class="note">${esc(x.nat.how ?? '')}${x.nat.block ? ` <b class="warn">${esc(x.nat.block)}</b>` : ' <b class="good">조건은 다 채웠다</b>'}</p>`]);
   if (x.law) rows.push(['법', `<p class="note">${esc(x.law)}${x.homeLaw && x.homeLaw !== x.law ? `<br><small>${esc(x.homeName)}에서는: ${esc(x.homeLaw)}</small>` : ''}</p>`]);
   if (x.faith || x.status) rows.push(['풍습', `<p class="note">${x.faith ? `<b>${esc(x.faith)}</b> ${esc(x.faithDesc)} ` : ''}${esc(x.status)}</p>`]);
-  rows.push(['나를 보는 눈', `<p class="note"><b class="${x.treatWord[1] === 'down' ? 'warn' : x.treatWord[1] === 'up' ? 'good' : ''}">이곳 사람들은 ${esc(J(x.race, '을/를'))} ${esc(x.treatWord[0])}</b></p>`]);
+  // 도우미2 abroadInfo: 이웃이 받아 준 정도·고향 생각·벗·혼인 (이방인일 때)
+  const ab = safe(() => abroadInfo(game));
+  const tw = x.treatWord;
+  const raceLine = x.treat === 'normal' ? '' : `<b class="${tw[1] === 'down' ? 'warn' : tw[1] === 'up' ? 'good' : ''}">이곳 사람들은 ${esc(J(x.race, '을/를'))} ${esc(tw[0])}</b>`;
+  if (ab?.stranger && ab.acceptWord) {
+    const acc = Math.max(0, Math.min(100, ab.accept ?? 0));
+    rows.push(['나를 보는 눈', `<div class="rl-tongue">${bar(acc)}<span>${esc(ab.acceptWord)}</span></div>${raceLine ? `<p class="note">${raceLine}</p>` : ''}${ab.friend || ab.wed || ab.belong ? `<p class="note">${[ab.belong ? '<b class="good">이제 이 고장 사람이다</b>' : '', ab.wed ? '이 나라 사람과 혼인했다' : '', ab.friend ? `벗 ${esc(ab.friend)}` : ''].filter(Boolean).join(' · ')}</p>` : ''}`]);
+    if (ab.homesickWord) rows.push(['고향', `<p class="note">${ab.homesick >= 40 ? `<b class="warn">${esc(ab.homesickWord)}</b>` : esc(ab.homesickWord)}${ab.homeName ? ` <small>(${esc(ab.homeName)})</small>` : ''}</p>`]);
+  } else {
+    rows.push(['나를 보는 눈', `<p class="note">${raceLine || `이곳 사람들은 ${esc(J(x.race, '을/를'))} 여느 사람처럼 본다`}</p>`]);
+  }
   for (const fn of REALM_LIFE_ROWS) for (const [k, v] of safe(() => fn(game, x.id), []) ?? []) rows.push([k, `<p class="note">${esc(v)}</p>`]);
   const others = lived.length > 1 ? `<details class="pl-more"><summary>살아 본 고장 ${lived.length}곳</summary>${livedChips(game, lived)}</details>` : '';
   return `<section class="card realm-life">
@@ -126,6 +137,8 @@ export function realmLines(g) {
   out.push(...desc);
   if (x.treat === 'wary' || x.treat === 'scorn') out.push(`가게 주인이 ${x.race}인 나를 보고 값을 한 번 더 불렀다.`);
   if (x.treat === 'welcome') out.push(`이곳 사람들은 ${x.race}에게 먼저 인사를 건넨다.`);
+  const al = safe(() => abroadLine(g));
+  if (al) out.push(String(al).replace(new RegExp(`^(${[x.short, x.name].filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\s*`), ''));
   for (const fn of REALM_LINES) out.push(...(safe(() => fn(g, x.id), []) ?? []));
   return out.filter(Boolean);
 }
