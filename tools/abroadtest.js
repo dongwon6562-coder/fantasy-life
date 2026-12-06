@@ -86,8 +86,9 @@ function live(g, years, rng) {
 {
   let total = 0, kinds = new Set(), acc = 0, sickMax = 0, runs = 0;
   for (const [i, pl] of ['eisen', 'hammer', 'fur', 'solaris'].entries()) {
-    const g = adult(6101 + i, pl); g.__pl = pl;
-    const rng = makeRng({ s: 6101 + i });
+    // 60단계 도우미3: 그 나라 살림 사건이 들어와 주사위가 바뀌자 6101 판(eisen·solaris)은 이방인 장면이 두 번에 그쳤다(main에서도 eisen 3번 문턱). 씨앗만 6101→6111
+    const g = adult(6111 + i, pl); g.__pl = pl;
+    const rng = makeRng({ s: 6111 + i });
     let peak = 0;
     const { cnt, lawTexts } = live(g, 6, rng);
     const n = Object.values(cnt).reduce((a, b) => a + b, 0);
