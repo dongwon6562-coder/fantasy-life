@@ -1,6 +1,7 @@
 // 망자와 저주 속에서 사는 일: 흉한 자리를 찾아가 지켜보고, 사연을 캐고, 넋을 달래거나 무덤을 턴다.
 // 시골 영매에게 죽은 어른의 말을 청하고, 넋 달래는 법을 배워 굿을 해 주거나 겁을 주고 부적을 판다.
 // 저주받은 물건과 집안의 저주를 떼어 내고, 아주 드물게 봉인의 힘이 들어찬 망령과 마주한다.
+import { mark, turn, rested } from '../fresh/index.js';
 import { ACTIONS } from '../actions.js';
 import { EVENTS, check, injure } from '../events/core.js';
 import { J, hasBatchim } from '../narrative/text.js';
@@ -249,7 +250,8 @@ function wraithDown(g, id, text) {
 ACTIONS.push({
   id: 'haunt_medium', name: '영매를 찾아간다', icon: 'pray',
   desc: '대지의 어머니와 조상을 모시는 시골 영매를 찾아간다. 죽은 어른의 말을 청하거나, 집안의 저주를 묻거나, 넋 달래는 법을 배운다. 진짜도 있고 사기꾼도 있다.',
-  available: (g) => free(g) && !!mediumOf(g, here(g)) && !sceneQueued(g, 'haunt_medium'),
+  // 59단계 도우미3: 한 삶에 스무 번 같은 방 글을 읽던 것. 한 번 다녀오면 반년은 쉬고(fresh rested), 두 번째부터 방 글을 돌린다
+  available: (g) => free(g) && !!mediumOf(g, here(g)) && !sceneQueued(g, 'haunt_medium') && rested(g, 'haunt_medium', 6),
   run(g) { const m = MEDIUMS[here(g)]; queueScene(g, 'haunt_medium', { place: here(g) }, { first: true }); return `${J(m.name, '을/를')} 찾았다. ${m.open ? '문 앞에 사람들이 줄을 서 있다.' : '해가 진 뒤에 뒷문으로 오라고 했다.'}`; },
 });
 const lastGrave = (g) => [...(g.elder ? elderState(g).graves : [])].reverse().find((x) => x.byPlayer && x.kind !== 'ash') ?? null;
@@ -258,7 +260,12 @@ defineScene('haunt_medium', {
   text: (g, s) => {
     const M = MEDIUMS[s.place];
     if (!M) return '영매는 떠나고 없었다.';
-    return `${M.open ? '연기 자욱한 방에 말린 풀과 짐승 뼈가 걸려 있다.' : '창을 가린 좁은 방. 교단의 눈을 피해 사는 사람이다.'} 영매는 손님의 손을 먼저 잡아 본다. ${medium(g) >= 30 ? '이제 나는 손 잡는 법만 보고도 이 사람이 무엇을 하는지 조금은 안다.' : ''}`.trim();
+    if (s.__t) return s.__t;
+    const n = mark(g, 'haunt_medium');
+    const room = n <= 1 ? `${M.open ? '연기 자욱한 방에 말린 풀과 짐승 뼈가 걸려 있다.' : '창을 가린 좁은 방. 교단의 눈을 피해 사는 사람이다.'} 영매는 손님의 손을 먼저 잡아 본다.`
+      : turn(g, 'haunt_medium', M.open ? ['또 그 연기 자욱한 방이다. 영매가 나를 알아보고 턱짓으로 자리를 가리킨다.', '오늘은 먼저 온 손님이 울고 있다. 영매는 그 손님의 손을 놓지 않은 채 나에게 기다리라고 눈짓한다.', '짐승 뼈 하나가 새로 걸렸다. 영매는 말없이 내 손을 끌어다 잡는다.'] : ['뒷문을 세 번 두드렸다. 전처럼 한참 뒤에야 빗장이 풀린다.', '좁은 방에 촛불이 하나 줄었다. 요즘 심문관이 이 골목을 돈다고, 영매가 목소리를 낮춘다.', '영매는 내 얼굴을 보자 한숨을 쉬었다. "또 왔구려." 그래도 손은 내민다.']);
+    s.__t = `${room} ${medium(g) >= 30 ? '이제 나는 손 잡는 법만 보고도 이 사람이 무엇을 하는지 조금은 안다.' : ''}`.trim();
+    return s.__t;
   },
   choices: (g, s) => {
     const m = mediumOf(g, s.place);
