@@ -5,7 +5,8 @@
 // renderMyPath(game): '나' 화면 맨 위 '내 길' 덩이. renderPathNow(game): 이번 달 한 줄(막혔을 때, 같은 까닭은 한 해에 한 번)
 // 다른 갈래가 더할 자리: PATH_HOOKS.push((g, path) => ({ learn?, block?, extra?: [줄] }))  (도우미2·3·4 정보 함수)
 import { ACTIONS } from '../actions.js';
-import { circleOf, playerAge } from '../game.js';
+import { circleOf, playerAge, CIRCLE_MANA, CIRCLE_SKILL } from '../game.js';
+import { magicPathInfo } from '../magic/path.js';
 import { L } from '../adventure/core.js';
 import { PLACES, travelMonths } from '../places.js';
 import { living } from '../npc.js';
@@ -17,10 +18,18 @@ import { esc } from './util.js';
 
 const safe = (fn, d = null) => { try { return fn() ?? d; } catch (e) { console.error(e); return d; } };
 const mi = (g) => g.date.year * 12 + g.date.month;
-// game.js의 서클 문턱과 같아야 한다 (거기서 내보내지 않아 여기 옮겨 둠)
-const CIRCLE_MANA = [0, 15, 40, 80, 140, 230, 360, 540, 800, 1200];
-const CIRCLE_SKILL = [0, 15, 30, 45, 60, 72, 84, 93, 98, 100];
 export const PATH_HOOKS = [];
+// 61단계 도우미3: 스승 찾기·마탑 입문·헌책 마법서 (src/magic/path.js). 여기서 되는 일을 배울 곳에 더하고, 배울 곳이 생겼으면 '혼자로는 더디다'를 뗀다
+const MP_ACTS = ['magic_teacher', 'magic_towerwork', 'magic_tower', 'magic_book', 'magic_bookshop', 'magic_seek'];
+PATH_HOOKS.push((g, path) => {
+  if (path.id !== 'magic' || !g.player.manaAwakened) return null;
+  const mine = MP_ACTS.filter((id) => can(g, id)).map(actName);
+  const info = magicPathInfo(g), out = {};
+  if (mine.length) out.learn = path.learn?.startsWith('여기서: ') ? `${path.learn}, ${mine.slice(0, 2).join(', ')}` : `여기서: ${mine.slice(0, 3).join(', ')}`;
+  if (info.where && path.block?.includes(' · 스승 없이')) out.block = path.block.replace(' · 스승 없이 혼자로는 더디다', '');
+  if (info.press >= 1.3 && path.block) out.extra = ['넘치는 마력이 배움을 조금 밀어 준다'];
+  return out;
+});
 
 const can = (g, id) => !!safe(() => ACTIONS.find((a) => a.id === id)?.available?.(g), false);
 const actName = (id) => ACTIONS.find((a) => a.id === id)?.name ?? id;
