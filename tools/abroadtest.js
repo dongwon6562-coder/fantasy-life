@@ -101,7 +101,9 @@ function live(g, years, rng) {
     console.log(`${pl} 여섯 해: 이방인 장면 ${n}번 ${JSON.stringify(cnt)}, 받아 줌 ${info.accept}, 향수 ${info.homesick}, 말 ${Math.round(info.tongue)}`);
     ok(n >= 3, '이방인 장면이 너무 적다', pl, n);
     ok(n <= 18, '이방인 장면이 너무 많다', pl, n);
-    for (const x of [info.acceptWord, info.homesickWord, abroadLine(g)]) if (bad(x)) fail('화면 글', pl, x);
+    // 60단계 도우미4: 그 나라 일을 얻어 여섯 해 안에 귀화하면 더는 이방인이 아니라 한 줄이 없다(null)
+    for (const x of [info.acceptWord, info.homesickWord, ...(isStranger(g) ? [abroadLine(g)] : [])]) if (bad(x)) fail('화면 글', pl, x);
+    if (!isStranger(g)) console.log(`  ${pl}: 귀화함 (${realmState(g).citizen})`);
   }
   ok(kinds.size >= 5, '갈래가 적다', [...kinds]);
   ok(runs === 0 || acc / runs > 25, '받아 주기가 오르지 않는다', acc / Math.max(1, runs));
