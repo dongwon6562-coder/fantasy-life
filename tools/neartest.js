@@ -28,6 +28,11 @@ import { AG, genInfo, changedLines } from '../src/aftergen/index.js';
 import { heirsOf, becomeHeir } from '../src/heir.js';
 import { TF, townInfo, townLine } from '../src/townflow/index.js';
 import { living } from '../src/npc.js';
+import { EVENTS } from '../src/events/core.js';
+import { skyEvent } from '../src/stars/index.js';
+import { OS } from '../src/omen/state.js';
+import { ACTIONS } from '../src/actions.js';
+import { SCENES } from '../src/adventure/core.js';
 
 const T0 = Date.now();
 SCENE_STRICT.on = true;
@@ -339,6 +344,54 @@ const next = (g) => { g.date.month = g.date.month % 12 + 1; if (g.date.month ===
   const info = townInfo(h);
   check(info.pop > 0 && info.target >= 34 && info.houses && info.shops.length && info.recent.length && ['grow', 'shrink', 'steady'].includes(info.trend), `townInfo ${JSON.stringify(info).slice(0, 200)}`);
   check(townLine(h) === null || typeof townLine(h) === 'string', 'townLine');
+}
+
+// 59단계: 같은 장면 덜 보기 (세상·사건·마법·신앙)
+{
+  // 사건을 pickEvent와 같은 차례로 띄운다: prepare → 본 횟수 +1 → text
+  const fire = (g, id) => { const e = EVENTS.find((x) => x.id === id); const ctx = e.prepare ? e.prepare(g, makeRng({ s: 59 })) ?? {} : {}; (g.evSeen ??= {})[id] = (g.evSeen[id] ?? 0) + 1; return e.text(g, ctx); };
+  const g = mk(59); grown(g, 25); stay(g, 'ern');
+  // 꼬리별: 두 번째부터는 '또'를 아는 다른 글, 몇 해 만인지
+  skyEvent(g, 'comet', () => {});
+  const sky1 = fire(g, 'st_skynight');
+  g.date.year += 6; skyEvent(g, 'comet', () => {});
+  const ch = EVENTS.find((x) => x.id === 'st_skynight').chance(g);
+  const sky2 = fire(g, 'st_skynight');
+  check(sky1 !== sky2 && /또|다시/.test(sky2) && /6해 만에/.test(sky2) && !BAD.test(sky2), `꼬리별 두 번째 글 ${sky2}`);
+  check(ch < 0.8, `얼마 전에 본 꼬리별은 덜 올려다본다 ${ch}`);
+  // 징조: 같은 징조를 다시 보면 소문 글 대신 짧은 글, 꼬리 글은 돌린다
+  const O = OS(g), now = g.date.year * 12 + g.date.month;
+  O.signs.push({ id: 9901, kind: 'king', short: '흰 까마귀', text: '왕도의 종탑에 흰 까마귀가 내려앉아 사흘을 떠나지 않았다는 소식이 돈다.', start: now, read: false });
+  const w1 = fire(g, 'omen_witness');
+  O.signs.find((x) => x.id === 9901).read = true;
+  O.signs.push({ id: 9902, kind: 'king', short: '흰 까마귀', text: '왕도의 종탑에 흰 까마귀가 내려앉아 사흘을 떠나지 않았다는 소식이 돈다.', start: now, read: false });
+  const w2 = fire(g, 'omen_witness');
+  check(/소문으로만/.test(w1) && w2.startsWith('흰 까마귀.') && !/소문으로만/.test(w2), `같은 징조 두 번째 ${w2}`);
+  // 거짓 예언자·봉인 첩자·저주 물건·한밤 소리·미궁: 두 번 띄우면 첫 글이 다르다
+  const twice = (id, setup = () => {}) => { setup(); const a = fire(g, id); setup(); const b = fire(g, id); check(a.slice(0, 20) !== b.slice(0, 20) && !BAD.test(b), `${id} 두 번째 글이 첫 번째와 같다: ${b.slice(0, 40)}`); };
+  twice('omen_false_prophet');
+  twice('seal_spy_found');
+  twice('haunt_cursed_buy');
+  twice('dungeon_overflow_rumor');
+  // 시대 가게: 두 번째 구경부터 풀이 없이 이름만
+  const shop = SCENES.era_shop;
+  (g.history.inventions ??= []).push('firestone', 'lantern');
+  g.player.money = 500;
+  const t1 = shop.text(g, {}), t2 = shop.text(g, {});
+  check(t1.includes(":") && !t2.includes(":") && !t2.includes("불씨 없이") && !BAD.test(t2), `시대 가게 두 번째 ${t1} / ${t2}`);
+  // 순례: 미루면 두 해 쉬고, 다시 열 때 첫 글이 다르다
+  const pg = mk(60); grown(pg, 25); stay(pg, 'ern');
+  const pf = pg.faith; pf.devotion = 60;
+  const pil = ACTIONS.find((a) => a.id === 'pilgrimage');
+  if (pil.available(pg)) {
+    const ps = SCENES.pilgrim_pick, p1 = ps.text(pg, {});
+    ps.resolve(pg, makeRng({ s: 1 }), {}, 'no');
+    check(!pil.available(pg), '순례를 미루자마자 다시 열린다');
+    pg.date.year += 2;
+    check(pil.available(pg), '두 해 지나면 다시 순례를 생각한다');
+    const p2 = ps.text(pg, {});
+    check(p1 !== p2 && !BAD.test(p2), `순례 두 번째 첫 글 ${p2}`);
+  } else check(false, '순례 행동이 안 열린다');
 }
 
 console.log(fail ? `neartest: 실패 ${fail}` : `neartest: 통과 (${Date.now() - T0}ms)`);
