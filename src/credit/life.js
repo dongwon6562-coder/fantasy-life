@@ -1,5 +1,6 @@
 // 빚과 돈놀이 속의 삶: 전당포, 은행가 집안에 돈 맡기기와 빌리기, 흔들리는 금고, 내가 돈놀이하는 길(빌려주기·받아 내기·탕감),
 // 내 은행 세우기, 전쟁 때 왕실이 내 금고에 손 벌리기. 새 행동은 뜻 있는 형편에서만 보인다.
+import { mark } from '../fresh/index.js';
 import { HOOKS } from '../hooks.js';
 import { ACTIONS } from '../actions.js';
 import { EVENTS, here, money } from '../events/core.js';
@@ -46,10 +47,15 @@ ACTIONS.push({
 defineScene('credit_pawn', {
   need: (g) => pawnHere(g) && !traveling(g),
   title: () => '전당포',
-  text: (g) => {
+  text: (g, s) => {
     const me = M(g);
     const held = me.pawns.map((p) => `${p.what}(${p.due - mi(g) > 0 ? `${p.due - mi(g)}달 남음` : '오늘이 마지막'}, 찾으려면 은화 ${redeemPrice(g, p)}닢)`).join(', ');
-    return `창살 너머에서 외눈 안경을 낀 늙은이가 저울과 장부를 앞에 두고 앉아 있다. 벽에는 찾아가지 않은 물건들이 꼬리표를 달고 걸려 있다. 칼, 악기, 신부 화관, 아이 신발.${held ? ` 내가 맡긴 것: ${held}.` : ''}`;
+    // 59단계: 처음 본 뒤에는 짧게, 벽의 물건과 늙은이 모습을 돌려 쓴다
+    if (s && s.__pw == null) s.__pw = mark(g, 'credit:pawn') - 1;
+    const n = s?.__pw ?? 0;
+    const open = n === 0 ? '창살 너머에서 외눈 안경을 낀 늙은이가 저울과 장부를 앞에 두고 앉아 있다. 벽에는 찾아가지 않은 물건들이 꼬리표를 달고 걸려 있다. 칼, 악기, 신부 화관, 아이 신발.'
+      : ['전당포 늙은이가 외눈 안경 너머로 나를 알아보았다. "또 오셨구려."', '벽에 새 꼬리표가 늘었다. 낡은 류트 하나, 은 숟가락 한 벌.', '늙은이는 저울 눈금에서 눈을 떼지 않고 손만 내밀었다.', '앞사람이 혼례 반지를 맡기고 나가는 참이었다. 늙은이가 장부에 한 줄을 적었다.', '창살 너머 장부가 지난번보다 두꺼워졌다.'][(n - 1) % 5];
+    return `${open}${held ? ` 내가 맡긴 것: ${held}.` : ''}`;
   },
   choices: (g) => {
     const out = [];

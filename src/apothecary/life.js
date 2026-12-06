@@ -1,6 +1,7 @@
 // 약초 찾기, 약 달이기와 새 처방 궁리, 식구에게 내 약 먹이기, 약방 열기와 살림, 매달 셈(약방 손님·돌림병 약값·약초 마름·이름난 처방), 대 잇기.
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
+import { rested, mark } from '../fresh/index.js';
 import { playerAge, gainSkill } from '../game.js';
 import { byId } from '../npc.js';
 import { L, defineScene, queueScene, sceneQueued, note, chron, stress, tired, isAdult } from '../adventure/core.js';
@@ -240,10 +241,12 @@ HOOKS.afterMonth.push((g) => {
   // 말린 약초도 오래 두면 약효가 빠진다
   if (g.date.month === 6) for (const id of Object.keys(st.herbs)) add(st.herbs, id, -Math.ceil(st.herbs[id] * 0.2));
   if (!free(g) || now - st.eventAt < 4 || sceneQueued(g, 'apo_event') || !rng.chance(0.3)) return;
-  const evs = eligible(g);
+  // 59단계: 같은 일은 한동안 쉰다 (술집 사냥꾼 이야기는 한 해 반, 나머지는 열 달)
+  const evs = eligible(g).filter((e) => rested(g, `apo:${e}`, e === 'rare' ? 18 : 10));
   if (!evs.length) return;
   st.eventAt = now;
-  queueScene(g, 'apo_event', { ev: rng.pick(evs) });
+  const ev = rng.pick(evs);
+  queueScene(g, 'apo_event', { ev, v: mark(g, `apo:${ev}`) - 1 });
 });
 export function eligible(g) {
   const st = AP(g), out = [];

@@ -1,6 +1,7 @@
 // 장삿길의 일들 (장면 trade_event, 다섯 달에 한 번까지): 가짜 저울, 통째로 사겠다는 상단, 상인 길드, 흉년의 밀,
 // 밀수꾼의 상자, 귀족의 외상, 군납, 짐을 빼돌린 호위, 다친 짐꾼, 시세 소문.
 import { HOOKS } from '../hooks.js';
+import { rested, mark } from '../fresh/index.js';
 import { gainSkill, playerAge } from '../game.js';
 import { L, defineScene, queueScene, sceneQueued, note, gains, up, stress, check } from '../adventure/core.js';
 import { PLACES } from '../places.js';
@@ -177,8 +178,11 @@ HOOKS.afterMonth.push((g, rng) => {
   if (!rng.chance(trader ? 0.06 : 0)) return;
   const pl = rng.pick(Object.keys(LOCAL).filter((p) => p !== here(g)));
   const data = { n: rng.int(0, NOBLES.length - 1), pl, good: rng.pick(GOOD_IDS), real: rng.chance(0.7) };
-  const evs = TRADE_EVENT_IDS.filter((e) => TRADE_EVENTS[e].need(g, data));
+  // 59단계: 같은 장삿길 일은 두 해 반 쉰다 (봉인된 상자가 한 삶에 스무 번 넘게 나왔다)
+  const evs = TRADE_EVENT_IDS.filter((e) => TRADE_EVENTS[e].need(g, data) && rested(g, `trade:${e}`, 30));
   if (!evs.length) return;
-  queueScene(g, 'trade_event', { ev: rng.pick(evs), ...data });
+  const ev = rng.pick(evs);
+  mark(g, `trade:${ev}`);
+  queueScene(g, 'trade_event', { ev, ...data });
   t.cool = 5;
 });

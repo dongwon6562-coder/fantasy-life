@@ -258,7 +258,7 @@ ACTIONS.push(
     id: 'sword_school_join', name: '유파에 입문하기', icon: 'sword',
     desc: '스승을 찾아가 검의 유파에 든다. 나라와 종족마다 유파가 다르고, 이곳에서 가르치는 것 가운데 고른다. 다른 유파로 옮기면 등급은 처음부터다.',
     available: (g) => playerAge(g) >= 8 && !g.life?.travel && joinable(g).length > 0 && !g.swordJoinQueued
-      && g.date.year * 12 + g.date.month - (g.swordJoinAt ?? -99) >= 6, // 한 번 정하면(입문이든 그만두든) 반년은 다시 찾지 않는다
+      && g.date.year * 12 + g.date.month - (g.swordJoinAt ?? -99) >= (schoolOf(g) ? 24 : 6), // 한 번 정하면(입문이든 그만두든) 반년은 다시 찾지 않는다. 59단계: 이미 유파에 들었으면 옮길 생각은 두 해에 한 번
     run(g, rng) {
       g.swordJoinQueued = true;
       return opener(g, 'sword_school_join', rng);
@@ -350,6 +350,7 @@ export function styleOf(p) {
 
 // ---------- 입문 고르기 (달 끝 사건) ----------
 import { EVENTS } from '../events/core.js';
+import { seen, mark } from '../fresh/index.js';
 const scName = (m) => (m.house ? m.houseName : SCHOOLS[m.school].name);
 EVENTS.push({
   id: 'sword_join', once: true, noFlag: true, weight: 98,
@@ -359,6 +360,9 @@ EVENTS.push({
     const ms = joinable(g);
     if (!ms.length) return '이곳에는 검을 가르쳐 줄 사람이 보이지 않는다.';
     const no = refusedHere(g).map((id) => `${SCHOOLS[id].name}의 사범은 ${SCHOOLS[id].from} 사람이 아니면 잘 받지 않는다. 몸을 더 만들어 오라고 했다.`);
+    // 59단계: 유파 설명은 처음 한 번만. 다음부터는 이름과 스승만 (한 삶에 열 번 넘게 같은 긴 글이 나왔다)
+    const known = seen(g, 'sword:join') > 0;
+    if (known) return `${['다시 스승들을 떠올려 본다.', '이 고장에서 검을 가르치는 곳은 그대로다.', '도장 문패들을 하나씩 다시 지나쳐 보았다.'][seen(g, 'sword:join') % 3]} ${ms.map((m) => `${scName(m)}의 ${m.who} ${m.name}`).join(', ')}.` + (no.length ? ` ${no.join(' ')}` : '') + (rankOf(g) >= 0 ? ` 지금은 ${rankName(g)}이다. 유파를 옮기면 등급은 처음부터다.` : '');
     return '검을 가르쳐 줄 만한 사람들을 떠올려 본다.\n\n' + ms.map((m) => `${scName(m)}: ${m.who} ${m.name}. ${m.house ? `우리 집안이 세운 유파다. 뿌리는 ${SCHOOLS[m.school].name}.` : SCHOOLS[m.school].desc}`).join('\n\n')
       + (no.length ? `\n\n${no.join(' ')}` : '') + (rankOf(g) >= 0 ? `\n\n지금은 ${rankName(g)}이다. 유파를 옮기면 등급은 처음부터다.` : '');
   },
@@ -366,7 +370,7 @@ EVENTS.push({
     label: (g) => { const m = joinable(g)[i]; return m ? `${scName(m)} (${m.who} ${m.name})` : ''; },
     show: (g) => !!joinable(g)[i],
     run: (g) => {
-      g.swordJoinQueued = false; g.swordJoinAt = g.date.year * 12 + g.date.month;
+      g.swordJoinQueued = false; g.swordJoinAt = g.date.year * 12 + g.date.month; mark(g, 'sword:join');
       const m = joinable(g)[i];
       if (!m) return '스승을 찾지 못했다.';
       const s = swordState(g);
@@ -376,7 +380,7 @@ EVENTS.push({
       if (m.house) return `${m.who}의 마루에 섰다. 벽에 걸린 목검 가운데 하나는 집안 어른이 쓰던 것이다. 그날부터 ${J(schoolName(g), '을/를')} 잇는 사람이다.`;
       return `${m.who} ${m.name} 앞에 무릎을 꿇었다. 그날부터 ${SCHOOLS[m.school].name}의 문하생이다. ${SCHOOLS[m.school].motto}`;
     },
-  })).concat([{ label: '그만둔다', run: (g) => { g.swordJoinQueued = false; g.swordJoinAt = g.date.year * 12 + g.date.month; return '아직은 때가 아니라고 생각했다.'; } }]),
+  })).concat([{ label: '그만둔다', run: (g) => { g.swordJoinQueued = false; g.swordJoinAt = g.date.year * 12 + g.date.month; mark(g, 'sword:join'); return '아직은 때가 아니라고 생각했다.'; } }]),
 });
 // ---------- 결투가 끝났을 때 ----------
 registerDuelEnd('rank_test', (g, rng, won, d) => {

@@ -1,6 +1,7 @@
 // 목동 일, 가축 장터, 떼 돌보기(꼴·풀·털·병·일꾼·명마), 명마 내놓기, 소 훔치기, 유목민 무리에 들기와 함께 떠돌기, 매달 셈.
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
+import { rested, mark } from '../fresh/index.js';
 import { playerAge } from '../game.js';
 import { leaveJob } from '../places.js';
 import { L, defineScene, queueScene, sceneQueued, note, chron, stress, tired, check, isAdult } from '../adventure/core.js';
@@ -417,11 +418,14 @@ HOOKS.afterMonth.push((g) => {
     pool.push('raid', 'race');
     if ((m === 12 || m <= 2)) pool.push('dzud');
   }
-  if (!pool.length) return;
+  // 59단계: 같은 일은 한동안 쉰다. 개울 다툼은 한 해 반, 물을 사서 원한이 풀렸으면 더 오지 않는다
+  const calm = (e) => (e === 'neighbor' ? rested(g, 'herd:neighbor', 18) && (!st.neighbor || st.neighbor.grudge > 0) : rested(g, `herd:${e}`, e === 'race' || e === 'dzud' ? 10 : 8));
+  const pool2 = pool.filter(calm);
+  if (!pool2.length) return;
   st.eventAt = now;
-  const ev = rng.pick(pool);
+  const ev = rng.pick(pool2);
   if (ev === 'neighbor' && !st.neighbor) st.neighbor = { name: neighborName(rng), grudge: 10 };
-  queueScene(g, 'herd_event', { ev });
+  queueScene(g, 'herd_event', { ev, v: mark(g, `herd:${ev}`) - 1 });
 });
 
 // 대를 이으면: 떼와 말은 집안에 남는다. 무리 사람들은 자식도 천막에 받아 준다.
