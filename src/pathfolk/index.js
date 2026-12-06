@@ -87,6 +87,8 @@ function newPerson(g, rng, { age, sex, job, role }) {
 // 스승: 이 고장에 이미 그 길의 이름난 사람이 있으면 그 사람, 없으면 은거한 사람 하나
 const MASTER_JOBS = { sword: ['sword_master', 'old_knight', 'knight_captain'], magic: ['hedge_mage', 'court_mage'], adventure: ['guildmaster', 'adventurer'] };
 function findMaster(g, path) {
+  // 마법 길(도우미3 src/magic 쪽 g.mpath)에서 이미 모신 떠돌이 스승이 있으면 그 사람
+  if (path === 'magic' && g.mpath?.teacher != null) { const t = byId(g, g.mpath.teacher); if (t?.alive && !t.away) return t; }
   const pl = here(g), fam = new Set([g.player.id, ...(g.player.familyIds ?? [])]);
   const c = living(g).filter((p) => !p.isPlayer && !fam.has(p.id) && (p.place ?? 'ern') === pl && MASTER_JOBS[path].includes(p.job) && ageYears(p) >= 35 && ageYears(p) <= 72 && (p.job !== 'adventurer' || (p.skill ?? 0) >= 40));
   c.sort((a, b) => (b.skill ?? 0) - (a.skill ?? 0) || a.id - b.id);
