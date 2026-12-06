@@ -212,6 +212,8 @@ defineScene('sc_finish', {
   resolve(g, rng, s, key) {
     const S = fill(g), d = S.draft;
     if (!d) return '원고가 어디로 갔는지 모르겠다.';
+    // 60단계 도우미4: 고르는 사이 돈이 30닢 아래로 줄었으면 필사공을 살 수 없다 (돈이 음수가 되던 것)
+    if (key === 'copies' && g.player.money < 30) key = 'library';
     S.draft = null;
     const where = homeFor(g);
     const refutes = liveBooks(g).find((b) => !b.mine && b.kind === d.kind && b.subj === d.subj && b.wrong.some((w) => w.me && !w.found)) ?? null;

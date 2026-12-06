@@ -367,7 +367,7 @@ const homeTrouble = (g) => {
   const bounty = Object.entries(c.bounty).filter(([p]) => realmOf(p) === R.citizen).reduce((a, [, v]) => a + v, 0);
   return bounty >= 10 || bannedLeft(g, R.citizen) > 0;
 };
-const naturalMonths = (g, realm) => {
+export const naturalMonths = (g, realm) => {
   const r = REALMS[realm];
   let m = r.naturalize.months;
   if (realm === 'serenia' && circleOf(g) >= 2) m = 24;
@@ -375,7 +375,7 @@ const naturalMonths = (g, realm) => {
   return m;
 };
 // 귀화 조건: 채워지지 않은 것을 글로 돌려준다 (다 채우면 null)
-function naturalizeBlock(g, realm) {
+export function naturalizeBlock(g, realm) {
   const R = RS(g);
   const r = REALMS[realm];
   const job = L(g).job;
