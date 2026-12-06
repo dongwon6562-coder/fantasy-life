@@ -40,7 +40,8 @@ function month(g, want = [], pick = null) {
     if (bad(pe.title) || bad(pe.text) || pe.choices.some(bad)) fail('bad scene', s?.kind, pe.title, pe.text, pe.choices);
     if (s) seen.scenes[s.kind] = (seen.scenes[s.kind] ?? 0) + 1;
     let idx = rngOf(g).int(0, pe.choices.length - 1);
-    if (pick && s) { const k = pick(s.kind, pe.choices, s); if (k != null && k >= 0) idx = k; }
+    // 장면이 아닌 일(개척단 모집 같은 세상 사건)도 pick에 보인다: 빚 시험 중에 아무 고르기로 먼 길을 떠나지 않게
+    if (pick) { const k = pick(s?.kind ?? null, pe.choices, s); if (k != null && k >= 0) idx = k; }
     const out = resolveEvent(g, rngOf(g), idx);
     if (bad(out)) fail('bad scene text', s?.kind, pe.title, out);
     if (/estate|debt/.test(s?.kind ?? '') && samples.length < 50) samples.push(`[${pe.title}] ${out}`);
@@ -143,10 +144,14 @@ for (let attempt = 0; attempt < 4; attempt++) {
   if (!E(g).loans.some((l) => l.lender === 'company')) fail('company loan with house as collateral failed', estateStatus(g).collateral);
   scene(g, 'estate_borrow', /고리대금업자에서 은화 150닢/);
   g.player.money = 0;
+  // 빚쟁이는 떠나 있는 사람을 쫓지 않는다(먼 길 동안엔 문을 두드릴 수 없다). 그래서 이 시험에서는 떠나는 고르기를 피한다.
+  // 59단계 도우미4: 사건 순서가 바뀌자 아무 고르기가 개척단을 따라 늑대 고개로 떠나 버려 빚쟁이가 한 번도 오지 못했다.
+  const LEAVE = /따라간다|따라나선다|떠난다|길을 나선다|수레에 오른다|옮겨 간다|이사한다/;
+  const stay = (labels) => (labels.some((l) => LEAVE.test(l)) ? labels.findIndex((l) => !LEAVE.test(l)) : -1);
   let collectors = 0, broke = false;
   for (let m = 0; m < 30 && !g.over && !broke; m++) {
     g.player.money = 0;
-    month(g, ['rest'], (k, labels) => { if (k !== 'debt_collector') return -1; collectors++; const b = labels.findIndex((l) => /파산/.test(l)); return collectors >= 3 && b >= 0 ? b : labels.findIndex((l) => /빈다|달아난다/.test(l)); });
+    month(g, ['rest'], (k, labels) => { if (k !== 'debt_collector') return stay(labels); collectors++; const b = labels.findIndex((l) => /파산/.test(l)); return collectors >= 3 && b >= 0 ? b : labels.findIndex((l) => /빈다|달아난다/.test(l)); });
     if (E(g).bankrupt) broke = true;
   }
   if (!collectors) fail('collector never came');
