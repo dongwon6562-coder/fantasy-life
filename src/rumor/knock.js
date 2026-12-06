@@ -177,6 +177,8 @@ defineScene('kn_door', {
     }
     if (key !== 'go' || !a) { k.log.push({ y: g.date.year, act: s.act, go: false }); return `「${a?.name ?? '그 일'}」 일은 마음에만 두었다. 마음이 바뀌면 할 일에서 고르면 된다.`; }
     let out = '';
+    // 59단계 헤드: 문을 두드린 사이 처지가 바뀌어 그 일을 할 수 없으면 돌리지 않는다(말 배우기가 배울 말이 없을 때 'undefined를 쓰는' 글)
+    if (a.available && !a.available(g)) { k.invite = a.id; k.done[prefixOf(a.id)] = 1; k.log.push({ y: g.date.year, act: s.act, go: true }); return `「${a.name}」 일을 해 보려 했지만 지금은 형편이 닿지 않는다. 다음에 할 일에서 고르면 된다.`; }
     try { out = a.run(g, rng, {}) ?? ''; } catch (e) { out = ''; }
     k.done[prefixOf(a.id)] = 1;
     k.log.push({ y: g.date.year, act: s.act, go: true });
