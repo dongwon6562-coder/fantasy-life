@@ -2986,3 +2986,10 @@ html.motion .td-pages.from-l > .td-track > .card { animation: td-from-l .28s cub
 .rl-tongue .ws-bar { flex: 1; min-width: 60px; }
 .rl-tongue span:last-child { flex: none; font-size: 13px; }
 @media (max-width: 360px) { .rl-row { grid-template-columns: 1fr; } }
+
+/* 61단계 내 길 */
+.my-path .mp-path { padding: 8px 0; border-top: 1px solid var(--line); }
+.my-path .mp-path:first-of-type { border-top: 0; padding-top: 2px; }
+.mp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; margin-bottom: 4px; }
+.mp-head small { color: var(--muted); margin-left: auto; }
+.mp-block, .mp-learn { margin: 4px 0 0; }
