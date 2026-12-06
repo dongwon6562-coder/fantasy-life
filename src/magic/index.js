@@ -8,9 +8,11 @@ import './spells.js';
 import './exam.js';
 import './events.js';
 import './deep.js';
+import './path.js'; // 61단계 도우미3: 마법을 배우는 길 (스승 찾기·마탑 입문·헌책 마법서·독학·서클 문턱·정체 풀기)
 
 export { SPELLS, SCHOOLS, SCHOOL_IDS, schoolName, USE_NAME, spellById, spellOf, knownSpells, madeSpells, learnable, magicState, knows } from './spells.js';
 export { affinityOf, chantWord, strainWord, titled } from './deep.js';
+export { magicPathInfo, TOWERS } from './path.js';
 
 /** 내 주문서: 계열별 주문(아는 것·익힐 수 있는 것), 서클, 영창, 무리, 지은 주문, 이명 */
 export function magicInfo(g) {

@@ -144,8 +144,8 @@ export function gainSkill(game, id, base, statId) {
 }
 
 // 서클: 마력량과 마법 기술 둘 다 필요
-const CIRCLE_MANA = [0, 15, 40, 80, 140, 230, 360, 540, 800, 1200];
-const CIRCLE_SKILL = [0, 15, 30, 45, 60, 72, 84, 93, 98, 100];
+export const CIRCLE_MANA = [0, 15, 40, 80, 140, 230, 360, 540, 800, 1200];
+export const CIRCLE_SKILL = [0, 15, 30, 45, 60, 72, 84, 93, 98, 100];
 export function circleOf(game) {
   const p = game.player;
   if (!p.manaAwakened) return 0;
