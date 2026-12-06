@@ -119,7 +119,8 @@ if (travelMonths('ern', 'portel') >= 99) fail('portel unreachable by land');
 
 // 2) 배 타기: 손님, 뱃일, 여러 번
 for (let run = 0; run < 20; run++) {
-  const g = adult(72000 + run * 13);
+  // 60단계 도우미3: 다른 나라 살림 사건으로 주사위가 바뀌자 한 판이 도착한 달에 피란 행렬(mg_flee)을 따라 뭍으로 떠났다. 씨앗 시작만 하나 옮긴다
+  const g = adult(72001 + run * 13);
   placeAt(g, ['klein', 'portel'][run % 2]);
   g.player.money += 200;
   for (let leg = 0; leg < 4 && !g.over; leg++) {

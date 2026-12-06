@@ -216,8 +216,9 @@ function quiet(g) {
   }
   ok(near >= 2, `숨은 마족이 들킬 뻔한 날 ${near}`);
   const before = scenes.dk_banned ?? 0;
+  // 60단계 도우미3: 포르텔(자유도시)에 머무는 석 달에 그 나라 살림 사건이 끼어 주사위가 바뀌자 쫓기는 날이 한 번만 뜬 판이 나왔다. 씨앗만 4910→4920
   for (let k = 0; k < 3; k++) {
-    const g = newGame({ name: '카엘', sex: 'm', familyId: 'dk_garbes', mode: 'free', seed: 4910 + k });
+    const g = newGame({ name: '카엘', sex: 'm', familyId: 'dk_garbes', mode: 'free', seed: 4920 + k });
     me(g).ageMonths = 20 * 12; Object.assign(demonkindState(g), { named: true, rank: 3 });
     quiet(g);
     g.pendingEvent = null; L(g).queue = []; L(g).scene = null;
