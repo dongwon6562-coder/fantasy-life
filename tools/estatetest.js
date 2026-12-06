@@ -40,6 +40,8 @@ function month(g, want = [], pick = null) {
     if (bad(pe.title) || bad(pe.text) || pe.choices.some(bad)) fail('bad scene', s?.kind, pe.title, pe.text, pe.choices);
     if (s) seen.scenes[s.kind] = (seen.scenes[s.kind] ?? 0) + 1;
     let idx = rngOf(g).int(0, pe.choices.length - 1);
+    // 59단계: 흐름이 바뀌어 '길 떠나기' 장면이 끼어 아무 데로나 떠나 집을 비우던 판. 길은 떠나지 않는다
+    if (s?.kind === 'travel') { const st = pe.choices.findIndex((l) => /그만둔다/.test(l)); if (st >= 0) idx = st; }
     // 장면이 아닌 일(개척단 모집 같은 세상 사건)도 pick에 보인다: 빚 시험 중에 아무 고르기로 먼 길을 떠나지 않게
     if (pick) { const k = pick(s?.kind ?? null, pe.choices, s); if (k != null && k >= 0) idx = k; }
     const out = resolveEvent(g, rngOf(g), idx);

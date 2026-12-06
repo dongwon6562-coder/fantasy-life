@@ -48,7 +48,9 @@ function turn(g, sim, p, kind, note, news, visit, weight = 2) {
   p.history.push({ y, m, text: note });
   p.turns = [...(p.turns ?? []), { y, m, kind, text: note, visit }].slice(-5);
   p.turnTold = false;
-  sim.push({ text: news, who: [p.id], weight });
+  // 59단계: 모르는 이웃의 굽이는 작은 소문으로만(한 달에 소문 한 줄 자리를 다툰다). 아는 사람 굽이만 소식 칸에 오른다
+  const close = p.known || (g.player?.familyIds ?? []).includes(p.id);
+  sim.push(close ? { text: news, who: [p.id], weight } : { text: news, who: [p.id], weight: 1, small: true });
   s.log.unshift({ y, m, kind, who: p.id, text: news });
   if (s.log.length > 16) s.log.length = 16;
   s.tally[kind] = (s.tally[kind] ?? 0) + 1;

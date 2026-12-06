@@ -136,7 +136,7 @@ ok((scenes.pe_young ?? 0) + (scenes.pe_parting ?? 0) >= 1, `어린 시절 장면
   let gave = false, repaid = false;
   for (let k = 0; k < 400 && !repaid; k++) {
     endMonth(h2, [{ id: 'rest' }]);
-    if (!gave) { c2.lastMet = Math.min(c2.lastMet, -999); c2.place = L(h2).place; c2.alive = true; if (h2.friends?.list) h2.friends.list = h2.friends.list.filter((f) => f.pid !== c2.pid); } // 53단계 도우미4: 이 동세대와 가까운 벗이 되어 버리면 '마주침' 장면에서 빠진다(흐름이 바뀌어 그런 판이 나옴). 벗 사이는 잠시 지운다 // 49단계: 내가 다른 고장으로 옮겨 가도 따라오게 (씨앗 하나에 매이지 않게)
+    if (!gave) { c2.lastMet = Math.min(c2.lastMet, -999); c2.place = L(h2).place; c2.alive = true; c2.fallen = true; /* 59단계: 흐름이 바뀌어 준 일 없이 다시 일어선 판(늘 up으로 마주침). 줄 때까지 몰락한 채로 잡아 둔다 */ if (h2.friends?.list) h2.friends.list = h2.friends.list.filter((f) => f.pid !== c2.pid); } // 53단계 도우미4: 이 동세대와 가까운 벗이 되어 버리면 '마주침' 장면에서 빠진다(흐름이 바뀌어 그런 판이 나옴). 벗 사이는 잠시 지운다 // 49단계: 내가 다른 고장으로 옮겨 가도 따라오게 (씨앗 하나에 매이지 않게)
     for (let j = 0; j < 8 && h2.pendingEvent; j++) {
       const kind = L(h2).scene?.kind ?? h2.pendingEvent.id;
       let idx = 0;

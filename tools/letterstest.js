@@ -151,6 +151,7 @@ const checkInfo = (g) => {
   ok(g.player.money <= m0 - 12 && v.outbox.some((x) => x.to === p.id && x.gift === 12), `need sent ${m0}→${g.player.money}`);
   deliver(g, p, 'love', {}, idxOf(/간직/));
   ok(v.kept.some((x) => x.love), 'love kept');
+  v.corr[p.id].seenAt = null; // 59단계: 열 달 안 같은 사람 안부는 소식 한 줄로 접히므로, 장면으로 받게 지난 장면 표시를 지운다
   deliver(g, p, 'news', {}, idxOf(/답장/));
   ok(v.corr[p.id].unanswered === 0, 'reply clears unanswered');
   // 답이 없으면 끊긴다

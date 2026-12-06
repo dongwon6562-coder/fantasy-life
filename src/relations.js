@@ -198,11 +198,14 @@ export function queueTalk(g, p, rng) {
   // 평범한 대화는 가끔만 장면으로 이어진다. 같은 사람과는 석 달에 한 번 정도.
   if (PRIORITY[kind] <= 2) {
     if (p._talkAt != null && mi(g) - p._talkAt < 3) return;
+    // 59단계: 그저 그런 수다는 누구와든 넉 달에 한 번만 장면으로 (한 삶에 '마주 앉아'가 12번, 많으면 19번)
+    if ((kind === 'chat' || kind === 'chat_young') && R.chatAt != null && mi(g) - R.chatAt < 4) return;
     if (!rng.chance(kind === 'spouse' ? 0.3 : 0.4)) return;
   }
   const cur = R.talk && R.talk.at === mi(g) ? R.talk : null;
   if (cur && PRIORITY[cur.kind] >= PRIORITY[kind]) return;
   R.talk = { id: p.id, kind, at: mi(g) };
+  if (kind === 'chat' || kind === 'chat_young') R.chatAt = mi(g);
   p._talkAt = mi(g);
 }
 // 사건을 고를 때는 이미 달이 넘어가 있다

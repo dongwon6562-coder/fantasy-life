@@ -20,13 +20,16 @@ const free = (g) => isAdult(g) && !L(g).travel && !isJailed(g);
 const nm = (g) => g.player.name;
 const subj = (g) => J(nm(g), '이/가');
 const busy = (g) => openCases(g).some((c) => c.place === here(g));
+// 59단계: 고발·억울한 일·증인 사건은 서로 두 해를 띄운다 (셋을 합쳐 한 삶에 스무 번 넘게 법정 일로 불려 가던 것)
+const lawGap = (g) => mi(g) - (LS(g).evAt ?? -999) >= 24;
+const lawMark = (g) => { LS(g).evAt = mi(g); };
 
 // ---------- 고발당하다 ----------
 EVENTS.push({
   id: 'law_accused', cooldown: 72, weight: 3,
   chance: (g) => 0.2 + LS(g).stain / 300 + (L(g).notoriety ?? 0) / 400,
-  cond: (g) => free(g) && townOf(here(g)) && !busy(g),
-  prepare: (g, rng) => {
+  cond: (g) => lawGap(g) && free(g) && townOf(here(g)) && !busy(g),
+  prepare: (g, rng) => { lawMark(g);
     const holy = realmOf(here(g)) === 'holy' && (faithState(g).suspicion ?? 0) >= 40;
     const charge = holy ? 'heresy' : rng.pick(['theft', 'slander', 'debt', 'land', 'fraud', 'contract']);
     const other = localOther(g, rng);
@@ -72,8 +75,8 @@ const WRONGS = {
 EVENTS.push({
   id: 'law_wrong', cooldown: 60, weight: 4,
   chance: () => 0.35,
-  cond: (g) => free(g) && townOf(here(g)) && !LS(g).grievances.some((x) => x.place === here(g)),
-  prepare: (g, rng) => ({ charge: rng.pick(Object.keys(WRONGS)), other: localOther(g, rng), proof: rng.int(30, 75) }),
+  cond: (g) => lawGap(g) && free(g) && townOf(here(g)) && !LS(g).grievances.some((x) => x.place === here(g)),
+  prepare: (g, rng) => { lawMark(g); return { charge: rng.pick(Object.keys(WRONGS)), other: localOther(g, rng), proof: rng.int(30, 75) }; },
   title: '억울한 일',
   text: (g, c) => `${WRONGS[c.charge](c.other.name)} 증거는 ${c.proof >= 55 ? '꽤 있다' : '조금 있다'}.`,
   choices: [
@@ -105,8 +108,8 @@ EVENTS.push({
 EVENTS.push({
   id: 'law_witness', cooldown: 60, weight: 3,
   chance: () => 0.3,
-  cond: (g) => free(g) && townOf(here(g)),
-  prepare: (g, rng) => {
+  cond: (g) => lawGap(g) && free(g) && townOf(here(g)),
+  prepare: (g, rng) => { lawMark(g);
     const a = localOther(g, rng), b = localOther(g, rng, (p) => p.id !== a.id);
     return { accused: a, accuser: b, guilty: rng.chance(0.55), offer: rng.int(10, 30), charge: rng.pick(['theft', 'assault', 'debt', 'fraud']) };
   },
