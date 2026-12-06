@@ -25,6 +25,7 @@ import { $, $$, esc, root } from './util.js';
 import { renderPlan, bindPlan, noteActUse, noteActDone } from './plan.js';
 import { snapshot, diffSummary, summaryBody } from './summary.js';
 import { renderToday, revealSpans, bindTdPages } from './today.js';
+import { planScene, sameOutcome, foldHtml, sentences } from './seen.js';
 import { renderPeople, bindPeople } from './people.js';
 import { yearFold, yearSpan } from './yearfold.js';
 import { applyPrefs, prefs, setPref, reducedMotion, revealOn, smoothOn, renderSettings, bindSettings } from './settings.js';
@@ -713,14 +714,27 @@ function renderEvent() {
         <h2 id="ev-title">${esc(ui.outcome.title)}</h2>
         ${bt}
         ${lostBand(ui.outcome.lost)}
-        ${(() => { const r = splitResult(String(ui.outcome.text ?? '')); const t = revealSpans(r.scene); rvBase = t.n * t.step; return `<p class="outcome">${t.html}</p>${r.gains ? `<p class="gains ln" style="--ln:${t.n};--st:${t.step}s">${esc(r.gains)}</p>` : ''}`; })()}
+        ${(() => {
+          const r = splitResult(String(ui.outcome.text ?? ''));
+          // 59단계: 이 장면에서 같은 고르기의 결과 글이 지난번과 같으면 '지난번처럼' 한 줄로 접는다 (처음 그릴 때 한 번 정함)
+          if (ui.outcome.same == null) { try { ui.outcome.same = !bt && sameOutcome(game, ui.outcome.key, r.scene); } catch (err) { console.error(err); ui.outcome.same = false; } }
+          if (ui.outcome.same) { rvBase = 0.3; return `${foldHtml('지난번처럼', sentences(r.scene), 'out-same')}${r.gains ? `<p class="gains">${esc(r.gains)}</p>` : ''}`; }
+          const t = revealSpans(r.scene); rvBase = t.n * t.step; return `<p class="outcome">${t.html}</p>${r.gains ? `<p class="gains ln" style="--ln:${t.n};--st:${t.step}s">${esc(r.gains)}</p>` : ''}`;
+        })()}
         <div class="opts" style="--base:${rvBase.toFixed(2)}s"><button class="primary" id="ev-close">${bt ? afterLabel(game, ui.bt) : '계속'}</button></div>
       </div>
     </div></div>`;
   }
   const st = (() => { try { return battleState(game); } catch (err) { console.error(err); return null; } })();
   const bBody = st ? battleBody(game) : null, bOpts = st ? battleOpts(game) : null;
-  const t = revealSpans(bBody == null ? e.text : '');
+  // 59단계: 전에 본 문장으로 시작하면 그 덩이를 접어 한 줄로 (처음 그릴 때 한 번 정함)
+  let plan = null;
+  if (bBody == null) {
+    const pk = `${key}:${String(e.text ?? '').length}`;
+    if (ui.evPlan?.key !== pk) { let pl = null; try { pl = planScene(game, e.text); } catch (err) { console.error(err); } ui.evPlan = { key: pk, fold: pl?.fold ?? [], rest: pl?.rest ?? null }; }
+    if (ui.evPlan.rest) plan = ui.evPlan;
+  }
+  const t = revealSpans(bBody == null ? (plan ? plan.rest.join(' ') : e.text) : '');
   rvBase = t.n * t.step;
   return `<div class="overlay${ovFresh ? ' fresh' : ''}${st ? ' bt-ov' : ''}${st?.crux ? ' crux' : ''}"><div class="event${rv}${st ? ' battle' : ''}${st?.crux ? ' crux' : ''}" role="dialog" aria-modal="true" aria-labelledby="ev-title">
     ${head}
@@ -731,7 +745,7 @@ function renderEvent() {
       ${stakeBand(e)}
       ${inheritBand(game)}
       ${st ? battleHead(game) : ''}
-      ${bBody == null ? `<p class="ev-text">${t.html}</p>` : bBody}
+      ${bBody == null ? `${plan?.fold.length ? foldHtml('전에 본 장면', plan.fold) : ''}${t.n ? `<p class="ev-text">${t.html}</p>` : ''}` : bBody}
       ${heirReview()}
       ${divider('diamond')}
       ${bOpts ? bOpts.replace('class="opts', `style="--base:${rvBase.toFixed(2)}s" class="opts`) : `<div class="opts" style="--base:${rvBase.toFixed(2)}s">${e.choices.map((c, i) => `<button class="opt" data-choice="${i}" style="--i:${i}"><span class="n">${i + 1}</span><span>${esc(c)}${loseTag(e, i)}</span></button>`).join('')}</div>`}
@@ -1062,11 +1076,12 @@ function bindGame() {
   if (tt) tt.onclick = () => { closeBook(); closeWays(); game = null; if (unmountMap) { unmountMap(); unmountMap = null; } document.querySelectorAll('.month-card').forEach((x) => x.remove()); start(); };
   $$('[data-choice]').forEach((b) => b.onclick = () => {
     const title = game.pendingEvent.title;
+    const okey = (() => { try { return `${(game.pendingEvent.id === 'life_scene' ? L(game).scene?.kind : null) ?? game.pendingEvent.id}|${game.pendingEvent.choices?.[+b.dataset.choice] ?? b.dataset.choice}`; } catch { return null; } })();
     try { ui.bt = battleSnap(game, +b.dataset.choice); } catch (err) { console.error(err); ui.bt = null; }
     let snap = null; try { snap = stakeSnap(game); } catch (err) { console.error(err); }
     const text = resolveEvent(game, rngOf(game), +b.dataset.choice);
     let lost = []; try { lost = lostOf(game, snap); } catch (err) { console.error(err); }
-    ui.outcome = { title, text, lost };
+    ui.outcome = { title, text, lost, key: okey };
     renderGame();
     autosaveSoon(game);
   });
