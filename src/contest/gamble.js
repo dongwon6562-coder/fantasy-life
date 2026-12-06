@@ -1,4 +1,5 @@
 // 주사위와 카드: 도박판, 속임수, 고리대금 빚으로 거는 판, 노름 버릇.
+import { mark } from '../fresh/index.js';
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { gainStat, playerAge } from '../game.js';
@@ -30,11 +31,16 @@ ACTIONS.push({
 defineScene('contest_gamble', {
   need: (g) => canGamble(g),
   title: (g) => `${placeName(here(g))}의 도박판`,
-  text: (g) => {
+  text: (g, s) => {
     const c = C(g);
-    const scene = ['뼈 주사위가 나무 그릇 안에서 달그락거린다. 취한 용병이 은화 한 줌을 걸고 소리를 지른다.', '카드 패를 쥔 상인이 눈썹 하나 움직이지 않는다. 그 옆에서 누가 반지를 걸었다.', '연기 자욱한 방, 패를 돌리는 딜러의 손가락이 너무 빠르다.'][(g.date.month + g.date.year) % 3];
+    // 59단계: 판 모습을 볼 때마다 차례로 (달·해로 고르면 같은 글이 스무 번 넘게 나왔다)
+    if (s && s.__gb == null) s.__gb = mark(g, 'contest:gamble') - 1;
+    const scene = ['뼈 주사위가 나무 그릇 안에서 달그락거린다. 취한 용병이 은화 한 줌을 걸고 소리를 지른다.', '카드 패를 쥔 상인이 눈썹 하나 움직이지 않는다. 그 옆에서 누가 반지를 걸었다.', '연기 자욱한 방, 패를 돌리는 딜러의 손가락이 너무 빠르다.', '구석 탁자에서 누가 판을 엎었다. 주인이 몽둥이를 들고 나서자 다시 조용해졌다.', '오늘은 판이 한산하다. 딜러가 하품을 하며 패를 섞는다.', '처음 보는 얼굴이 계속 딴다. 사람들이 그 사람 소매를 힐끔거린다.'][(s?.__gb ?? 0) % 6];
     const debt = estate(g).loans.filter((l) => l.lender === 'shark').reduce((a, l) => a + l.principal, 0);
-    return `${scene} 가진 돈은 은화 ${g.player.money}닢.${debt ? ` 고리대금업자에게 진 빚이 은화 ${debt}닢이다.` : ''} ${c.games ? `지금까지 ${c.won >= c.lost ? `은화 ${c.won - c.lost}닢을 땄다` : `은화 ${c.lost - c.won}닢을 잃었다`}.` : ''} 나는 ${itchWord(c.itch)}.`;
+    // 59단계: 빈 주머니에 '은화 0닢', 판 기록이 없을 때 빈칸 두 개가 나오던 것
+    const purse = g.player.money > 0 ? `가진 돈은 은화 ${g.player.money}닢.` : '주머니는 비었다.';
+    const rec = c.games ? (c.won === c.lost ? ' 지금까지 딴 것도 잃은 것도 없다.' : ` 지금까지 ${c.won > c.lost ? `은화 ${c.won - c.lost}닢을 땄다` : `은화 ${c.lost - c.won}닢을 잃었다`}.`) : '';
+    return `${scene} ${purse}${debt ? ` 고리대금업자에게 진 빚이 은화 ${debt}닢이다.` : ''}${rec} 나는 ${itchWord(c.itch)}.`;
   },
   choices: (g) => {
     const s = stakes(g), out = [];

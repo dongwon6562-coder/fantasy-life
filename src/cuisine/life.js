@@ -2,6 +2,7 @@
 // 요리 겨루기, 연회 맡기, 매달 셈(자리 비움·시식관 품삯·요리의 이름·세상의 요리사), 대 잇기.
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
+import { rested, mark } from '../fresh/index.js';
 import { playerAge, gainSkill } from '../game.js';
 import { leaveJob, PLACES } from '../places.js';
 import { L, defineScene, queueScene, sceneQueued, note, chron, stress, tired, check, isAdult } from '../adventure/core.js';
@@ -440,10 +441,13 @@ HOOKS.afterMonth.push((g) => {
   if (st.rival) { st.rival.grudge = clamp(st.rival.grudge - 0.5, 0, 100); if (st.rival.grudge <= 0) st.rival = null; }
   // 사건
   if (!free(g) || now - st.eventAt < 3 || sceneQueued(g, 'cuisine_event') || !rng.chance(0.3)) return;
-  const evs = eligible(g);
+  // 59단계: 같은 일은 한 해 쉰다
+  const evs = eligible(g).filter((e) => rested(g, `cuisine:${e}`, 12));
   if (!evs.length) return;
   st.eventAt = now;
-  queueScene(g, 'cuisine_event', { ev: rng.pick(evs) });
+  const ev = rng.pick(evs);
+  mark(g, `cuisine:${ev}`);
+  queueScene(g, 'cuisine_event', { ev });
 });
 export function eligible(g) {
   const st = CU(g), out = [];
