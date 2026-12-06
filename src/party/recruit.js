@@ -3,6 +3,7 @@
 // - 용병: 큰 고장 주점에서 달삯을 주고 쓴다 (돈이 끊기면 떠난다).
 // - 길드: 모험가 길드 회원이면 길드가 같은 등급 모험가를 소개한다 (보수의 몫을 나눈다).
 // 매달: 동료는 나를 따라다니고, 다친 동료는 쉬고, 충성이 오르내리고, 바닥나면 떠난다.
+import { mark } from '../fresh/index.js';
 import { J } from '../narrative/text.js';
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
@@ -61,7 +62,11 @@ defineScene('gather_party', {
   text: (g, s) => {
     const cur = members(g);
     const fr = friendsHere(g);
-    return `지금 동료: ${cur.length ? cur.map((p) => `${p.name}(${ROLES[p.comp.role].name})`).join(', ') : '없음'}. 자리는 ${MAX_COMPANIONS - cur.length}개 남았다.${fr.length ? ` 함께 가자고 청해 볼 만한 사람: ${fr.map((p) => `${p.name}(${traitWord(p)})`).join(', ')}.` : ''}${s.offers?.length ? ` ${MERC_TOWNS.includes(L(g).place) ? '주점 구석에 칼을 찬 사람들이 앉아 있다.' : ''}${s.offers.some((o) => o.kind === 'guild') ? ' 길드 접수원이 소개할 사람이 있다고 한다.' : ''}` : ''}`;
+    // 59단계: 동료가 없을 때 '지금 동료: 없음'이 한 삶에 마흔 번 넘게 똑같이 나왔다
+    if (s && s.__gp == null) s.__gp = mark(g, 'party:gather') - 1;
+    const lone = ['아직 혼자다. 길을 같이 걸을 사람이 필요하다.', '혼자 떠나기엔 길이 멀다. 등을 맡길 사람을 찾는다.', '지난번에도 혼자였다. 이번엔 누구라도 붙잡아야 한다.', '주점 문을 밀고 들어섰다. 혼자 앉은 탁자가 내 자리다.', '동료 자리가 비어 있다. 길드 게시판 앞에서 얼굴들을 살폈다.'];
+    const head = cur.length ? `지금 동료: ${cur.map((p) => `${p.name}(${ROLES[p.comp.role].name})`).join(', ')}.` : lone[(s?.__gp ?? 0) % lone.length];
+    return `${head} 자리는 ${MAX_COMPANIONS - cur.length}개 남았다.${fr.length ? ` 함께 가자고 청해 볼 만한 사람: ${fr.map((p) => `${p.name}(${traitWord(p)})`).join(', ')}.` : ''}${s.offers?.length ? ` ${MERC_TOWNS.includes(L(g).place) ? '주점 구석에 칼을 찬 사람들이 앉아 있다.' : ''}${s.offers.some((o) => o.kind === 'guild') ? ' 길드 접수원이 소개할 사람이 있다고 한다.' : ''}` : ''}`;
   },
   choices: (g, s) => {
     const out = friendsHere(g).map((p) => ({ label: `${p.name}에게 함께 가자고 청한다`, key: `f:${p.id}` }));

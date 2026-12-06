@@ -3,6 +3,7 @@
 import { J } from './narrative/text.js';
 import { ACTIONS } from './actions.js';
 import { HOOKS } from './hooks.js';
+import { mark } from './fresh/index.js';
 import { JOBS, skillGrade } from './data.js';
 import { me, playerAge, gainStat, gainSkill, circleOf, family } from './game.js';
 import { L, defineScene, queueScene, sceneQueued, isAdult, traveling, note, chron, tired, stress, up, gains } from './adventure/core.js';
@@ -118,9 +119,14 @@ ACTIONS.push({
 
 defineScene('seek_job', {
   title: (g) => `${placeOf(g).name}의 일자리`,
-  text: (g) => {
+  text: (g, s) => {
     const t = jobTitle(g);
-    return t ? `지금은 ${J(t, '으로/로')} 일하고 있다. 다른 길을 찾을 수도 있다.` : '게시판과 주점, 공방 문 앞을 돌며 일손을 구하는 곳을 알아보았다.';
+    // 59단계: 일자리 찾기 첫 글을 철·고장·찾은 횟수에 따라 돌려 쓴다 (한 삶에 같은 글 서른 번 넘게)
+    if (s && s.__sj == null) s.__sj = mark(g, 'job:seek') - 1;
+    const n = s?.__sj ?? 0, pl = placeOf(g).name;
+    if (t) return [`지금은 ${J(t, '으로/로')} 일하고 있다. 다른 길을 찾을 수도 있다.`, `${J(t, '으로/로')} 사는 것이 맞는지, 오늘은 다른 일터 문도 두드려 보았다.`, `${t} 일에 손이 익었다. 그래도 ${pl}에 다른 자리가 났다는 말에 귀가 갔다.`][n % 3];
+    const season = [12, 1, 2].includes(g.date.month) ? '겨울이라 일손을 찾는 곳이 적다.' : [3, 4, 5].includes(g.date.month) ? '봄이라 밭과 공방마다 손이 모자란다.' : [9, 10, 11].includes(g.date.month) ? '거둘 철이라 품을 사는 집이 많다.' : '';
+    return [`게시판과 주점, 공방 문 앞을 돌며 일손을 구하는 곳을 알아보았다. ${season}`, `${pl} 장터 어귀 게시판에 새 쪽지가 몇 장 붙었다. ${season}`, `아는 얼굴들에게 일자리를 물었다. 저마다 한두 군데씩 일러 주었다. ${season}`, `공방 골목을 끝까지 걸었다. 문 앞에 '사람 구함'이 걸린 집이 몇 있다. ${season}`][n % 4].trim();
   },
   choices: (g) => {
     const life = L(g);
