@@ -2976,3 +2976,13 @@ html.motion .td-pages.from-l > .td-track > .card { animation: td-from-l .28s cub
 .ev-seen[open] summary span { display: none; }
 .ev-seen p { margin: 8px 0 2px; line-height: 1.7; }
 .ev-seen.out-same { margin-top: 4px; }
+
+/* 60단계 사는 나라 */
+.realm-life .rl-head { margin: 0 0 8px; }
+.rl-row { display: grid; grid-template-columns: 5.5em 1fr; gap: 4px 10px; padding: 6px 0; border-top: 1px solid var(--line); align-items: start; }
+.rl-row .lbl { color: var(--muted); font-size: 13px; padding-top: 2px; }
+.rl-row .note { margin: 0; }
+.rl-tongue { display: flex; align-items: center; gap: 8px; }
+.rl-tongue .ws-bar { flex: 1; min-width: 60px; }
+.rl-tongue span:last-child { flex: none; font-size: 13px; }
+@media (max-width: 360px) { .rl-row { grid-template-columns: 1fr; } }
