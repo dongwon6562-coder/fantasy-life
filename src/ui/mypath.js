@@ -7,6 +7,7 @@
 import { ACTIONS } from '../actions.js';
 import { circleOf, playerAge, CIRCLE_MANA, CIRCLE_SKILL } from '../game.js';
 import { magicPathInfo } from '../magic/path.js';
+import { pathfolkInfo, pathfolkLine } from '../pathfolk/index.js';
 import { L } from '../adventure/core.js';
 import { PLACES, travelMonths } from '../places.js';
 import { living } from '../npc.js';
@@ -28,6 +29,29 @@ PATH_HOOKS.push((g, path) => {
   if (mine.length) out.learn = path.learn?.startsWith('여기서: ') ? `${path.learn}, ${mine.slice(0, 2).join(', ')}` : `여기서: ${mine.slice(0, 3).join(', ')}`;
   if (info.where && path.block?.includes(' · 스승 없이')) out.block = path.block.replace(' · 스승 없이 혼자로는 더디다', '');
   if (info.press >= 1.3 && path.block) out.extra = ['넘치는 마력이 배움을 조금 밀어 준다'];
+  return out;
+});
+
+// 61단계 도우미2: 길 위의 사람 (src/pathfolk/). 스승·동문·맞수·제자를 한 줄로, 스승 밑에서 배우는 중이면 '스승이 없어 막힘'을 지운다
+const PF_PATH = { magic: 'magic', sword: 'sword', guild: 'adventure' };
+PATH_HOOKS.push((g, path) => {
+  const w = (pathfolkInfo(g).ways ?? []).find((x) => x.path === PF_PATH[path.id]);
+  if (!w) return null;
+  const bits = [], out = {};
+  const m = w.master;
+  if (m) {
+    if (m.state === '배우는 중') {
+      const yrs = Math.max(1, Math.floor((m.months ?? 0) / 12));
+      bits.push(`${w.masterWord} ${m.name} 밑에서 ${yrs}해째`);
+      // 스승이 있는데 '스승이 없어서' 막혔다고 하지 않는다
+      if (path.block?.includes('유파나 스승이')) out.block = null;
+      else if (path.block?.includes(' · 스승 없이')) out.block = path.block.replace(' · 스승 없이 혼자로는 더디다', '');
+    } else bits.push(`${w.masterWord} ${m.name} (${m.state})`);
+  }
+  if (w.fellow) bits.push(`${w.fellow.word} ${w.fellow.name}${w.fellow.alive ? '' : ' (세상을 떠남)'}`);
+  if (w.rival) bits.push(`맞수 ${w.rival.name} (${!w.rival.alive ? '세상을 떠남' : w.rival.done ? '겨루기 끝남' : w.rival.lead})`);
+  if (w.pupils) bits.push(`제자 ${w.pupils}명`);
+  if (bits.length) out.extra = [bits.join(' · ')];
   return out;
 });
 
@@ -137,6 +161,20 @@ export function renderPathNow(game) {
     if (seen[k] !== now) setPref('pathSeen', { ...Object.fromEntries(Object.entries(seen).slice(-30)), [k]: now });
     return pick;
   });
-  if (!x) return '';
+  if (!x) return renderFolkNow(game);
   return `<section class="card mp-now"><p class="note"><b>${esc(x.name)}의 길</b> ${esc(x.block)}${x.learn ? ` · ${esc(x.learn)}` : ''}</p></section>`;
+}
+
+/** 막힘이 없을 때: 스승·맞수 한 줄 (같은 꼴은 한 해에 한 번) */
+function renderFolkNow(game) {
+  const t = safe(() => {
+    const line = pathfolkLine(game);
+    if (!line) return null;
+    const now = mi(game), k = `folk:${line.replace(/\d+/g, '#')}`;
+    const seen = prefs().pathSeen && typeof prefs().pathSeen === 'object' ? prefs().pathSeen : {};
+    if (seen[k] != null && seen[k] !== now && now - seen[k] < 12) return null;
+    if (seen[k] !== now) setPref('pathSeen', { ...Object.fromEntries(Object.entries(seen).slice(-30)), [k]: now });
+    return line;
+  });
+  return t ? `<section class="card mp-now"><p class="note"><b>내 길</b> ${esc(t)}</p></section>` : '';
 }
