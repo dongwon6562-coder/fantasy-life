@@ -41,7 +41,7 @@ const fresh = (seed, fam = 'farmer') => { const g = newGame({ name: '되풀이',
   next(g); ok(again(g, 'x', '처음', ['둘', '셋']) === '셋', 'again 셋째');
   next(g); ok(again(g, 'x', '처음', ['둘', '셋']) === '둘', 'again 돌려 쓰기');
   ok(seenSoFar(g, 'x') === 4, '센 횟수', seenSoFar(g, 'x'));
-  g.life.gen = 2; next(g);
+  runHooks('heir', g); next(g);
   ok(again(g, 'x', '처음', ['둘']) === '처음', '대가 바뀌면 처음부터');
 }
 
