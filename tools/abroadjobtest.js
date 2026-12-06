@@ -1,12 +1,12 @@
 import '../src/content.js';
 // 60단계 도우미4 점검: 그 나라 일자리. 나라마다 고유한 일이 그 고장 일자리에 뜨는지, 이방인이 일을 얻는 길(견습·소개장·말 익히기) 모든 고르기,
-// 말·소개장 조건, 일하며 말이 느는지, 그 일터에서만 있는 일 모든 갈래, 일 없이 살면 자리 소개가 오는지, abroadInfo, 대 잇기. 운에 기대지 않게 장면을 직접 부른다.
+// 말·소개장 조건, 일하며 말이 느는지, 그 일터에서만 있는 일 모든 갈래, 일 없이 살면 자리 소개가 오는지, abroadJobInfo, 대 잇기. 운에 기대지 않게 장면을 직접 부른다.
 import { newGame, endMonth, me, rngOf } from '../src/game.js';
 import { L, SCENES, SCENE_STRICT } from '../src/adventure/core.js';
 import { resolveEvent } from '../src/events.js';
 import { ACTIONS } from '../src/actions.js';
 import { WORK, jobsAt } from '../src/jobs.js';
-import { abroadState, abroadInfo, abroadJobs } from '../src/abroad/index.js';
+import { abroadJobState, abroadJobInfo, abroadJobs } from '../src/abroadjob/index.js';
 import { envoyState, tongueLvl } from '../src/envoy/index.js';
 import { makeRng } from '../src/rng.js';
 import { run } from '../src/hooks.js';
@@ -60,7 +60,7 @@ for (const [pl, realm] of [['silverleaf', 'elf'], ['hammer', 'dwarf'], ['solaris
   const ch = every(g, 'fw_offer', { kind: 'fw_offer' }, (g2, key) => {
     if (key === 'no') { if (L(g2).job) fail('no took job'); return; }
     if (!L(g2).job) fail('no job after', key);
-    if (key.startsWith('letter') && (!abroadState(g2).letter.elf || L(g2).job?.id !== 'elf_bowyer')) fail('letter', L(g2).job?.id);
+    if (key.startsWith('letter') && (!abroadJobState(g2).letter.elf || L(g2).job?.id !== 'elf_bowyer')) fail('letter', L(g2).job?.id);
     if (key.startsWith('tongue') && tongueLvl(g2, 'elf') < 8) fail('tongue learn', tongueLvl(g2, 'elf'));
   });
   const keys = ch.map((c) => c.key.split(':')[0]);
@@ -69,7 +69,7 @@ for (const [pl, realm] of [['silverleaf', 'elf'], ['hammer', 'dwarf'], ['solaris
   const gp = structuredClone(g); gp.player.money = 0; gp.player.familyMoney = 0;
   const out = SCENES.fw_offer.resolve(gp, makeRng({ s: 1 }), { kind: 'fw_offer' }, 'letter:elf_bowyer');
   checkText('letter poor', out);
-  if (L(gp).job || abroadState(gp).letter.elf) fail('letter without money');
+  if (L(gp).job || abroadJobState(gp).letter.elf) fail('letter without money');
   // 말을 인사말만큼 익히면 소개장 없이 들어간다
   envoyState(g).tongues.elvish = 12;
   if (WORK.elf_bowyer.req(g)) fail('tongue 12 still gated', WORK.elf_bowyer.req(g));
@@ -140,13 +140,13 @@ for (const [pl, realm] of [['silverleaf', 'elf'], ['hammer', 'dwarf'], ['solaris
 // 6) 화면 묶음, 대 잇기
 {
   const g = adultAt(6007, 'silverleaf');
-  abroadState(g).letter.elf = true;
-  const info = abroadInfo(g);
-  if (info.realm !== 'elf' || !info.tongue || !info.letter || !info.foreigner || info.jobs.length < 2) fail('abroadInfo', JSON.stringify(info));
+  abroadJobState(g).letter.elf = true;
+  const info = abroadJobInfo(g);
+  if (info.realm !== 'elf' || !info.tongue || !info.letter || !info.foreigner || info.jobs.length < 2) fail('abroadJobInfo', JSON.stringify(info));
   for (const j of info.jobs) checkText('info job', j.name);
   run('heir', g, rngOf(g), null);
-  if (abroadState(g).letter.elf) fail('heir keeps letter');
+  if (abroadJobState(g).letter.elf) fail('heir keeps letter');
 }
 
-console.log(bad ? `abroadtest: ${bad} problems` : `abroadtest OK (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+console.log(bad ? `abroadjobtest: ${bad} problems` : `abroadjobtest OK (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
 process.exit(bad ? 1 : 0);

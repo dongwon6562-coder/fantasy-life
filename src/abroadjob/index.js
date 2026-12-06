@@ -5,7 +5,7 @@
 //  - 이방인이 일을 얻는 길(fw_offer): 일 없이 다른 나라에 살면 몇 달마다 그 고장 사람이 자리를 일러 준다.
 //    견습부터 들어가기, 소개장 부탁하기(돈이 들거나 그 사람 체면을 빌림), 말부터 익히며 허드렛일 하기, 사양하기.
 //  - 일하는 동안: 말이 서툴면 품삯을 조금 덜 받고, 일하면서 그 나라 말이 는다(envoy 말 수준과 이음). 가끔 그 일터에서만 있는 일(fw_shift).
-// 상태 g.abroad { letter:{realm:true}, shift:{} }. 화면 연결점 abroadInfo(g). 쉼·돌려 쓰기는 59단계 fresh를 쓴다.
+// 상태 g.ajob { letter:{realm:true}, shift:{} }. 화면 연결점 abroadJobInfo(g). 쉼·돌려 쓰기는 59단계 fresh를 쓴다.
 // 주사위는 ownRng만 쓴다(세상의 큰 주사위 순서를 흔들지 않게).
 import { J } from '../narrative/text.js';
 import { HOOKS } from '../hooks.js';
@@ -21,14 +21,14 @@ import { seen, mark, rested, turn } from '../fresh/index.js';
 
 const mi = (g) => g.date.year * 12 + g.date.month;
 const ownRng = (g, salt = 0) => makeRng({ s: ((g.rngState?.s ?? 60) ^ Math.imul(mi(g) * 61 + salt + 23, 2654435761)) | 0 });
-export function abroadState(g) {
-  g.abroad ??= {};
-  const a = g.abroad;
+export function abroadJobState(g) {
+  g.ajob ??= {};
+  const a = g.ajob;
   a.letter ??= {};
   a.n ??= { offer: 0, took: 0, letters: 0, shifts: 0 };
   return a;
 }
-const A = abroadState;
+const A = abroadJobState;
 const here = (g) => L(g).place ?? 'ern';
 const free = (g) => !g.over && !!g.player && !L(g).heirPending && playerAge(g) >= 16 && !traveling(g) && !isJailed(g) && !g.bondage?.slave && !g.army?.campaign && !g.army?.captive;
 const pname = (pl) => PLACES[pl]?.name ?? '먼 고장';
@@ -165,7 +165,7 @@ function workAbroad(g, rng, def) {
   const out = doWork(g, rng, def, stranger ? { wageMul: 0.8 } : {});
   if (ownTongue(realm)) return out;
   const got = learn(g, realm, t0 < 30 ? 1.5 : 0.6);
-  if (stranger) return `${out} ${turn(g, `abroad:tail:${realm}`, FOREIGN_TAIL)}`;
+  if (stranger) return `${out} ${turn(g, `ajob:tail:${realm}`, FOREIGN_TAIL)}`;
   if (got && t0 < 55 && tongue(g, realm) >= 55) return `${out} ${LEARNED_TAIL[mi(g) % 2]}`;
   return out;
 }
@@ -205,7 +205,7 @@ defineScene('fw_offer', {
   need: (g) => free(g) && !L(g).job && jobsHere(g).length > 0,
   text: (g, s) => {
     const realm = realmOf(here(g)), c = ctx(g, realm);
-    if (s && s.__fw == null) s.__fw = seen(g, `abroad:offer:${realm}`);
+    if (s && s.__fw == null) s.__fw = seen(g, `ajob:offer:${realm}`);
     const n = s?.__fw ?? 0;
     const head = n === 0 ? OPEN_TEXT[realm]?.(c) ?? SHORT_TEXT[0](c) : SHORT_TEXT[(n - 1) % SHORT_TEXT.length](c);
     if (n > 0 || !c.stranger) return head;
@@ -342,24 +342,24 @@ HOOKS.afterMonth.push((g) => {
   const r = ownRng(g, 3);
   const job = L(g).job;
   if (!job) {
-    if (!jobsHere(g).length || sceneQueued(g, 'fw_offer') || !rested(g, 'abroad:offer', 3) || !r.chance(0.6)) return;
-    mark(g, 'abroad:offer');
+    if (!jobsHere(g).length || sceneQueued(g, 'fw_offer') || !rested(g, 'ajob:offer', 3) || !r.chance(0.6)) return;
+    mark(g, 'ajob:offer');
     A(g).n.offer++;
     queueScene(g, 'fw_offer', {});
     // 첫 글/짧은 글을 고르려 고장 나라마다 본 수를 센다 (그리기에서 세면 다시 그릴 때 늘어난다)
-    mark(g, `abroad:offer:${realm}`);
+    mark(g, `ajob:offer:${realm}`);
     return;
   }
   const list = SHIFT[job.id];
-  if (!list || job.place !== here(g) || sceneQueued(g, 'fw_shift') || !rested(g, `abroad:shift:${job.id}`, 9) || !r.chance(0.25)) return;
-  const v = seen(g, `abroad:shift:${job.id}`) % list.length;
-  mark(g, `abroad:shift:${job.id}`);
+  if (!list || job.place !== here(g) || sceneQueued(g, 'fw_shift') || !rested(g, `ajob:shift:${job.id}`, 9) || !r.chance(0.25)) return;
+  const v = seen(g, `ajob:shift:${job.id}`) % list.length;
+  mark(g, `ajob:shift:${job.id}`);
   queueScene(g, 'fw_shift', { job: job.id, v });
 });
-HOOKS.heir.push((g) => { if (g.abroad) g.abroad.letter = {}; });
+HOOKS.heir.push((g) => { if (g.ajob) g.ajob.letter = {}; });
 
 /* ---------- 화면 ---------- */
-export function abroadInfo(g) {
+export function abroadJobInfo(g) {
   const realm = realmOf(here(g));
   const ids = jobsHere(g);
   const st = A(g);
