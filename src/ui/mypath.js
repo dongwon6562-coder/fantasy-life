@@ -8,6 +8,7 @@ import { ACTIONS } from '../actions.js';
 import { circleOf, playerAge, CIRCLE_MANA, CIRCLE_SKILL } from '../game.js';
 import { magicPathInfo } from '../magic/path.js';
 import { pathfolkInfo, pathfolkLine } from '../pathfolk/index.js';
+import { swordwayInfo } from '../swordway/index.js';
 import { L } from '../adventure/core.js';
 import { PLACES, travelMonths } from '../places.js';
 import { living } from '../npc.js';
@@ -32,6 +33,30 @@ PATH_HOOKS.push((g, path) => {
   return out;
 });
 
+// 61단계 도우미4: 검과 모험가의 길 (src/swordway/). 어디서든 배울 곳(마을 퇴역병·도시 도장)과 길드 연락소
+PATH_HOOKS.push((g, path) => {
+  if (path.id !== 'sword' && path.id !== 'guild') return null;
+  const info = swordwayInfo(g), out = {};
+  if (path.id === 'sword') {
+    const t = info.teacher;
+    const acts = ['sword_veteran', 'sword_hall', 'sword_hall_travel'].filter((id) => can(g, id)).map(actName);
+    if (t && acts.length) {
+      const rest = path.learn?.startsWith('여기서: ') ? path.learn.slice(5).split(' · ')[0].split(', ').filter((x) => !acts.includes(x)) : [];
+      const last = String(t.who ?? '').split(' ').pop(), who = last && t.name.startsWith(last) ? t.who.slice(0, -last.length).trim() : t.who;
+      out.learn = `여기서: ${[...acts, ...rest].slice(0, 3).join(', ')} · ${who ? `${who} ` : ''}${t.name}`;
+    }
+    // 배울 사람이 있으면 '혼자 휘둘러서는 멈춘다'가 아니다
+    if (t && path.block?.includes('유파나 스승이') && (can(g, 'sword_veteran') || can(g, 'sword_hall'))) out.block = null;
+    if (t?.capped && !path.block) out.block = t.kind === 'vet' ? `${t.who}에게 배울 것은 다 배웠다 (검술 ${t.cap}까지) · 도시 도장에 가야 더 오른다` : `${t.who}가 끌어올릴 수 있는 데까지 왔다 (검술 ${t.cap})`;
+  } else {
+    if (!info.guild && can(g, 'guild_post')) out.learn = '여기 길드 연락소에서 등록할 수 있다';
+    else if (info.guild?.post) {
+      const acts = ['guild_errand', 'guild_review', 'guild_drill'].filter((id) => can(g, id)).map(actName);
+      if (acts.length) out.learn = `여기 연락소: ${acts.slice(0, 2).join(', ')}`;
+    }
+  }
+  return out;
+});
 // 61단계 도우미2: 길 위의 사람 (src/pathfolk/). 스승·동문·맞수·제자를 한 줄로, 스승 밑에서 배우는 중이면 '스승이 없어 막힘'을 지운다
 const PF_PATH = { magic: 'magic', sword: 'sword', guild: 'adventure' };
 PATH_HOOKS.push((g, path) => {
