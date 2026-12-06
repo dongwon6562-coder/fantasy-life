@@ -12,6 +12,15 @@ const EVS = ['doctor', 'priest', 'quack', 'poison', 'plague', 'harmed', 'rare'];
 const pay = (g, n) => { const p = Math.max(0, Math.min(n, g.player.money)); g.player.money -= p; return p; };
 const fame = (g, n) => { const p = shop(g); if (p) p.fame = clamp(p.fame + n, 0, 100); };
 const stockTotal = (g) => (shop(g) ? RECIPE_IDS.reduce((a, id) => a + (shop(g).stock[id] ?? 0), 0) : 0);
+// 59단계: 희귀 약초 이야기를 파는 사람·곳·풀을 돌려 쓴다 (한 삶에 같은 글이 백 번 넘게 나왔다)
+const RARE = [
+  { who: '늙은 사냥꾼', herb: 'frost', where: '북쪽 골짜기', short: '그 늙은 사냥꾼이 또 술집 구석에서 손짓했다.', found: '그려 준 길을 따라 이틀을 걸었다. 바위 그늘에 정말로 피어 있었다.' },
+  { who: '숯 굽는 노파', herb: 'mushroom', where: '참나무 숲 깊은 데', short: '숯 굽는 노파가 장날마다 하던 이야기를 오늘은 나에게 했다.', found: '노파가 그려 준 대로 숲에 들어가 썩은 둥치 밑을 뒤졌다. 은빛이 비쳤다.' },
+  { who: '떠돌이 순례자', herb: 'poppy', where: '옛 수도원 터', short: '이번에는 떠돌이 순례자다. 비슷한 이야기를 비슷한 값에 판다.', found: '무너진 수도원 담장 안에 흰 꽃이 바람에 흔들리고 있었다. 누가 일부러 심은 것 같았다.' },
+  { who: '광산에서 내려온 사내', herb: 'gentian', where: '버려진 갱도 위 비탈', short: '광산에서 내려온 사내가 손톱 밑 흙도 안 털고 앉았다.', found: '갱도 입구 위 비탈을 기어올랐다. 돌 틈마다 쓴 뿌리가 박혀 있었다.' },
+  { who: '뱃사람', herb: 'aloe', where: '남쪽 모래곶', short: '항구에서 흘러온 뱃사람이 술잔을 비우며 눈짓했다.', found: '모래곶 끝까지 걸었다. 바위틈에 두툼한 잎이 무리 지어 있었다.' },
+];
+const rareOf = (s) => RARE[(s.v ?? 0) % RARE.length];
 const doc = (g, rng) => (AP(g).doctor ??= { name: doctorName(rng), grudge: 20 });
 
 defineScene('apo_event', {
@@ -29,7 +38,7 @@ defineScene('apo_event', {
       case 'poison': return `해 질 녘, 두건 쓴 여자가 약방에 들어와 문을 닫았다. "남편이… 오래 앓고 있어요. 오래, 너무 오래. 아프지 않게 보내 줄 것이 있다고 들었어요." 그녀가 탁자에 은화 서른 닢을 늘어놓았다.`;
       case 'plague': { const o = outbreaksIn(g, here(g))[0]; return `${J(SICKNESS[o.kind].name, '이/가')} 골목마다 돈다. 새벽부터 약방 앞에 줄이 섰다. 선반의 약은 곧 바닥난다. 옆 가게 주인이 귓속말을 한다. "지금 값을 세 배로 올려도 다들 살 거요."`; }
       case 'harmed': return '어제 약을 사 간 사내가 아내를 업고 왔다. 아내의 입술이 하얗다. "당신 약을 먹고 이렇게 됐소!" 구경꾼이 모여든다.';
-      case 'rare': return '장터 술집에서 늙은 사냥꾼이 술값 대신 이야기를 팔겠다고 한다. "북쪽 골짜기에 서리꽃이 한 무더기 핀 데를 알지. 은화 열 닢이면 길을 그려 주겠소."';
+      case 'rare': { const r = rareOf(s); return (s.v ?? 0) === 0 ? `장터 술집에서 ${J(r.who, '이/가')} 술값 대신 이야기를 팔겠다고 한다. "${r.where}에 ${J(HERBS[r.herb].name, '이/가')} 한 무더기 난 데를 알지. 은화 열 닢이면 길을 그려 주겠소."` : `${r.short} ${r.where}의 ${HERBS[r.herb].name} 이야기다. 은화 열 닢이면 길을 그려 주겠다고 한다.`; }
       default: return '';
     }
   },
@@ -90,9 +99,10 @@ defineScene('apo_event', {
         fame(g, -3); return '내 약 탓이 아니라고 했다. 아무도 증명하지 못했다. 반쯤은 나를 믿고, 반쯤은 믿지 않는다.';
       }
       case 'rare': {
-        if (key === 'buy') { if (pay(g, 10) < 10) return '은화가 모자랐다. 사냥꾼은 다른 손님을 찾아 고개를 돌렸다.'; st.herbs.frost = Math.min(99, (st.herbs.frost ?? 0) + 4); st.herbs.gentian = Math.min(99, (st.herbs.gentian ?? 0) + 2); tired(g, 10); logApo(g, '사냥꾼의 길을 따라 서리꽃 무더기를 찾았다.'); return `그려 준 길을 따라 이틀을 걸었다. 바위 그늘에 서리꽃이 정말로 피어 있었다. ${HERBS.frost.name} 네 줌과 ${HERBS.gentian.name} 두 줌.`; }
-        if (key === 'drink') { if (rng.chance(0.4)) { st.herbs.frost = Math.min(99, (st.herbs.frost ?? 0) + 2); return '술 한 잔에 사냥꾼의 입이 풀렸다. 공짜로 들은 길치고는 쓸 만했다. 서리꽃 두 줌.'; } return '술만 사 주고 이야기는 듣지 못했다. 사냥꾼은 탁자에 엎드려 잠들었다.'; }
-        return '사양했다. 술집 이야기는 대개 술값만큼의 값어치다.';
+        const r = rareOf(s), h = HERBS[r.herb].name, h2 = r.herb === 'gentian' ? 'wormwood' : 'gentian';
+        if (key === 'buy') { if (pay(g, 10) < 10) return `은화가 모자랐다. ${J(r.who, '은/는')} 다른 손님을 찾아 고개를 돌렸다.`; st.herbs[r.herb] = Math.min(99, (st.herbs[r.herb] ?? 0) + 4); st.herbs[h2] = Math.min(99, (st.herbs[h2] ?? 0) + 2); tired(g, 10); logApo(g, `${r.where}에서 ${h} 무더기를 찾았다.`); return `${r.found} ${h} 네 줌과 ${HERBS[h2].name} 두 줌.`; }
+        if (key === 'drink') { if (rng.chance(0.4)) { st.herbs[r.herb] = Math.min(99, (st.herbs[r.herb] ?? 0) + 2); return `술 한 잔에 ${r.who}의 입이 풀렸다. 공짜로 들은 길치고는 쓸 만했다. ${h} 두 줌.`; } return `술만 사 주고 이야기는 듣지 못했다. ${J(r.who, '은/는')} 탁자에 엎드려 잠들었다.`; }
+        return ['사양했다. 술집 이야기는 대개 술값만큼의 값어치다.', '사양했다. 지난번 길도 반은 틀렸다.', '고개를 저었다. 길은 내 발로 찾는다.'][(s.v ?? 0) % 3];
       }
       default: return '지나갔다.';
     }

@@ -145,7 +145,9 @@ defineScene('dv_run', {
     const where = s.floor ? `${l.name}. ` : '';
     const mast = D(g).masters[s.id];
     const end = atBottom ? (mast.alive ? `가장 깊은 곳이다. 문 너머에 ${d.master.text}. ` : '가장 깊은 곳이다. 주인의 방은 비어 있다. ') : '';
-    return `${where}${end}${hpWord(s)}. 짐에는 은화 ${Math.round(s.bag)}닢어치 마석과 부산물.${s.steps >= MAX_STEPS - 1 ? ' 가져온 식량이 거의 떨어졌다.' : ''}`;
+    // 59단계: 아직 아무것도 못 주웠으면 '은화 0닢어치' 대신 입구·빈 짐 글 (층마다 다르게)
+    const bag = Math.round(s.bag) > 0 ? `짐에는 은화 ${Math.round(s.bag)}닢어치 마석과 부산물.` : !s.floor ? ['등짐은 아직 가볍다. 횃불 기름과 사흘 치 식량뿐이다.', '입구 돌계단에 앞서 들어간 공략대의 발자국이 어지럽다. 짐은 아직 비었다.', '입구 앞에서 끈을 다시 조였다. 빈 자루가 등에서 흔들린다.', '입구를 지키는 병사가 이름을 장부에 적었다. 돌아오면 지운다고 했다.', '찬 바람이 입구에서 불어 나온다. 횃불이 한 번 크게 흔들렸다.'][((s.steps ?? 0) + (s.__dv ??= g.date.year * 12 + g.date.month)) % 5] : '아직 주운 것은 없다.';
+    return `${where}${end}${hpWord(s)}. ${bag}${s.steps >= MAX_STEPS - 1 ? ' 가져온 식량이 거의 떨어졌다.' : ''}`;
   },
   choices: (g, s) => {
     const d = DELVES[s.id], out = [];

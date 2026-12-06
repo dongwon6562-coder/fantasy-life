@@ -1,6 +1,7 @@
 // 짐승 사기·돌보기·매사냥·말 달리기·사역마 부르기·팔기, 짐승과 사는 날의 일들, 짐승의 죽음.
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
+import { rested, mark, seen } from '../fresh/index.js';
 import { gainSkill, gainStat, circleOf, playerAge } from '../game.js';
 import { L, defineScene, queueScene, sceneQueued, traveling, isAdult, note, chron, stress, tired, check } from '../adventure/core.js';
 import { PLACES } from '../places.js';
@@ -316,7 +317,8 @@ export const BEAST_EVENTS = {
   stray: {
     when: (g) => alive(g).length < MAX_ANIMALS,
     pick: () => null,
-    text: () => '비 오는 저녁, 문간에 떠돌이 강아지 한 마리가 웅크리고 있다. 갈비뼈가 다 드러났다.',
+    // 59단계: 떠돌이 강아지가 올 때마다 다른 모습으로
+    text: (g) => ['비 오는 저녁, 문간에 떠돌이 강아지 한 마리가 웅크리고 있다. 갈비뼈가 다 드러났다.', '장터 생선 좌판 밑에서 귀 한쪽이 찢어진 강아지가 나를 따라왔다. 집 앞까지.', '눈 내린 아침, 헛간 짚더미 속에 강아지 한 마리가 떨고 있다. 어미는 보이지 않는다.', '절룩이는 누렁이가 사흘째 우리 집 담 밑에서 잔다. 던져 준 빵 껍질을 먼저 물고 갔다.'][Math.max(0, seen(g, 'beast:stray') - 1) % 4],
     choices: () => [{ label: '들인다', key: 'take' }, { label: '먹을 것만 주고 보낸다', key: 'feed' }, { label: '문을 닫는다', key: 'shut' }],
     run(g, rng, a, key) {
       if (key === 'take') { const d = addAnimal(g, 'dog', { ageYears: 0.4, trained: 10, bond: 40 }); if (!d) return ''; stress(g, -6); return `강아지를 들였다. 이름은 "${d.name}". 밤새 내 발치에서 떨었다.`; }
@@ -430,9 +432,11 @@ HOOKS.afterMonth.push((g, rng) => {
   if (mi(g) < b.cool || !free(g) || sceneQueued(g, 'beast_event') || playerAge(g) < 8) return;
   const has = alive(g).length > 0;
   if (!rng.chance(has ? 0.07 : 0.012)) return;
-  const pool = Object.keys(BEAST_EVENTS).filter((id) => id !== 'hawk_flee' && BEAST_EVENTS[id].when(g) && (has || ['stray', 'cub', 'egg_offer'].includes(id)));
+  // 59단계: 같은 일은 세 해 쉰다 (떠돌이 강아지가 한 삶에 스무 번 넘게 왔다)
+  const pool = Object.keys(BEAST_EVENTS).filter((id) => id !== 'hawk_flee' && BEAST_EVENTS[id].when(g) && (has || ['stray', 'cub', 'egg_offer'].includes(id)) && rested(g, `beast:${id}`, 36));
   if (!pool.length) return;
   const ev = rng.pick(pool);
+  mark(g, `beast:${ev}`);
   b.cool = mi(g) + 5;
   queueScene(g, 'beast_event', { ev });
 });

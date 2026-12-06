@@ -1,5 +1,6 @@
 // 장터에서 사고팔기, 대상단 꾸리기.
 import { ACTIONS } from '../actions.js';
+import { seen, mark } from '../fresh/index.js';
 import { gainSkill, playerAge } from '../game.js';
 import { L, defineScene, queueScene, sceneQueued, note, gains, up, tired } from '../adventure/core.js';
 import { PLACES } from '../places.js';
@@ -137,10 +138,18 @@ ACTIONS.push({
 defineScene('trade_caravan', {
   need: (g) => canCaravan(g),
   title: () => '대상단',
-  text: (g) => {
+  text: (g, s) => {
     const c = T(g).caravan;
     const horses = Math.max(0, (capacity(g) - CAP.back - c.porters * CAP.porter - c.wagons * CAP.wagon) / CAP.horse);
-    return `마차 ${c.wagons}대, 호위 ${c.guards}명, 짐꾼 ${c.porters}명${horses ? `, 짐을 지는 말 ${horses}마리` : ''}. 실을 수 있는 짐은 ${capacity(g)}짐이다. 달마다 삯은 은화 ${upkeep(g)}닢(호위 ${UPKEEP.guard}닢, 짐꾼 ${UPKEEP.porter}닢, 마차 ${UPKEEP.wagon}닢씩). 마차 한 대는 짐 ${CAP.wagon}짐을 싣고, 은화 ${WAGON_COST}닢이다. 호위가 많을수록 도적이 덜 덤빈다.`;
+    // 59단계: 0인 것은 늘어놓지 않고, 값 설명은 처음 한 번만
+    const have = [c.wagons && `마차 ${c.wagons}대`, c.guards && `호위 ${c.guards}명`, c.porters && `짐꾼 ${c.porters}명`, horses && `짐을 지는 말 ${horses}마리`].filter(Boolean);
+    const n0 = s?.__cvN ?? (s ? (s.__cvN = seen(g, 'trade:caravan')) : 0);
+    const now = have.length ? `${have.join(', ')}.` : ['아직 마차도 호위도 짐꾼도 없다. 내 등과 말 한두 마리가 전부다.', '상단이라 부르기엔 아직 짐 보따리뿐이다.', '마구간 앞에서 빈 마차 자리를 바라보았다. 언젠가는.', '장사꾼들이 마차를 줄줄이 세운 마당을 지나쳤다. 나는 아직 걸어서 다닌다.'][n0 % 4];
+    const pay = upkeep(g) ? ` 달마다 삯은 은화 ${upkeep(g)}닢.` : '';
+    if (s && s.__cv == null) { s.__cv = seen(g, 'trade:caravan') === 0 ? 1 : 0; mark(g, 'trade:caravan'); }
+    const first = s ? s.__cv === 1 : seen(g, 'trade:caravan') === 0;
+    const how = first ? ` 호위는 달마다 ${UPKEEP.guard}닢, 짐꾼은 ${UPKEEP.porter}닢, 마차는 ${UPKEEP.wagon}닢이 든다. 마차 한 대는 짐 ${CAP.wagon}짐을 싣고, 은화 ${WAGON_COST}닢이다. 호위가 많을수록 도적이 덜 덤빈다.` : '';
+    return `${now} 실을 수 있는 짐은 ${capacity(g)}짐이다.${pay}${how}`;
   },
   choices: (g) => {
     const c = T(g).caravan, out = [], m = g.player.money;

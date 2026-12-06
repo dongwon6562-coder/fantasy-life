@@ -2,6 +2,7 @@
 // 매달 셈(품삯·땅심·거두기·소작 몫·곳간 축남), 대 잇기.
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
+import { rested, mark } from '../fresh/index.js';
 import { gainSkill } from '../game.js';
 import { L, defineScene, queueScene, sceneQueued, note, chron, tired, isAdult } from '../adventure/core.js';
 import { deed } from '../repute/index.js';
@@ -211,7 +212,7 @@ defineScene('farm_manage', {
   title: (g) => `${farm(g).name}의 살림`,
   text: (g) => {
     const f = farm(g);
-    return `밭 ${f.fields.length}뙈기, 품꾼 ${f.hands}명(달마다 한 사람에 은화 ${HAND_WAGE}닢), 소 ${f.oxen}마리. 내 손까지 합쳐 ${capacity(f)}뙈기를 돌볼 수 있다. 씨앗은 ${SEEDS[f.seed].name}. 물길은 ${Math.round(f.water)}.`;
+    return `밭 ${f.fields.length}뙈기${f.hands ? `, 품꾼 ${f.hands}명(달마다 한 사람에 은화 ${HAND_WAGE}닢)` : ', 품꾼 없이 내 손뿐'}${f.oxen ? `, 소 ${f.oxen}마리` : ''}. ${f.hands || f.oxen ? '내 손까지 합쳐 ' : ''}${capacity(f)}뙈기를 돌볼 수 있다. 씨앗은 ${SEEDS[f.seed].name}. 물길은 ${Math.round(f.water)}.`;
   },
   choices: (g) => {
     const f = farm(g), out = [];
@@ -356,10 +357,12 @@ HOOKS.afterMonth.push((g) => {
   for (const id of Object.keys(f.barn)) { const loss = Math.floor(f.barn[id] * 0.02 + (rng.chance(0.3) ? 1 : 0)); f.barn[id] = Math.max(0, f.barn[id] - loss); if (!f.barn[id]) delete f.barn[id]; }
   // 사건
   if (!free(g) || now - st.eventAt < 4 || sceneQueued(g, 'farm_event') || !rng.chance(0.3)) return;
-  const evs = eligible(g);
+  // 59단계: 같은 일은 한 해 쉰다 (물길 다툼이 한 삶에 스무 번 넘게 같은 글로 나왔다)
+  const evs = eligible(g).filter((e) => rested(g, `farm:${e}`, 12));
   if (!evs.length) return;
   st.eventAt = now;
-  queueScene(g, 'farm_event', { ev: rng.pick(evs) });
+  const ev = rng.pick(evs);
+  queueScene(g, 'farm_event', { ev, v: mark(g, `farm:${ev}`) - 1 });
 });
 export function eligible(g) {
   const f = farm(g), out = [];
