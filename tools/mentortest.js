@@ -50,6 +50,8 @@ function play(g, months, prefer = MENTOR_ACTS, pick = {}, rate = 0.5) {
       if (typeof pick[kind] === 'function') idx = pick[kind](pe);
       else if (pick[kind] != null) idx = Math.min(pick[kind], pe.choices.length - 1);
       if (kind === 'heir') idx = 0;
+      // 61단계 도우미4: 길 떠나기 장면은 그만둔다 (스승 삶을 보는 시험이 아무 고르기로 다른 고장에 가 있지 않게)
+      if (kind === 'travel') idx = pe.choices.length - 1;
       const out = resolveEvent(g, rngOf(g), idx);
       ok(!bad(typeof out === 'string' ? out : ''), `bad outcome ${kind}: ${out}`);
       if (/^mentor_/.test(kind) && samples.length < 22 && !samples.some((x) => x.startsWith(kind))) samples.push(`${kind}: ${pe.text.slice(0, 90)} → ${String(out).slice(0, 140)}`);

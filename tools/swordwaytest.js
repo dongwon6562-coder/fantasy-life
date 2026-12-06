@@ -71,8 +71,8 @@ function every(g, kind, s, check) {
   checkText('drill', act('sword_drill').run(g, rngOf(g)));
   // 도시로 떠나기
   g.player.skills.sword = 41; L(g).job = { id: 'farmer', place: 'ern', months: 3, merit: 0 };
-  if (!act('sword_seek_hall').available(g)) fail('seek hall');
-  const t = act('sword_seek_hall').run(g, rngOf(g));
+  if (!act('sword_hall_travel').available(g)) fail('seek hall');
+  const t = act('sword_hall_travel').run(g, rngOf(g));
   checkText('seek hall', t);
   const to = L(g).travel?.to;
   if (!to || !isCity(to) || realmOf(to) !== realmOf('ern') || L(g).job) fail('seek hall travel', JSON.stringify(L(g).travel), L(g).job?.id);

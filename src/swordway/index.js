@@ -159,7 +159,7 @@ function hallCity(g) {
   return cs.sort((a, b) => travelMonths(pl, a) - travelMonths(pl, b))[0];
 }
 ACTIONS.push({
-  id: 'sword_seek_hall', name: '검을 더 배우러 도시로 떠나기', icon: 'sword',
+  id: 'sword_hall_travel', name: '검을 더 배우러 도시로 떠나기', icon: 'sword',
   desc: '마을 퇴역병에게 배울 것은 다 배웠다. 같은 나라 가까운 도시의 도장을 찾아 떠난다. 하던 일은 그만둔다.',
   available: (g) => { const a = playerAge(g); return a >= 15 && a <= 40 && free(g) && teacher(g)?.kind === 'vet' && sword(g) >= CAP.vet - 2 && !!hallCity(g); },
   run(g) {

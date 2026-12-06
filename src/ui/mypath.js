@@ -68,7 +68,7 @@ function swordPath(g) {
   if (sc && rk >= 0 && rk + 1 < RANKS.length) { out.next = RANKS[rk + 1]; out.bars = [{ k: '검술', have: skill, need: RANK_NEED[rk + 1] }]; }
   else if (!sc) { out.next = '유파 입문'; out.bars = [{ k: '검술', have: skill, need: Math.max(skill, 25) }]; }
   // 61단계 도우미4: 마을 퇴역병·도시 도장·혼자 형 수련(src/swordway/)도 배울 곳이다
-  const here = ['sword_school_join', 'sword_school_train', 'sword_rank_test', 'sword_hall', 'sword_veteran', 'sword_father', 'sword_seek_hall', 'sword_drill', 'sword_spar', 'sword_guard'].filter((id) => can(g, id));
+  const here = ['sword_school_join', 'sword_school_train', 'sword_rank_test', 'sword_hall', 'sword_veteran', 'sword_father', 'sword_hall_travel', 'sword_drill', 'sword_spar', 'sword_guard'].filter((id) => can(g, id));
   const masters = safe(() => mastersHere(g), []) ?? [];
   if (here.length) out.learn = `여기서: ${here.slice(0, 3).map(actName).join(', ')}${masters.length ? ` · 스승 ${masters.slice(0, 2).map((m) => m.name).join(', ')}` : ''}`;
   else {
