@@ -59,6 +59,10 @@ function learn(g, t, n) {
   const v = V(g);
   v.tongues[t] = clamp((v.tongues[t] ?? 0) + n, 0, 100);
 }
+// 60단계 도우미2(이방인으로 살기): 그 나라 말을 일부러 배울 때. 내 나라 말이면 아무 일도 없다
+export function learnTongue(g, realm, n) { learn(g, tongueOf(realm), n); }
+export const tongueName = (realm) => TONGUES[tongueOf(realm)];
+export const tongueWordOf = (g, realm) => tongueWord(tongueLvl(g, realm));
 const capitalOf = (realm) => (REALMS[realm]?.capital && PLACES[REALMS[realm].capital] ? REALMS[realm].capital : null);
 const realms = () => nations().filter((id) => capitalOf(id));
 
