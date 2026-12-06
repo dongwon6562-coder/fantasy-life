@@ -280,7 +280,7 @@ defineScene('ab_welcome', {
     if (!p?.alive) return '그 이웃은 이미 고장을 떠났다.';
     if (key === 'no') { nudge(g, -3); befriend(g, p, -3, null); return `${J(p.name, '은/는')} 고개를 끄덕이고 돌아섰다. 그 뒤로 다시 부르지 않았다.`; }
     if (key === 'go') { if (canSpend(g, 3)) spend(g, 3); nudge(g, 10); befriend(g, p, 14, '이방인인 나를 집에 불렀다', 1); stress(g, -6); return turn(g, 'ab_welcome_go', [`${p.name}네 식구들은 처음엔 말이 없었다. 술이 한 순배 돌자 아이들이 내 고향 이야기를 졸랐다. 돌아오는 길이 덜 낯설었다.`, `그 집 부엌에서 처음으로 이 고장 사람들이 어떻게 웃는지 보았다. 웃음은 비슷했다.`, `${J(p.name, '이/가')} 다른 이웃들에게 나를 소개했다. "이 사람, 괜찮은 사람이오." 그 한마디가 몇 해 몫을 했다.`]); }
-    if (check(rng, g.player.stats.dex * 0.4 + g.player.stats.cha * 0.4, 30)) { nudge(g, 14); befriend(g, p, 16, '고향 음식을 맛보여 주었다', 1); stress(g, -8); sick(g, -6); return `고향 식으로 끓인 국을 들고 갔다. ${J(p.name, '은/는')} 한 숟갈 뜨더니 말없이 그릇을 비웠다. "어디서 왔다고 했지? 언젠가 가 보고 싶군." 그날 밤 오랜만에 고향 꿈 없이 잤다.`; }
+    if (check(rng, g.player.stats.agi * 0.4 + g.player.stats.cha * 0.4, 30)) { nudge(g, 14); befriend(g, p, 16, '고향 음식을 맛보여 주었다', 1); stress(g, -8); sick(g, -6); return `고향 식으로 끓인 국을 들고 갔다. ${J(p.name, '은/는')} 한 숟갈 뜨더니 말없이 그릇을 비웠다. "어디서 왔다고 했지? 언젠가 가 보고 싶군." 그날 밤 오랜만에 고향 꿈 없이 잤다.`; }
     nudge(g, 6); befriend(g, p, 8, '고향 음식을 들고 왔다', 1);
     return `고향 음식은 이 고장 입맛에 너무 짰다. ${J(p.name, '은/는')} 억지로 다 먹고 물을 세 잔 마셨다. 그래도 그 마음은 받은 눈치였다.`;
   },

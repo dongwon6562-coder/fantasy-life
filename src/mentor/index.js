@@ -170,6 +170,7 @@ function takeDisciple(g, p, art, talent, { kid = false } = {}) {
   log(g, `${J(p.name, '을/를')} ${ARTS[art].name} 제자로 들였다.`);
   note(g, `${J(p.name, '을/를')} 제자로 들였다.`);
 }
+export const takeDiscipleFor = (g, p, art, talent) => takeDisciple(g, p, art, talent); // 61단계 도우미2: 길 위의 사람(pathfolk)이 찾아온 아이를 받을 때
 ACTIONS.push({
   id: 'mentor_take', name: '제자 들이기', icon: 'book',
   desc: '내가 가장 잘하는 것을 배우겠다는 사람을 받는다. 내 자식도, 아는 젊은이도, 소문 듣고 찾아온 아이도. 솜씨가 깊을수록, 문파가 있으면 더 많이 둘 수 있다.',
