@@ -12,6 +12,7 @@ import { realmStatus, realmOf, realmName, realmState, treatmentIn } from '../rea
 import { REALMS } from '../realms/data.js';
 import { tongueLvl } from '../envoy/index.js';
 import { abroadInfo, abroadLine } from '../abroad/index.js';
+import { abroadJobInfo } from '../abroadjob/index.js';
 import { J } from '../narrative/text.js';
 import { esc } from './util.js';
 import { MAP_INFO, MAP_MARKS } from '../art/map.js';
@@ -94,6 +95,9 @@ export function renderRealmLife(game) {
   if (x.tongue < 100) rows.push(['말', `<div class="rl-tongue">${bar(x.tongue)}<span>${esc(x.tongueWord)}</span></div>${x.accent ? `<p class="note">아직 ${esc(x.accent)}가 남아 있다. 듣는 사람이 단번에 안다.</p>` : ''}`]);
   else if (x.accent) rows.push(['말', `<p class="note">말은 같지만 ${esc(x.accent)}가 남아 있다.</p>`]);
   if (x.nat) rows.push(['시민권', `<p class="note">${esc(x.nat.how ?? '')}${x.nat.block ? ` <b class="warn">${esc(x.nat.block)}</b>` : ' <b class="good">조건은 다 채웠다</b>'}</p>`]);
+  // 도우미4 abroadJobInfo: 이 나라에서만 하는 일 (막힌 일은 무엇이 있어야 하는지)
+  const aj = safe(() => abroadJobInfo(game));
+  if (aj?.jobs?.length) rows.push(['일자리', `<div class="sm-chips">${aj.jobs.map((j) => chip('', j.name, j.why ? '' : 'up')).join('')}${aj.letter ? chip('', '소개장 있음', 'up') : ''}</div>${aj.jobs.some((j) => j.why) ? `<p class="note">${aj.jobs.filter((j) => j.why).map((j) => `${esc(j.name)}: ${esc(j.why)} 있어야`).join(' · ')}</p>` : ''}`]);
   if (x.law) rows.push(['법', `<p class="note">${esc(x.law)}${x.homeLaw && x.homeLaw !== x.law ? `<br><small>${esc(x.homeName)}에서는: ${esc(x.homeLaw)}</small>` : ''}</p>`]);
   if (x.faith || x.status) rows.push(['풍습', `<p class="note">${x.faith ? `<b>${esc(x.faith)}</b> ${esc(x.faithDesc)} ` : ''}${esc(x.status)}</p>`]);
   // 도우미2 abroadInfo: 이웃이 받아 준 정도·고향 생각·벗·혼인 (이방인일 때)
