@@ -159,14 +159,15 @@ function agent(seed, { place = 'leocast', org = 'crown', trained = 40, trust = 5
 {
   let done = 0, failed = 0;
   for (const m of ['letter', 'extract', 'rumor', 'watch']) {
-    for (let t = 0; t < 5; t++) {
+    // 성공률은 빌드 79와 62단계 모두 56판에 25번(45%)이다. 스무 판에 여덟 번(40%)을 바라면 운으로 자주 걸려, 마흔 판에 3할을 본다
+    for (let t = 0; t < 10; t++) {
       const g = agent(50 + t * 7 + m.length, { trained: 60 });
       const n0 = V(g).org.missions;
       scene(g, 'spy_job', { mission: m, target: '외국 사절의 숙소', foe: 'valhart' }, t % 2 ? idxOf(/대담/) : idxOf(/조심/));
       if (V(g).org && V(g).org.missions > n0) done++; else failed++;
     }
   }
-  ok(done >= 8 && failed >= 1, `missions ${done}/${failed}`);
+  ok(done >= 12 && failed >= 1, `missions ${done}/${failed}`);
   const g = agent(70); const tr = V(g).org.trust;
   scene(g, 'spy_job', { mission: 'letter', target: '세관장의 장부 상자', foe: 'holy' }, idxOf(/그르친/));
   ok(V(g).org.trust < tr, 'sabotage lowers trust');

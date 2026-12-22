@@ -118,7 +118,8 @@ const stayIn = (kind) => (kind === 'pr_break' || kind === 'pr_plot' ? 0 : kind =
     resolveAll(g, stayIn);
     ok(prisonState(g).stay?.plot === 1, '탈옥 꾸밈');
     for (let i = 0; i < 14 && isJailed(g); i++) month(g, stayIn);
-    if (!isJailed(g)) { month(g, null, 'rest'); escaped++; ok(prisonState(g).past.at(-1)?.how === "escaped" && (crimeState(g).heat.verden ?? 0) >= 50, `탈옥 기록 ${JSON.stringify(prisonState(g).past.at(-1))} ${me(g).history.slice(-4).map((h) => h.text)}`); }
+    const heat = crimeState(g).heat.verden ?? 0; // 달아난 그달의 수배. 한 달 쉬는 사이 사면령 같은 일이 지울 수도 있다
+    if (!isJailed(g)) { month(g, null, 'rest'); escaped++; ok(prisonState(g).past.at(-1)?.how === "escaped" && heat >= 50, `탈옥 기록 ${JSON.stringify(prisonState(g).past.at(-1))} ${me(g).history.slice(-4).map((h) => h.text)}`); }
     checkInfo(g);
   }
   ok((scenes.pr_break ?? 0) >= 4, `그날 밤 장면 ${scenes.pr_break}`);

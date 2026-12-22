@@ -143,7 +143,7 @@ for (const x of SMALL) {
     for (let m = 0; m < 120 && !g.over; m++) {
       const before = A(g).past.length;
       endMonth(g, [{ id: 'work' }, { id: 'work' }, { id: 'rest' }, { id: 'work' }]);
-      if (arcStop(g)) { stops++; if (g.life.scene?.kind?.startsWith('ar_') !== true && !L(g).queue.some((q) => q.kind?.startsWith('ar_'))) fail('stop without scene'); }
+      if (arcStop(g)) { stops++; if (!g.people.find((p) => p.id === g.player.id)?.alive) continue; /* 고비가 시작된 달에 죽으면 장면은 거두어진다 */ if (g.life.scene?.kind?.startsWith('ar_') !== true && !L(g).queue.some((q) => q.kind?.startsWith('ar_'))) fail('stop without scene'); }
       let k = 0;
       while (g.pendingEvent && k++ < 10) resolveEvent(g, rngOf(g), 0);
       const info = arcInfo(g);

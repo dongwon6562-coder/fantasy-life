@@ -130,10 +130,12 @@ function go(g, to, pick = null) {
     const g = adult(72000 + run);
     placeAt(g, 'harfen');
     g.player.money = 600;
-    scene(g, 'trade_caravan', {}, /마차를 산다/);
+    // 상단을 꾸리는 동안 다른 사건(변경 소집 따위)을 골라 길을 떠나지 않게 하르펜에 붙잡아 둔다
+    const stay = { each: (h) => { L(h).place = 'harfen'; L(h).travel = null; } };
+    scene(g, 'trade_caravan', {}, /마차를 산다/, stay);
     if (T(g).caravan.wagons !== 1) fail('wagon not bought', JSON.stringify(T(g).caravan));
-    scene(g, 'trade_caravan', {}, /호위 둘을 둔다/);
-    scene(g, 'trade_caravan', {}, /짐꾼 둘을 쓴다/);
+    scene(g, 'trade_caravan', {}, /호위 둘을 둔다/, stay);
+    scene(g, 'trade_caravan', {}, /짐꾼 둘을 쓴다/, stay);
     const cap = capacity(g);
     if (cap !== 4 + 15 + 8) fail('capacity', cap);
     addAnimal(g, 'horse', { ageYears: 5, trained: 100, bond: 40 });

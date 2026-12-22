@@ -283,7 +283,7 @@ defineScene('envoy_talks', {
     if (k === 'walk') { shiftRel(g, home, s.to, -8); p.fails += 1; stress(g, 4); return `탁자를 밀고 일어섰다. ${short(s.to)} 대신들의 얼굴이 굳었다. 돌아오는 길에 단원 하나가 "속은 시원하더이다"라고 했다. 외교청은 시원해하지 않았다.`; }
     if (k === 'sell') {
       g.player.money += 35;
-      if (rng.chance(0.3 + (CRIMES.espionage ? 0 : -0.3))) { reportCrime(g, 'espionage', here(g), { mult: 0.5 }); v.post = null; log(g, '사절단의 속셈을 판 일이 드러나 외교청에서 쫓겨났다.'); stress(g, 15); return `${short(s.to)} 쪽 서기가 은화를 세다가 들켰다. 그 입에서 내 이름이 나왔다. 외교청 문은 그날로 닫혔고, 경비대가 집 앞을 오갔다.`; }
+      if (rng.chance(0.3 + (CRIMES.espionage ? 0 : -0.3))) { reportCrime(g, 'espionage', here(g), { mult: 0.5 }); v.past.push({ y: g.date.year, text: `${g.player.name}, ${full(p.realm)} ${ROLE_NAME[p.role]}에서 쫓겨남 (사절 ${p.missions}번)` }); if (v.past.length > 8) v.past.shift(); v.post = null; log(g, '사절단의 속셈을 판 일이 드러나 외교청에서 쫓겨났다.'); stress(g, 15); return `${short(s.to)} 쪽 서기가 은화를 세다가 들켰다. 그 입에서 내 이름이 나왔다. 외교청 문은 그날로 닫혔고, 경비대가 집 앞을 오갔다.`; }
       shiftRel(g, home, s.to, -3);
       return `저녁에 ${short(s.to)} 쪽 서기와 술을 마셨다. 우리 단장이 어디까지 물러설 수 있는지 말해 주었다. 은화 서른다섯 닢. 이튿날 협상은 저쪽 뜻대로 흘렀다. 아무도 까닭을 몰랐다.`;
     }

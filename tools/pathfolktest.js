@@ -98,7 +98,9 @@ for (const [i, path] of PATH_IDS.entries()) {
   const passedOn = playerAge(g) < 40;
   ok(cnt.take >= 1 && (passedOn || w.master != null), '스승을 모시지 못했다', path);
   // 61단계 도우미4: 마지막 달에 45살이 되면 넷째 10년(한 달뿐)이 생겨 갈래 하나로 잡혔다. 다 채운 10년만 본다
-  ok(Object.entries(dec).every(([d, x]) => Number(d) >= 3 || x.size >= 4), '10년에 갈래가 적다', path);
+  // 그 사이 대가 이어졌으면 앞 대의 마지막 10년은 덜 찬 것이고, 아이가 된 뒤(-1)는 세지 않는다
+  const full = (d) => Number(d) >= 0 && Number(d) < (passedOn ? Math.max(1, ...Object.keys(dec).map(Number)) : 3);
+  ok(Object.entries(dec).every(([d, x]) => !full(d) || x.size >= 4), '10년에 갈래가 적다', path);
   if (bad(pathfolkLine(g) ?? '없음') || /NaN|undefined/.test(JSON.stringify(pathfolkInfo(g)))) fail('화면 글', path, pathfolkLine(g), JSON.stringify(pathfolkInfo(g)));
 }
 
