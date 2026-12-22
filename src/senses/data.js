@@ -142,7 +142,9 @@ export const LINES = [
   { k: ['trade'], w: (f) => f.flush, t: '돈주머니가 묵직하니 흥정할 때 목소리부터 달랐다.' },
   { k: ['rest', 'family'], w: (f) => f.flush, t: '넉넉한 살림 덕에 걱정 없이 쉬었다. 이런 날이 오래가지 않는다는 것도 알았다.' },
   { k: ['rest', 'study', 'magic'], w: (f) => f.street, s: 2, t: '길바닥에서 잔 몸은 쉬어도 쉰 것 같지 않았다. 등이 돌처럼 굳어 있었다.' },
-  { k: ['play', 'home'], w: (f) => f.age < 13 && f.poorHome, s: 1.5, t: '집안 형편이 어려워 놀다가도 해가 기울면 땔감을 주워 들어갔다.' },
+  { k: ['play', 'home'], w: (f) => f.age < 13 && f.poorHome, s: 0.6, t: '집안 형편이 어려워 놀다가도 해가 기울면 땔감을 주워 들어갔다.' },
+  { k: ['play', 'home'], w: (f) => f.age < 13 && f.poorHome, s: 0.6, t: '저녁은 어제와 같은 멀건 죽이었다. 그릇 바닥을 오래 긁었다.' },
+  { k: ['play', 'home'], w: (f) => f.age < 13 && f.poorHome, s: 0.6, t: '신발 밑창이 또 벌어졌다. 짚을 채워 넣고 다시 뛰었다.' },
 
   // ---------- 식구 ----------
   { k: WORKY.concat(['train']), w: (f) => f.newborn, s: 2.5, t: '밤새 아기가 보채 잠을 설쳤다. 일하는 내내 하품을 삼켰다.' },

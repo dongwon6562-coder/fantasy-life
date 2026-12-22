@@ -305,7 +305,7 @@ EVENTS.push(
   // 9. 용사 의식의 약속 (hero_rite_scouts에서 "가고 싶어요"를 고른 경우)
   // ======================================================================
   {
-    id: 'chain_rite_collect', once: true,
+    id: 'chain_rite_collect', once: true, village: true,
     cond: (g) => age(g) >= 15 && flag(g, 'hero_rite_volunteer'),
     weight: 91,
     title: '약속의 날',

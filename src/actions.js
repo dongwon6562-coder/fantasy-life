@@ -243,7 +243,7 @@ export const ACTIONS = [
     run(g, rng) {
       tired(g, 5); stress(g, -4);
       const c = gainStat(g, 'cha', 0.5), sn = gainStat(g, 'sen', 0.3);
-      const p = meetSomeone(g, rng, () => true);
+      const p = meetSomeone(g, rng, (x) => ageYears(x) >= 3); // 갓난아이와는 말을 섞지 않는다
       let scene;
       if (p) {
         const place = T.WANDER_PLACE[p.job] ?? '광장에서';

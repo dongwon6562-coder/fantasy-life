@@ -5,7 +5,7 @@ import { gainStat, gainSkill, circleOf } from '../game.js';
 import { realm, lordName, rulerName, eraOf, nudge, priceIndex } from '../world.js';
 import {
   EVENTS, flag, setFlag, fam, father, mother, alive, age, findJob, peers, stat, skill, money, spend,
-  spendFamily, stress, tire, like, note, injure, check, nm, byId, living, ageYears, isFamily, siblings,
+  spendFamily, stress, tire, like, note, injure, check, nm, byId, living, ageYears, isFamily, siblings, here,
 } from './core.js';
 import { makePerson, kill } from '../npc.js';
 import { PLACES } from '../places.js';
@@ -98,7 +98,7 @@ EVENTS.push(
       && (!R(g).king || R(g).king.alive || flag(g, 'world_ev_king_mourning') || g.date.year * 12 + g.date.month - (R(g).king.diedAt ?? -999) > 2),
     weight: 70,
     title: '새 왕의 사면령',
-    text: (g) => `왕도에서 전령이 와 광장에 포고문을 붙였다. "${rulerName(g)} 폐하의 즉위를 경축하여, 가벼운 죄인을 사면하고 올해 인두세를 반으로 줄인다." 사람들이 포고문 앞에 모였다.`,
+    text: (g) => `${here(g) === 'leocast' ? '대성당 종이 한나절을 울렸다. 왕궁 앞 광장에 포고문이 붙었다.' : '왕도에서 전령이 와 광장에 포고문을 붙였다.'} "${rulerName(g)} 폐하의 즉위를 경축하여, 가벼운 죄인을 사면하고 올해 인두세를 반으로 줄인다." 사람들이 포고문 앞에 모였다.`,
     choices: [
       { label: '포고문을 소리 내어 읽어 준다', show: (g) => skill(g, 'letters') >= 15, run: (g) => { gainStat(g, 'cha', 0.8); g.player.familyMoney += 4; for (const p of peers(g, 40).slice(0, 4)) like(p, 3); return '글을 모르는 사람들이 내 목소리에 귀를 기울였다. 다 읽자 누군가 박수를 쳤다. 글을 안다는 게 이런 거구나.'; } },
       { label: '축배를 든다', run: (g) => { g.player.familyMoney += 4; stress(g, -10); return R(g).ruler === 'erik' ? '"젊은 왕 만세!" 평민들은 진심으로 기뻐했다. 오래 갈지는 모르겠지만.' : '"왕 만세." 사람들의 건배 소리는 어딘가 힘이 없었다.'; } },
@@ -145,7 +145,7 @@ EVENTS.push(
 
   // ---------- 영주 ----------
   {
-    id: 'lord_procession', cooldown: 30,
+    id: 'lord_procession', cooldown: 30, village: true,
     cond: (g) => age(g) >= 6 && !!R(g).lord,
     chance: () => 0.025, weight: 45,
     title: '영주의 행차',

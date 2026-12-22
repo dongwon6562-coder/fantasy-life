@@ -58,7 +58,7 @@ EVENTS.push(
     },
     choices: [
       { label: '따라간다', run: (g, rng, c) => { const p = byId(g, c.id); CH(g).friend = p.id; like(p, 22); remember(g, p, c.known ? '둘이서만 개구리를 잡으러 갔다' : '개구리를 잡으러 처음 같이 갔다', 1, { tag: 'bestie' }); gainStat(g, 'agi', 0.5); step(g, 1, rng, 12, 26); if (c.known) return `개구리는 한 마리도 못 잡았다. 대신 둘 다 개울에 빠졌다. 젖은 옷을 말리며 ${J(p.name, '이/가')} 말했다. "이제 우리 단짝이다." 그날부터 해만 뜨면 골목 끝 집으로 달려갔다.`; return `개구리는 한 마리도 못 잡았다. 대신 둘 다 개울에 빠졌다. 젖은 옷을 말리며 ${J(p.name, '이/가')} 말했다. "내일도 와." 그날부터 해만 뜨면 골목 끝 집으로 달려갔다.`; } },
-      { label: (g, c) => (c.known ? '집에 가야 한다며 망설인다' : '쭈뼛거리며 바라본다'), run: (g, rng, c) => { const p = byId(g, c.id); CH(g).friend = p.id; like(p, 12); remember(g, p, c.known ? '개구리 잡으러 가자는 말에 망설였다' : '처음엔 낯을 가렸다', 0, { tag: 'bestie' }); gainStat(g, 'sen', 0.5); step(g, 1, rng, 18, 30); if (c.known) return `${J(p.name, '은/는')} 몇 걸음 가다 돌아보더니 그냥 기다렸다. 결국 한참 뒤떨어져 따라갔다. 그 뒤로도 ${he(p)}는 늘 몇 걸음 앞에서 기다려 주었다. 어느새 둘은 단짝이라 불렸다.`; return `${J(p.name, '은/는')} 몇 걸음 가다 돌아보더니 그냥 기다렸다. 결국 한참 뒤떨어져 따라갔다. 그 뒤로도 ${he(p)}는 늘 몇 걸음 앞에서 기다려 주었다.`; } },
+      { label: (g, c) => (c.known ? '집에 가야 한다며 망설인다' : '쭈뼛거리며 바라본다'), run: (g, rng, c) => { const p = byId(g, c.id); CH(g).friend = p.id; like(p, 12); remember(g, p, c.known ? '개구리 잡으러 가자는 말에 망설였다' : '처음엔 낯을 가렸다', 0, { tag: 'bestie' }); gainStat(g, 'sen', 0.5); step(g, 1, rng, 18, 30); if (c.known) return `${J(p.name, '은/는')} 몇 걸음 가다 돌아보더니 그냥 기다렸다. 결국 한참 뒤떨어져 따라갔다. 그 뒤로도 ${J(he(p), '은/는')} 늘 몇 걸음 앞에서 기다려 주었다. 어느새 둘은 단짝이라 불렸다.`; return `${J(p.name, '은/는')} 몇 걸음 가다 돌아보더니 그냥 기다렸다. 결국 한참 뒤떨어져 따라갔다. 그 뒤로도 ${J(he(p), '은/는')} 늘 몇 걸음 앞에서 기다려 주었다.`; } },
       { label: '주머니의 사탕을 내민다', run: (g, rng, c) => { const p = byId(g, c.id); CH(g).friend = p.id; like(p, 18); remember(g, p, c.known ? '개구리 잡던 날 사탕을 나눠 주었다' : '첫날 사탕을 나눠 주었다', 1, { tag: 'bestie' }); gainStat(g, 'cha', 0.5); step(g, 1, rng, 12, 26); if (c.known) return `${J(p.name, '은/는')} 사탕을 받아 반으로 깨물어 돌려주었다. 침이 묻어 있었다. 그래도 먹었다. 그날부터 둘은 단짝이었다.`; return `${J(p.name, '은/는')} 사탕을 받아 반으로 깨물어 돌려주었다. 침이 묻어 있었다. 그래도 먹었다. 그걸로 친구가 되었다.`; } },
     ],
   },
@@ -336,7 +336,7 @@ EVENTS.push({
       setFlag(g, `child_taste_${j}`);
       return `${t.text} ${p ? `${J(p.name, '은/는')} 철이 끝날 때 "다음에 또 와라"라고 했다.` : ''}`.trim();
     },
-  })).concat([{ label: '아직은 싫다', run: () => '아직은 놀고 싶었다. 어른들은 혀를 찼지만, 열 살의 여름은 한 번뿐이다.' }]),
+  })).concat([{ label: '아직은 싫다', run: () => '아직은 놀고 싶었다. 어른들은 혀를 찼지만, 아이로 지내는 여름은 몇 번 남지 않았다.' }]),
 });
 
 // ================= 집안 일 (집안마다 한 번) =================
@@ -373,7 +373,7 @@ EVENTS.push(
     text: (g) => `빚쟁이가 다녀간 밤, 부모님이 낮은 목소리로 다투는 소리를 들었다. 헛간 궤짝 속의 갑옷 이야기였다. 증조부가 마신 잔당 토벌에서 입었다는, 우리 집안에 남은 마지막 기사의 물건. 팔면 한 해를 버틸 수 있다. 다음 날 아버지가 물었다. "너는 어떻게 생각하느냐."`,
     choices: [
       { label: '"팔아요. 사람이 먼저예요."', run: (g) => { CH(g).duty = 'sold'; g.player.familyMoney += 25; gainStat(g, 'int', 0.8); like(mother(g), 6); setFlag(g, 'armor_sold'); return '갑옷은 하르펜의 고물상에게 넘어갔다. 아버지는 그날 밤 혼자 헛간에 오래 앉아 있었다. 그해 겨울, 집안은 굶지 않았다.'; } },
-      { label: '"제가 일해서 갚을게요. 갑옷은 지켜요."', run: (g) => { CH(g).duty = 'kept'; gainStat(g, 'wil', 1.2); like(father(g), 10); tire(g, 20); setFlag(g, 'armor_kept'); remember(g, father(g), '가문의 갑옷을 지키자고 했다', 2, { tag: 'family' }); return '그해 겨울 내내 남의 집 장작을 패고 물을 길었다. 빚은 다 갚지 못했다. 그래도 갑옷은 궤짝 속에 남았다. 아버지가 기름 먹인 천으로 그것을 닦는 법을 가르쳐 주었다. "언젠가 네 것이 된다."'; } },
+      { label: '"제가 일해서 갚을게요. 갑옷은 지켜요."', run: (g) => { CH(g).duty = 'kept'; gainStat(g, 'wil', 1.2); like(father(g), 10); tire(g, 20); setFlag(g, 'armor_kept'); remember(g, father(g), '가문의 갑옷을 지키자고 했다', 2, { tag: 'family' }); return '그 뒤로 한 해 내내 남의 집 장작을 패고 물을 길었다. 빚은 다 갚지 못했다. 그래도 갑옷은 궤짝 속에 남았다. 아버지가 기름 먹인 천으로 그것을 닦는 법을 가르쳐 주었다. "언젠가 네 것이 된다."'; } },
     ],
   },
 );
@@ -468,7 +468,7 @@ EVENTS.push({
     const ch = CH(g), b = ch.bestie;
     const f = ch.friend != null ? byId(g, ch.friend) : null;
     const lines = [`성인식이 끝나고 잔치 자리에서 늙은 촌장이 잔을 들었다. "${g.player.name}. 내 기억엔 늘 ${KNOWN[c.k].name}였지."`];
-    if (f) lines.push(['left', 'moved', 'alone'].includes(b.parted) || f.away ? `${J(f.name, '이/가')} 있었다면 옆에서 웃었을 것이다.` : b.parted === 'dead' ? `${J(f.name, '이/가')} 앉았어야 할 자리가 비어 있었다.` : b.parted === 'broken' ? `잔치 마당 저편에 ${J(f.name, '이/가')} 있었다. 눈이 마주쳤고, 둘 다 먼저 피했다.` : `${J(f.name, '이/가')} 옆구리를 찔렀다. "맞잖아."`);
+    if (f) lines.push(b.parted === 'left' ? `${J(f.name, '이/가')} 있었다면 옆에서 웃었을 것이다.` : b.parted === 'dead' ? `${J(f.name, '이/가')} 앉았어야 할 자리가 비어 있었다.` : f.away || (f.place ?? 'ern') !== (g.life?.place ?? 'ern') ? `멀리 떠난 ${J(f.name, '이/가')} 들었다면 웃었을 말이다.` : b.parted === 'broken' ? `잔치 마당 저편에 ${J(f.name, '이/가')} 있었다. 눈이 마주쳤고, 둘 다 먼저 피했다.` : `${J(f.name, '이/가')} 옆구리를 찔렀다. "맞잖아."`);
     if (ch.firstDeath?.name) lines.push(`${ch.firstDeath.name}의 장례 이후로 조금 일찍 어른이 되었다는 걸, 몇몇 어른은 알고 있었다.`);
     return lines.join(' ');
   },
@@ -484,7 +484,7 @@ const ECHO = {
   worker: '남의 밭에서 허리를 펴는 아이를 보았다. 그 나이에 어른 몫을 하던 손이 지금도 굳은살로 남아 있다.',
   blade: '대장간 앞에 세워진 목검을 보고 걸음을 멈췄다. 처음 목검을 쥐었을 때 손바닥이 얼얼하던 감각이 그대로 살아났다.',
   mage: '조용한 밤, 어릴 때처럼 눈을 감고 숨을 셌다. 그때 느꼈던 미지근한 흐름이 지금은 강물처럼 분명하다.',
-  forest: '숲길에서 은방울풀을 보았다. 이름보다 먼저 냄새가 기억났다. 약초사 할멈의 노래 가사도.',
+  forest: '숲길에서 은방울풀을 보았다. 이름보다 먼저 냄새가 기억났다. 약초사의 노래 가사도.',
   gentle: '모르는 집 문 앞에서 문을 두드릴까 망설였다. 어릴 적에는 망설이지 않았는데. 결국 두드렸다.',
 };
 EVENTS.push({

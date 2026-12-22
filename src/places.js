@@ -367,6 +367,7 @@ ACTIONS.push({
   name: '집 구하기',
   desc: '이곳에서 지낼 곳을 정한다. 여관, 셋방, 아니면 내 집.',
   available: (g) => isAdult(g) && !traveling(g) && !sceneQueued(g, 'housing'),
+  block: (g) => (g.cloister?.vow ? '수도원에 몸담은 동안에는 따로 집을 얻지 않는다' : null),
   run(g, rng) { queueScene(g, 'housing'); return opener(g, 'housing', rng); },
 });
 
