@@ -46,6 +46,8 @@ export function loveState(g) {
 }
 const V = loveState;
 const spouseP = (g) => { const id = me(g).spouseId; const p = id != null ? byId(g, id) : null; return p && p.alive ? p : null; };
+// 혼처 이야기는 한 고장에 사는 부모가 꺼낸다
+function parentNear(g) { return [me(g).fatherId, me(g).motherId].some((id) => { const p = byId(g, id); return p?.alive && !p.away && (p.place ?? 'ern') === (L(g).place ?? 'ern'); }); }
 function kinOf(g, p) {
   const meP = me(g);
   if (g.player.familyIds.includes(p.id) && p.id !== meP.spouseId) return true;
@@ -320,7 +322,7 @@ HOOKS.afterMonth.push((g, rng) => {
   if (age < 15) return;
   // 정략혼 자리가 들어온다 (이름 있는 집안이고 어릴 때)
   const fam = g.player.familyId;
-  if (!v.engaged && age >= 16 && age <= 23 && ['fallen_knight', 'merchant'].includes(fam) && !v.arrangedAsked && rng.chance(0.03)) { v.arrangedAsked = true; return fire('love_arranged', { seed: rng.int(1, 1e9) }); }
+  if (!v.engaged && age >= 16 && age <= 23 && ['fallen_knight', 'merchant'].includes(fam) && !v.arrangedAsked && parentNear(g) && rng.chance(0.03)) { v.arrangedAsked = true; return fire('love_arranged', { seed: rng.int(1, 1e9) }); }
   // 나를 마음에 둔 사람 (짝사랑을 받는다)
   const adm = g.people.find((p) => eligible(g, p) && p.known && p.bond !== 'lover' && (p.romance ?? 0) >= 45 && p.affection >= 25 && v.engaged?.id !== p.id && !p._admired);
   if (adm && rng.chance(0.08)) { adm._admired = true; return fire('love_admirer', { id: adm.id }); }

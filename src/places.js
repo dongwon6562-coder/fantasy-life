@@ -211,7 +211,7 @@ defineScene('travel', {
   text: (g) => {
     const life = L(g);
     const job = life.job ? ' 지금 하는 일은 그만두게 된다.' : '';
-    return `${placeOf(g).name}의 ${L(g).place === 'ern' ? '마을 어귀' : '성문 앞'}에 섰다. 짐마차 삯은 한 달 길에 은화 3닢이다. 돈이 없으면 걸어서 가야 하고, 그만큼 오래 걸린다.${job}`;
+    return `${placeOf(g).name}의 ${L(g).place === 'ern' ? '마을 어귀' : /섬/.test(placeOf(g).kind ?? '') ? '선착장' : /마을|초소|숲|언덕/.test(placeOf(g).kind ?? '') ? '어귀' : '성문 앞'}에 섰다. 짐마차 삯은 한 달 길에 은화 3닢이다. 돈이 없으면 걸어서 가야 하고, 그만큼 오래 걸린다.${job}`;
   },
   choices: (g, s) => {
     const here = L(g).place;

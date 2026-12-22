@@ -501,7 +501,7 @@ defineScene('pi_oldsalt', {
     }
     const h = openHoards(g).find((x) => x.band === s.band) ?? openHoards(g)[0];
     if (!h) return '늙은이가 고개를 저었다. "그런 건 다 파 갔어."';
-    if (rng.chance(0.55) || r?.met >= 2) { addMap(g, h); mlog(g, `늙은 해적 ${s.name}에게서 지도 조각을 얻었다.`); return `늙은이가 품에서 기름 먹인 천을 꺼냈다. "${h.cap}는 내 선장이었어. 그 양반 보물이 썩는 꼴은 못 보지." 천 안에 지도 조각이 하나 있었다. "${placeName(h.near)} 쪽에서 배를 빌려."`; }
+    if (rng.chance(0.55) || r?.met >= 2) { addMap(g, h); mlog(g, `늙은 해적 ${s.name}에게서 지도 조각을 얻었다.`); return `늙은이가 품에서 기름 먹인 천을 꺼냈다. "${J(h.cap, '은/는')} 내 선장이었어. 그 양반 보물이 썩는 꼴은 못 보지." 천 안에 지도 조각이 하나 있었다. "${placeName(h.near)} 쪽에서 배를 빌려."`; }
     return '늙은이가 눈을 가늘게 떴다. "그런 걸 묻는 놈들이 제일 먼저 죽더군." 그는 잔을 비우고 나가 버렸다.';
   },
 });
