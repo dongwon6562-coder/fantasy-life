@@ -431,6 +431,16 @@ export function renderPlan(game, ui) {
   // 53단계: 할 일이 많으면 '권할 일' 여섯 남짓만 위에 펼치고, 나머지 묶음은 모두 접힌 타일로 (펼친 묶음은 기억한다)
   ui.newActs = newActsOf(game, acts);
   ui.actDone = doneMap(game);
+  // 62단계: 어린아이처럼 할 일이 열둘 아래면 묶음마다 제목을 세우지 않고 한 목록으로 (다섯 살 화면이 폰에서 2700픽셀이었다)
+  const few = acts.length <= 12 && groups0.length > 1;
+  if (few) {
+    const apart = (gid) => gid === 'crisis' || gid === 'dark';
+    const flat = groups0.filter(([gid]) => !apart(gid));
+    if (flat.length > 1) {
+      stuckBy.few = flat.flatMap(([gid]) => stuckBy[gid] ?? []);
+      groups0.splice(0, groups0.length, ...groups0.filter(([gid]) => gid === 'crisis'), ['few', '할 수 있는 일', flat.flatMap(([, , l]) => l)], ...groups0.filter(([gid]) => gid === 'dark'));
+    }
+  }
   const { groups, old } = orderGroups(game, groups0, acts.length > 12, ui);
   const learned = Object.values(ui.actDone?.c ?? {}).reduce((t, n) => t + n, 0) >= 12; // 54단계: 석 달쯤 해 보면 안내 글을 접는다
   const rec = acts.length > 12 ? recommend(game, acts, ui.newActs, jobless) : null;
@@ -452,7 +462,7 @@ export function renderPlan(game, ui) {
   return `
   <section class="card plan">
     <h2${learned ? ' class="pl-learned"' : ''}>이번 달 계획${learned ? '' : ' <small class="hint-wide">칸을 고르고, 아래에서 할 일을 누른다</small><small class="hint-narrow">할 일을 누르면 아래 칸에 차례로 들어간다</small>'}</h2>
-    ${many ? '' : `<div class="ways-row">${waysButton()}<span class="note">지금 해 볼 수 있는 일과 갈 수 있는 길</span></div>`}
+    ${many || few ? '' : `<div class="ways-row">${waysButton()}<span class="note">지금 해 볼 수 있는 일과 갈 수 있는 길</span></div>`}
     <div class="slotbar" role="tablist" aria-label="이번 달의 칸" style="--n:${n}">
       ${ui.plan.map((c, i) => {
         const act = ACTIONS.find((a) => a.id === c.id);
@@ -466,7 +476,7 @@ export function renderPlan(game, ui) {
       }).join('')}
     </div>
     ${ui.blockNote ? `<p class="note warn bl-note">${esc(ui.blockNote.text)}</p>` : ''}
-    ${compact && nowAct ? `<p class="note act-now"><b>${nowAct === activeAct ? `${esc(labels[ui.active])} · ` : ''}${esc(nowAct.name)}</b> ${esc(nowAct.desc ?? '')}</p>` : ''}
+    ${(compact || (few && ui.pickedAct)) && nowAct ? `<p class="note act-now"><b>${nowAct === activeAct ? `${esc(labels[ui.active])} · ` : ''}${esc(nowAct.name)}</b> ${esc(nowAct.desc ?? '')}</p>` : ''}
     ${activeAct?.needsTarget ? `
       <div class="targets">
         <p class="note">${labels[ui.active]}: 누구를 찾아갈까</p>
@@ -478,7 +488,7 @@ export function renderPlan(game, ui) {
           </button>`).join('')}
         </div>
       </div>` : ''}
-    <div class="acts${compact ? ' compact' : ''}${manyGroups ? ' ag-tiles' : ''}">
+    <div class="acts${compact ? ' compact' : ''}${manyGroups ? ' ag-tiles' : ''}${few ? ' acts-few' : ''}">
       ${many ? `<div class="plan-bar">
         <label class="act-find"><span class="pb-ic" aria-hidden="true">${icon('eye', 18)}</span><input type="search" id="act-q" value="${esc(ui.actQ ?? '')}" placeholder="할 일 ${acts.length}가지" aria-label="할 일 찾기" autocomplete="off"><span class="note" id="act-q-n" hidden></span></label>
         <div class="pb-tools">${waysButton('갈 수 있는 길')}<details class="pb-view"><summary class="ghost sm">보기</summary><div class="pb-pop">${groups.length > 3 ? `<button class="ghost sm" id="act-fold" data-fold="${allFolded ? 0 : 1}">${allFolded ? '다 펼치기' : '다 접기'}</button>` : ''}<button class="ghost sm" id="act-compact" aria-pressed="${compact}">${compact ? '설명 보기' : '이름만'}</button></div></details></div>
@@ -506,7 +516,7 @@ export function renderPlan(game, ui) {
     </div>
     ${renderTpl(game, ui)}
     <div class="actions-row plan-tools">
-      ${bareTpl(ui) ? '<button class="ghost sm tpl add" id="tpl-open" aria-expanded="false" title="이 계획을 틀로 저장">틀로 저장</button>' : ''}<button class="ghost sm" id="fill">${esc(`모든 칸을 '${activeAct?.name ?? ''}'${J(activeAct?.name ?? '', '으로/로').slice((activeAct?.name ?? '').length)}`)}</button>
+      ${few ? waysButton('갈 수 있는 길') : ''}${bareTpl(ui) ? '<button class="ghost sm tpl add" id="tpl-open" aria-expanded="false" title="이 계획을 틀로 저장">틀로 저장</button>' : ''}<button class="ghost sm" id="fill">${esc(`모든 칸을 '${activeAct?.name ?? ''}'${J(activeAct?.name ?? '', '으로/로').slice((activeAct?.name ?? '').length)}`)}</button>
       <button class="ghost sm" id="skip3" title="같은 계획으로 석 달 보내기">이대로 석 달</button>
     </div>
     <div class="sticky-go"><button class="primary go-btn" id="go">이 달을 보낸다</button></div>
