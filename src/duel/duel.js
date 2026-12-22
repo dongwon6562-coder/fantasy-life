@@ -14,7 +14,9 @@ import { EVENTS, josa } from '../events/core.js';
 import { me, circleOf, playerAge } from '../game.js';
 import { playerVitality } from '../adventure/combat.js';
 import { schoolOf, rankOf, SCHOOLS, formMul, formFor, bladeSpell } from './schools.js';
+import { byId } from '../npc.js';
 import { J } from '../narrative/text.js';
+import { nearFoe } from '../narrative/bond.js';
 import { ENDS, registerDuelEnd, queueDuel } from './registry.js';
 import { TRAITS, traitFor, HABITS, HABIT_IDS, habitMove, VENUES, venueFor, beatLine, cheerLine, sayLine, PARTS, partFor, CRIT, CRIT_TELLS, END_WORDS } from './show.js';
 export { registerDuelEnd, queueDuel };
@@ -99,6 +101,7 @@ export function startDuel(g, rng, opts) {
   const hp = playerVitality(g);
   const fhp = 80 + foe.skill * 0.35;
   foe.trait = traitFor(rng, foe);
+  foe.near = foe.id != null ? nearFoe(g, foe.id) : null;
   if (!HABITS[foe.habit]) foe.habit = pick(rng, HABIT_IDS);
   const venue = venueFor(opts.kind, opts);
   g.duel = {
@@ -520,7 +523,8 @@ EVENTS.push({
 // 행동에서 예약한 결투를 달 끝에 띄운다
 EVENTS.push({
   id: 'duel_start', once: true, noFlag: true, quiet: true,
-  cond: (g) => !!g.duelQueued, weight: 99,
+  // 62단계: 대련을 잡은 달에 상대가 세상을 떠났으면 결투는 없던 일이 된다
+  cond: (g) => { const id = g.duelQueued?.foe?.id; if (id != null && byId(g, id)?.alive === false) g.duelQueued = null; return !!g.duelQueued; }, weight: 99,
   title: '결투', text: (g) => g.duelQueued.intro ?? `${J(g.duelQueued.foe.name, '과/와')} 마주 섰다.`,
   choices: [
     { label: '검을 든다', run: (g, rng) => { const o = g.duelQueued; g.duelQueued = null; startDuel(g, rng, { ...o, intro: null }); return `${josa(o.foe.name, '이', '가')} 자세를 잡았다.`; } },

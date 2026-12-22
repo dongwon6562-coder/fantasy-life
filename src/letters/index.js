@@ -149,7 +149,9 @@ defineScene('letters_write', {
   choices: (g, s) => {
     const ps = s.ids.map((id) => byId(g, id)).filter((p) => isFar(g, p));
     if (!ps.length || !canSpend(g, literate(g) ? 1 : 3)) return [];
-    return [...ps.map((p) => ({ label: `${p.name}에게 쓴다`, key: `p:${p.id}` })), { label: '쓰다가 접는다', key: 'no' }];
+    // 이름이 같은 사람이 둘이면 어떤 사이인지와 나이로 가른다 (62단계)
+    const twin = (p) => ps.some((q) => q.id !== p.id && q.name === p.name);
+    return [...ps.map((p) => ({ label: twin(p) ? `${KIND_WORD[kindOf(g, p)]} ${p.name}에게 쓴다 (${ageYears(p)}살${placeOfP(g, p) ? `, ${placeName(placeOfP(g, p))}` : ''})` : `${p.name}에게 쓴다`, key: `p:${p.id}` })), { label: '쓰다가 접는다', key: 'no' }];
   },
   resolve(g, rng, s, key) {
     if (key === 'no') return compose(g, 'wno', ['몇 줄 쓰다가', '첫 줄만 세 번을 고쳐 쓰다가', '안부 한 줄을 쓰고 나서', '등잔 기름이 다 닳도록 앉아 있다가', '쓰다 보니 원망 같은 말이 나와서'], ['종이를 접었다.', '펜을 내려놓았다.', '종이를 구겨 아궁이에 넣었다.', '빈 종이를 서랍에 넣었다.'], ['하고 싶은 말이 글이 되지 않았다.', '다음에 다시 쓰기로 했다.', '마음이 먼저 정리되어야 할 것 같았다.']);

@@ -10,6 +10,7 @@
 // - 대를 이은 뒤: 옛 주인의 형제는 이제 새 주인의 큰아버지·작은아버지·고모·외삼촌·이모다. 돕거나(help) 집안 자리를 넘본다(covet, sib_uncle).
 // kin(내 자식들, 내가 죽은 뒤 유산 다툼)·heir(누가 잇나)·feud(원한)·lineage(분가)와 겹치지 않게: 읽고, 호감과 돈만 민다. 원수가 되면 feud에 넘긴다.
 import { J } from '../narrative/text.js';
+import { rest, rested, goneAgo } from '../fit.js';
 import { HOOKS } from '../hooks.js';
 import { me, playerAge, monthInfo } from '../game.js';
 import { byId, ageYears, living } from '../npc.js';
@@ -339,15 +340,22 @@ function estates(g, rng) {
   const st = S(g);
   const m = me(g);
   if (playerAge(g) < 16) return;
+  // 62단계: 장례 → 유품 → 유산 순서로. 앞의 것이 아직이면 넉 달까지 기다린다. 부모가 함께 떠났으면 한 번에 나눈다
+  const due = [];
   for (const par of [byId(g, m.fatherId), byId(g, m.motherId)]) {
     if (!par || par.alive || par.wasPlayer || st.estates.includes(par.id)) continue;
+    if (!(rested(g, par.id) && rested(g, par.id, 'keepsake')) && goneAgo(g, par) < 4) continue;
+    if (rested(g, par.id, 'estate')) { st.estates.push(par.id); continue; }
     st.estates.push(par.id);
     const heirs = siblingsOf(g).filter((p) => ageYears(p) >= 16);
     const pot = clamp(Math.round(par.wealth ?? 0), 0, 240);
     const other = byId(g, par.spouseId);
     if (!heirs.length || pot < 12 || other?.alive || other?.wasPlayer) continue; // 남은 부모가 있으면 그쪽이 지닌다 (앞 주인이었던 부모가 이미 물려받은 몫은 대 잇기에서 넘어왔다)
-    queueScene(g, 'sib_estate', { parent: par.id, pot, eldest: eldestOf(g, heirs).id }, { first: true });
+    due.push({ parent: par.id, pot, eldest: eldestOf(g, heirs).id });
   }
+  if (!due.length) return;
+  for (const d of due) rest(g, d.parent, 'estate');
+  queueScene(g, 'sib_estate', { ...due[0], pot: Math.min(240, due.reduce((s, d) => s + d.pot, 0)), both: due.length > 1 }, { first: true });
 }
 
 function monthTick(g) {
@@ -512,7 +520,7 @@ defineScene('sib_estate', {
   text: (g, s) => {
     const par = byId(g, s.parent); const e = byId(g, s.eldest);
     const meOld = e && e.ageMonths < me(g).ageMonths;
-    return `${J(pw(par), '이/가')} 남긴 것을 나눌 때가 왔다. 은화로 치면 ${s.pot}닢쯤 된다. ${meOld ? '맏이는 나다. 동생들이 내 입을 본다.' : `${J(ws(g, e), '이/가')} 맏이의 몫을 말한다. 맏이가 절반을 갖는 것이 이 고장의 옛 법이다.`}`;
+    return `${s.both ? '아버지와 어머니가' : J(pw(par), '이/가')} 남긴 것을 나눌 때가 왔다. 은화로 치면 ${s.pot}닢쯤 된다. ${meOld ? '맏이는 나다. 동생들이 내 입을 본다.' : `${J(ws(g, e), '이/가')} 맏이의 몫을 말한다. 맏이가 절반을 갖는 것이 이 고장의 옛 법이다.`}`;
   },
   choices: (g, s) => {
     const e = byId(g, s.eldest);

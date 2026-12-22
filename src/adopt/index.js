@@ -10,6 +10,7 @@
 // 잇는 곳: kin(자식 기록·정·adopted 수), stepfamily(의붓은 거기), aftermath(전쟁 고아), poor(고아원 살이), heir(양자의 대 잇기), repute(deed).
 // 새 행동은 없다. 게임 난수는 건드리지 않는다(ownRng).
 import { J, hasBatchim } from '../narrative/text.js';
+import { rest, goneAgo } from '../fit.js';
 import { HOOKS } from '../hooks.js';
 import { me, playerAge } from '../game.js';
 import { byId, ageYears, makePerson, freshName, namesAt, fullName, living, has } from '../npc.js';
@@ -245,6 +246,7 @@ defineScene('ad_taken', {
   choices: (g, s) => s.cands.map((c, i) => ({ label: c.label, key: String(i) })),
   resolve(g, rng, s, key) {
     const st = S(g);
+    for (const id of s.gone ?? []) rest(g, id, 'funeral');
     const c = s.cands[Number(key)] ?? s.cands[s.cands.length - 1];
     const p = c.id != null ? byId(g, c.id) : null;
     st.guardian = { id: p?.id ?? null, kind: c.kind, name: p?.name ?? '고아원 사제', since: mi(g), warm: c.kind === 'chapel' ? 30 : c.kind === 'neighbor' ? 35 : 45, grown: false };
@@ -356,8 +358,11 @@ function playerTick(g, rng) {
   // 내가 고아가 됨: 놓치면 안 되니 다른 장면 사정은 덜 본다
   if (!s.guardian && age >= 3 && age < 14 && !g.over && orphaned(g) && !L(g).heirPending) {
     const m = me(g); const lost = [m.fatherId, m.motherId].map((id) => byId(g, id)).filter(Boolean); const granny = grannyOf(g);
+    // 방금 떠난 사람의 장례만 말한다: 할멈이거나, 부모 가운데 마지막에 떠난 쪽 (둘이 한 달에 떠났으면 둘 다)
+    const ago = Math.min(...lost.map((p) => goneAgo(g, p))), fresh = granny ? [granny] : lost.filter((p) => goneAgo(g, p) <= ago + 1);
+    const lostWord = granny ? `나를 거둬 키운 ${granny.name} 할멈의` : fresh.length > 1 ? '아버지와 어머니의' : `${fresh[0]?.sex === 'm' ? '아버지' : '어머니'}의`;
     s.guardian = { id: null, kind: 'pending', name: '', since: now, warm: 40, grown: false };
-    queueScene(g, 'ad_taken', { granny: granny?.name ?? null, lost: granny ? `나를 거둬 키운 ${granny.name} 할멈의` : lost.length > 1 ? '아버지와 어머니의' : `${lost[0]?.sex === 'm' ? '아버지' : '어머니'}의`, cands: takerCands(g, rng) }, { first: true });
+    queueScene(g, 'ad_taken', { granny: granny?.name ?? null, lost: lostWord, gone: fresh.map((p) => p.id), cands: takerCands(g, rng) }, { first: true });
     s.sceneAt = now; return;
   }
   // 자란 고장을 적어 둔다. 열여섯 전에 제 발로 떠났으면 '집을 나서는 날'은 이미 지난 일이다

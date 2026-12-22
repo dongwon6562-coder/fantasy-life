@@ -8,6 +8,7 @@
 // - NPC 의례: 알고 지내는 이웃의 아이 이름 짓기·성년·혼례·장례가 그 사람 풍습대로 한 줄씩 지나간다.
 // 게임 난수는 건드리지 않는다(ownRng). 새 행동은 없다.
 import { J, hasBatchim } from '../narrative/text.js';
+import { rest, rested } from '../fit.js';
 import { HOOKS } from '../hooks.js';
 import { me, playerAge } from '../game.js';
 import { byId, living } from '../npc.js';
@@ -380,11 +381,12 @@ defineScene('rt_wedmix', {
 });
 defineScene('rt_mourn', {
   keep: true,
+  need: (g, s) => s.id == null || !rested(g, s.id),
   title: (g, s) => `${s.who}의 장례`,
   text: (g, s) => `${s.rel} ${J(s.who, '이/가')} 세상을 떠났다. ${C(s.cult).funeral}`,
   choices: (g, s) => [...(canSpend(g, s.cost) ? [{ label: `풍습대로 크게 치른다 (은화 ${s.cost})`, key: 'grand' }] : []), { label: '식구끼리 조촐하게 보낸다', key: 'small' }, { label: '내가 아는 방식으로 혼자 보낸다', key: 'own' }],
   resolve(g, rng, s, key) {
-    const st = S(g); st.tally.funeral += 1;
+    const st = S(g); st.tally.funeral += 1; if (s.id != null) rest(g, s.id, 'funeral');
     if (key === 'grand') { spend(g, s.cost); stress(g, -10); deed(g, 'loyal', 3, `${s.who}의 장례를 풍습대로 크게 치렀다.`); rite(g, 'funeral', s.who, `${T.CULTURE_NAME[s.cult]} 풍습대로 크게 장례를 치렀다.`); return `고장 사람들이 다 왔다. ${s.who}${hasBatchim(s.who) ? '이' : '가'} 살아서 받지 못한 대접을 죽어서 받는 것 같았다. 그래도 그걸로 조금은 갚은 것 같았다.`; }
     if (key === 'small') { stress(g, -4); rite(g, 'funeral', s.who, '식구끼리 조촐하게 장례를 치렀다.'); return `식구들만 모였다. 누가 ${s.who}의 버릇 하나를 흉내 내자 다들 울다 웃었다.`; }
     stress(g, 2); rite(g, 'funeral', s.who, '풍습을 따르지 않고 혼자 보냈다.'); return `풍습대로 하지 않았다. 혼자 ${s.who}${hasBatchim(s.who) ? '이' : '가'} 좋아하던 자리에 가서 한참 앉아 있었다. 고장 사람들 몇은 그걸 두고 말이 많았다.`;
@@ -427,7 +429,9 @@ function familyTick(g, rng, q) {
     if (!p || p.alive) continue;
     const cult = cultureOf(p, here(g));
     const rel = REL(g, p);
-    if (!sceneQueued(g, 'rt_mourn') && playerAge(g) >= 12) q('rt_mourn', { who: p.name, rel, cult, cost: clamp(Math.round((g.player.money ?? 0) * 0.1 / 5) * 5, 10, 60) }, false);
+    // 62단계: 한 죽음에 장례는 한 번. 어린 내가 '첫 장례'로 치를 죽음이거나 이미 치렀으면 여기서는 풍습만 남긴다
+    const first = g.childhood?.pendingDeath === p.id && !g.childhood?.firstDeath;
+    if (!rested(g, p.id) && !first && !p.wasPlayer && !sceneQueued(g, 'rt_mourn') && playerAge(g) >= 12) q('rt_mourn', { id: p.id, who: p.name, rel, cult, cost: clamp(Math.round((g.player.money ?? 0) * 0.1 / 5) * 5, 10, 60) }, false);
     else rite(g, 'funeral', p.name, C(cult).funeral);
   }
   s.fam = ids.filter((id) => byId(g, id)?.alive);

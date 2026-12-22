@@ -8,7 +8,7 @@ import { playerAge } from '../game.js';
 import { portrait } from '../art/portrait.js';
 import { esc } from './util.js';
 
-const PARTED = { dead: '세상을 떠났다', moved: '마을을 떠났다', broken: '사이가 틀어졌다' };
+const PARTED = { together: '약속대로 같이 떠났다', alone: '혼자 떠나왔다', left: '먼저 길을 떠났다', dead: '세상을 떠났다', moved: '마을을 떠났다', broken: '사이가 틀어졌다' };
 const SCHOOL = ['', '예배당 글방에 다니기 시작했다', '글을 외워 사제 앞에서 읊었다', ''];
 const GRIEF = { stone: '울지 않았다', tears: '목이 쉬도록 울었다', question: '죽으면 어디로 가는지 물었다' };
 

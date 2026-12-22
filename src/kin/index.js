@@ -178,6 +178,9 @@ ACTIONS.push({
       const sex = rng.chance(0.5) ? 'm' : 'f';
       cands.push({ sex, age: rng.int(1, 11), temper: rng.pick(Object.keys(TEMPERS)), story: rng.pick(stories), seed: rng.int(1, 1e9) });
     }
+    // 나이·성별·성미가 다 같은 아이가 둘이면 고를 수 없다. 뒤 아이의 성미를 옆으로 옮긴다 (62단계)
+    const keys = Object.keys(TEMPERS);
+    cands.forEach((c, i) => { while (cands.slice(0, i).some((q) => q.age === c.age && q.sex === c.sex && q.temper === c.temper)) c.temper = keys[(keys.indexOf(c.temper) + 1) % keys.length]; });
     queueScene(g, 'kin_adopt', { cands });
     return cycle(g, 'adopt', ['예배당 뒤뜰에서 아이들이 빨래를 개고 있었다. 사제가 아이들의 이름을 하나씩 불러 주었다.', '고아원 마당에서 아이들이 돌차기를 하고 있었다. 한 아이가 나를 보더니 놀이를 멈췄다.', '사제를 따라 아이들 방을 둘러보았다. 침상마다 이름 대신 숫자가 새겨져 있었다.', '저녁 기도 시간에 들렀다. 아이들의 목소리가 제각각 높았다 낮았다 했다.']);
   },

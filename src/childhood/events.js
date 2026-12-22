@@ -10,8 +10,11 @@ import { remember } from '../relations.js';
 import { relevance } from '../npc.js';
 import { J } from '../narrative/text.js';
 import { me } from '../game.js';
-import { PLACES } from '../places.js';
-import { L } from '../adventure/core.js';
+import { rest, rested } from '../fit.js';
+import { kinWord } from '../narrative/bond.js';
+import { PLACES, DEPART_HOOKS, depart } from '../places.js';
+import { L, defineScene, queueScene, sceneQueued } from '../adventure/core.js';
+import { join, P as partyOf, MAX_COMPANIONS } from '../party/core.js';
 import { CH, bestie, monthIdx, KNOWN, knownOf } from './state.js';
 import { feastSeen, feastMark } from '../fit.js';
 
@@ -126,18 +129,19 @@ EVENTS.push(
       const p = bestie(g);
       const go = B(g).promise === 'leave' || p.traits?.includes('ambitious');
       return go
-        ? `${J(p.name, '이/가')} 짐 보따리를 메고 찾아왔다. "나 하르펜으로 가. 모험가 길드에 이름을 올릴 거야." ${B(g).promise === 'leave' ? '약속했던 그 길이다. 그런데 나는 아직 떠날 준비가 되어 있지 않았다.' : '그런 말은 한 번도 한 적이 없었는데.'}`
+        ? `${J(p.name, '이/가')} 짐 보따리를 메고 찾아왔다. "나 하르펜으로 가. 모험가 길드에 이름을 올릴 거야." ${B(g).promise === 'leave' ? '약속했던 그 길이다. 같이 갈지 말지, 이 자리에서 정해야 한다.' : '그런 말은 한 번도 한 적이 없었는데.'}`
         : `성인식이 끝난 밤, ${J(p.name, '이/가')} 술병을 들고 왔다. "이제 우린 애들이 아니래." ${p.name}의 집에서는 벌써 혼처 이야기가 오가고 있다고 했다.`;
     },
     choices: [
-      { label: '배웅한다 / 잔을 받는다', run: (g, rng) => crossroads(g, rng, 'bless') },
+      { label: (g) => `약속대로 ${J(bestie(g)?.name ?? '친구', '과/와')} 같이 떠난다 (하르펜으로)`, show: (g) => B(g).promise === 'leave' && (g.life?.place ?? 'ern') !== 'harfen' && !g.life?.travel && !g.crime?.jailed, run: (g) => { const p = bestie(g); return `${leaveTogether(g, p)} ${depart(g, 'harfen')}`; } },
+      { label: (g) => (B(g).promise === 'leave' || bestie(g)?.traits?.includes('ambitious') ? '이정표까지 배웅한다' : '잔을 받는다'), run: (g, rng) => crossroads(g, rng, 'bless') },
       { label: '붙잡는다', run: (g, rng) => crossroads(g, rng, 'hold') },
     ],
   },
   // ---------- 어른이 된 뒤: 재회 ----------
   {
     id: 'ch_bestie_reunion', once: true,
-    cond: (g) => age(g) >= 20 && age(g) <= 45 && CH(g).friend != null && !!B(g).promise && B(g).parted !== 'broken' && (() => { const p = byId(g, CH(g).friend); return p?.alive && !p.away && (p.place ?? 'ern') === (g.life?.place ?? 'ern') && !g.life?.travel; })(),
+    cond: (g) => age(g) >= 20 && age(g) <= 45 && CH(g).friend != null && !!B(g).promise && B(g).parted !== 'broken' && (() => { const p = byId(g, CH(g).friend); return p?.alive && !p.away && !p.comp && (p.place ?? 'ern') === (g.life?.place ?? 'ern') && !g.life?.travel; })(),
     chance: () => 0.06, weight: 45,
     title: '옛 약속',
     text: (g) => {
@@ -167,6 +171,47 @@ function promise(g, rng, kind, text) {
   B(g).at = Math.max(B(g).at, monthIdx(g) + (15 - age(g)) * 12);
   return text;
 }
+// 62단계: '같이 떠나자'던 약속. 떠나는 날 그 친구가 아직 고장에 있으면 같이 갈지 묻는다
+function promised(g) {
+  const p = CH(g).friend != null ? byId(g, CH(g).friend) : null;
+  if (!p?.alive || p.away || B(g).promise !== 'leave' || ['broken', 'dead', 'left', 'together', 'alone'].includes(B(g).parted)) return null;
+  return (p.place ?? 'ern') === (L(g).place ?? 'ern') && ageYears(p) >= 14 && !p.comp && p.id !== g.player.spouseId ? p : null;
+}
+function leaveTogether(g, p) {
+  B(g).parted = 'together'; B(g).stage = 9;
+  like(p, 15); remember(g, p, '약속대로 같이 고향을 떠났다', 2, { tag: 'bestie' }); note(g, p, `${J(g.player.name, '과/와')} 약속대로 함께 길을 떠났다.`);
+  if (['child', 'idle'].includes(p.job)) p.job = 'adventurer';
+  chron(g, `${g.player.name}, 어릴 적 약속대로 ${J(p.name, '과/와')} 함께 고향을 떠나다.`);
+  stress(g, -8);
+  const inParty = partyOf(g).members.length < MAX_COMPANIONS && join(g, p, { loyalty: 85 });
+  if (!inParty) p.away = true; // 자리가 없으면 따로 길을 잡아 앞서 간다. 낯선 도시에서 다시 만난다(places의 재회)
+  return `엄지에 침을 발라 맞대던 날의 약속이었다. ${J(p.name, '은/는')} 벌써 보따리를 메고 있었다. "늦었어." ${inParty ? '마을 어귀 이정표를 둘이서 지났다. 이번에는 둘 다 돌아보지 않았다.' : '마차에 자리가 없어 그 녀석은 하루 먼저 떠났다. "가서 기다릴게. 이번엔 진짜로."'}`;
+}
+DEPART_HOOKS.push((g, to) => {
+  const p = promised(g);
+  if (!p || sceneQueued(g, 'ch_leave_day')) return null;
+  queueScene(g, 'ch_leave_day', { to, pid: p.id }, { first: true });
+  return `짐을 꾸리다 손이 멈췄다. 같이 떠나자고 했던 사람이 있다.`;
+});
+defineScene('ch_leave_day', {
+  fit: (g, s) => ({ who: () => s.pid }),
+  title: () => '떠나는 날',
+  text: (g, s) => { const p = byId(g, s.pid); return `떠나기 전날, ${p.name}네 울타리 앞에 섰다. 어릴 때 둘이 "같이 떠나서 이름을 날리자"고 했다. ${J(p.name, '이/가')} 문간에서 내 짐을 보았다. "진짜 가는구나."`; },
+  choices: (g, s) => [
+    { label: `"약속했잖아. 같이 가자."`, key: 'go' },
+    { label: '이번에는 혼자 가겠다고 말한다', key: 'alone' },
+    { label: '아무 말 없이 떠난다', key: 'mute' },
+  ],
+  resolve(g, rng, s, key) {
+    const p = byId(g, s.pid);
+    if (L(g).travel) return '이미 길 위에 있었다.';
+    if (key === 'go') return `${leaveTogether(g, p)} ${depart(g, s.to)}`;
+    B(g).parted = 'alone'; B(g).stage = 9;
+    if (key === 'alone') { like(p, -4); remember(g, p, '같이 떠나자던 약속을 두고 혼자 떠났다', -1, { tag: 'bestie' }); return `${J(p.name, '은/는')} 한참 신발 끝만 보았다. "그래. 자리 잡으면 편지해." 악수 대신 엄지를 내밀었다. 맞대고 돌아섰다. ${depart(g, s.to)}`; }
+    like(p, -15); remember(g, p, '약속을 잊은 척 떠나 버렸다', -2, { tag: 'bestie' }); stress(g, 6);
+    return `새벽에 떠났다. 마을 어귀에서 돌아보니 그 집 굴뚝에만 연기가 올랐다. ${depart(g, s.to)}`;
+  },
+});
 function crossroads(g, rng, how) {
   const p = bestie(g);
   const go = B(g).promise === 'leave' || p.traits?.includes('ambitious');
@@ -347,7 +392,7 @@ HOOKS.afterNpc.push((g) => {
   const c = g.childhood;
   if (!c || c.firstDeath || c.pendingDeath || age(g) >= 15 || age(g) < 4) return;
   // 이번 달에 죽은 사람만: history의 마지막 기록이 이번 달인지 본다
-  const cand = g.people.filter((p) => !p.alive && !p.isPlayer && relevance(g, p) >= 45 && p.history?.length && p.history[p.history.length - 1].y === g.date.year && p.history[p.history.length - 1].m === g.date.month);
+  const cand = g.people.filter((p) => !p.alive && !p.isPlayer && !p.wasPlayer && !rested(g, p.id) && relevance(g, p) >= 45 && p.history?.length && p.history[p.history.length - 1].y === g.date.year && p.history[p.history.length - 1].m === g.date.month);
   const p = cand.sort((a, b) => relevance(g, b) - relevance(g, a))[0];
   if (p) c.pendingDeath = p.id;
 });
@@ -375,10 +420,12 @@ EVENTS.push({
   cond: (g) => CH(g).pendingDeath != null && !CH(g).firstDeath,
   weight: 88,
   prepare: (g) => ({ id: CH(g).pendingDeath }),
+  // 다른 장면이 이미 그 장례를 치렀으면(거둬 줄 사람을 정하던 날) 두 번 치르지 않는다
+  fit: (g) => { const c = CH(g); if (c.pendingDeath != null && rested(g, c.pendingDeath)) { c.firstDeath = { id: c.pendingDeath, name: byId(g, c.pendingDeath)?.name ?? '', skip: true }; c.pendingDeath = null; return { age: [999, 999] }; } return {}; },
   title: '첫 장례',
   text: (g, c) => {
     const p = byId(g, c.id);
-    const who = isFamily(g, p) ? (p.id === g.player.familyIds[0] ? '아버지' : p.id === g.player.familyIds[1] ? '어머니' : p.sex === 'm' ? '형제' : '자매') : p.id === CH(g).friend ? '소꿉친구' : '이웃';
+    const who = kinWord(g, p) ?? (p.id === CH(g).friend ? '소꿉친구' : '이웃');
     return `${who} ${J(p.name, '이/가')} 죽었다. ${BURIAL[burialOf(g)] ?? BURIAL.default} 내 차례가 왔다. 지금까지 죽음은 이야기 속에만 있었다.`;
   },
   choices: [
@@ -390,6 +437,7 @@ EVENTS.push({
 function firstDeath(g, c, grief, text, statId) {
   const p = byId(g, c.id);
   const ch = CH(g);
+  rest(g, p.id, 'funeral');
   ch.firstDeath = { id: p.id, name: p.name, grief, y: g.date.year };
   ch.pendingDeath = null;
   gainStat(g, statId, 1.0); stress(g, grief === 'stone' ? 12 : 6);

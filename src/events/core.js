@@ -17,7 +17,7 @@ import { playerAge, playerAgeMonths, family, me } from '../game.js';
 import { living as livingAll, byId, ageYears, fullName } from '../npc.js';
 import { HOOKS } from '../hooks.js';
 import { misfit } from '../fit.js';
-import { fixParents } from '../narrative/parents.js';
+import { fixParents, fixChoices } from '../narrative/parents.js';
 import { fixSetting } from '../narrative/setting.js';
 const fixText = (g, t) => fixSetting(g, fixParents(g, t));
 
@@ -134,7 +134,7 @@ export function pickEvent(game, rng) {
   if (!e.once && e.weight < URGENT) seen[e.id] = (seen[e.id] ?? 0) + 1;
   return {
     id: e.id, title: fixSetting(game, e.title), text: fixText(game, e.text(game, ctx)),
-    choices: shown.map(({ c }) => fixText(game, typeof c.label === 'function' ? c.label(game, ctx) : c.label)), choiceIdx: shown.map(({ i }) => i), ctx,
+    choices: fixChoices(game, shown.map(({ c }) => (typeof c.label === 'function' ? c.label(game, ctx) : c.label))).map((t) => fixSetting(game, t)), choiceIdx: shown.map(({ i }) => i), ctx,
   };
 }
 

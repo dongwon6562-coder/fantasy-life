@@ -6,6 +6,7 @@
 // 상태는 g.kindred 하나, 화면 연결점은 kindredLines(g) / kindredLine(g) / kindredInfo(g).
 // races(종족 입히기·부모 종족)·peoples(종족 땅)·faith(의심)·origins(사람 집안)와 잇는다. 대를 이으면 집안 이야기는 past.
 import { J } from '../narrative/text.js';
+import { castGone, openChoices, wantText } from '../narrative/cast.js';
 import { HOOKS } from '../hooks.js';
 import { FAMILIES, JOBS, MALE_NAMES, FEMALE_NAMES } from '../data.js';
 import { me, playerAge, gainStat, gainSkill } from '../game.js';
@@ -76,6 +77,10 @@ const mine = (g) => { const s = g.kindred; return !!s?.id && !s.past && s.owner 
 const father = (g) => byId(g, me(g)?.fatherId);
 const mother = (g) => byId(g, me(g)?.motherId);
 const tie = (g, role) => byId(g, S(g).ties[role]);
+// 62단계: 죽은 사람을 부르는 집안 글은 뜨지 않는다
+const castAlive = (g) => (k) => { const p = k === 'father' ? father(g) : k === 'mother' ? mother(g) : tie(g, k); return !p || p.alive; };
+const gone = (g, fns) => castGone(ctx(g), castAlive(g), fns);
+const openOf = (g, sc) => openChoices(sc, ctx(g), castAlive(g));
 function ctx(g) {
   const s = S(g); const t = {};
   for (const tt of O(g)?.ties ?? []) t[tt.role] = tie(g, tt.role)?.name ?? tt.word;
@@ -141,9 +146,10 @@ HOOKS.newGame.push((g) => {
 /* ---------- 어린 시절 장면 ---------- */
 const sceneOf = (g, sid) => O(g)?.scenes.find((x) => x.id === sid);
 defineScene('kd_child', {
+  need: (g, s) => openOf(g, sceneOf(g, s.sid)).length > 0,
   title: (g, s) => sceneOf(g, s.sid)?.title ?? '어린 날',
   text: (g, s) => sceneOf(g, s.sid)?.text(ctx(g)) ?? '',
-  choices: (g, s) => (sceneOf(g, s.sid)?.choices ?? []).map((c, i) => ({ label: c.label, key: `c${i}` })),
+  choices: (g, s) => openOf(g, sceneOf(g, s.sid)).map((i) => ({ label: sceneOf(g, s.sid).choices[i].label, key: `c${i}` })),
   resolve(g, rng, s, key) {
     const sc = sceneOf(g, s.sid);
     const c = sc?.choices[+String(key).slice(1)] ?? sc?.choices[0];
@@ -162,8 +168,8 @@ defineScene('kd_want', {
     const o = O(g); const c = ctx(g);
     const who = father(g)?.alive ? c.fa : mother(g)?.alive ? c.mo : '집안 어른들';
     return s.met
-      ? `열여덟. ${o.want.text} ${J(who, '은/는')} 요즘 내 이야기를 할 때 목소리가 달라졌다. 집안이 바란 '${o.want.name}'에 나는 가까이 와 있다.`
-      : `열여덟. ${o.want.text} 그런데 나는 다른 데 와 있다. ${J(who, '은/는')} 그 이야기를 꺼내지 않는다. 꺼내지 않는 것이 더 크게 들린다.`;
+      ? `열여덟. ${wantText(o.want.text, castAlive(g))} ${J(who, '은/는')} 요즘 내 이야기를 할 때 목소리가 달라졌다. 집안이 바란 '${o.want.name}'에 나는 가까이 와 있다.`
+      : `열여덟. ${wantText(o.want.text, castAlive(g))} 그런데 나는 다른 데 와 있다. ${J(who, '은/는')} 그 이야기를 꺼내지 않는다. 꺼내지 않는 것이 더 크게 들린다.`;
   },
   choices: (g, s) => s.met
     ? [{ label: '집안의 자랑으로 살겠다고 한다', key: 'pride' }, { label: '그래도 내 길은 따로 있다고 한다', key: 'own' }]
@@ -184,7 +190,8 @@ const burdenOf = (g) => O(g)?.burdenScene;
 defineScene('kd_burden', {
   title: (g) => burdenOf(g)?.title ?? '집안의 짐',
   text: (g) => burdenOf(g)?.text(ctx(g)) ?? '',
-  choices: (g) => (burdenOf(g)?.choices ?? []).map((c) => ({ label: c.label, key: c.key })),
+  choices: (g) => openOf(g, burdenOf(g)).map((i) => ({ label: burdenOf(g).choices[i].label, key: burdenOf(g).choices[i].key })),
+  need: (g) => openOf(g, burdenOf(g)).length > 0,
   resolve(g, rng, s, key) {
     const b = burdenOf(g); if (!b) return '지나간 일이다.';
     const c = b.choices.find((x) => x.key === key) ?? b.choices[0];
@@ -292,14 +299,17 @@ function monthTick(g) {
   }
   const o = O(g); if (!o) return;
   if (!busy && mi(g) - s.sceneAt >= 6) {
-    const sc = o.scenes.find((x) => !s.seen.includes(x.id) && (!x.season || x.season.includes(seasonOf(g.date.month))) && age >= x.age[0] && age <= x.age[1]);
+    const sc = o.scenes.find((x) => !s.seen.includes(x.id) && (!x.season || x.season.includes(seasonOf(g.date.month))) && age >= x.age[0] && age <= x.age[1] && openOf(g, x).length);
     const late = sc && age >= sc.age[1];
     if (sc && (late || rng.chance(0.3))) { s.seen.push(sc.id); s.sceneAt = mi(g); queueScene(g, 'kd_child', { sid: sc.id }); return; }
     if (!s.want && age >= 18) { s.sceneAt = mi(g); queueScene(g, 'kd_want', { met: !!o.check(g, s) }); return; }
-    if (!s.burden && age >= 16 && age <= 26 && (age >= 22 || rng.chance(0.06))) { s.burden = 'due'; s.sceneAt = mi(g); queueScene(g, 'kd_burden', {}); return; }
+    if (!s.burden && age >= 16 && age <= 26 && (age >= 22 || rng.chance(0.06))) { if (!openOf(g, burdenOf(g)).length) { s.burden = 'gone'; return; } s.burden = 'due'; s.sceneAt = mi(g); queueScene(g, 'kd_burden', {}); return; }
   }
   if (s.burden === 'due' && !sceneQueued(g, 'kd_burden')) s.burden = null;
-  if (age <= 15 && mi(g) - s.lineAt >= 4 && rng.chance(0.3)) { s.lineAt = mi(g); s.month.push({ kind: 'home', text: o.lines[pickFrom(g, rng, o.lines, 'l')](ctx(g)) }); return; }
+  if (age <= 15 && mi(g) - s.lineAt >= 4 && rng.chance(0.3)) {
+    const i = [0, 0, 0, 0].map(() => pickFrom(g, rng, o.lines, 'l')).find((k) => !gone(g, [o.lines[k]]).length); // 떠난 사람이 나오는 줄은 건너뛴다
+    if (i != null) { s.lineAt = mi(g); s.month.push({ kind: 'home', text: o.lines[i](ctx(g)) }); return; }
+  }
   slowTick(g, rng, race, age, busy);
 }
 function slowTick(g, rng, race, age, busy) {
@@ -339,7 +349,7 @@ export function kindredInfo(g) {
   const base = o ? {
     id: o.id, name: o.name, race: o.race, raceName: raceName(o.race), place: placeName(o.place), standing: FAMILIES.find((f) => f.id === o.id)?.standing ?? '',
     want: { name: o.want.name, text: o.want.text, state: s.want === 'met' ? '이루어 가고 있다' : s.want === 'missed' ? '다른 길로 왔다' : '아직 모른다' },
-    burden: { name: o.burden.name, text: o.burden.text, state: s.burden && s.burden !== 'due' ? '한 번 닥쳤다' : '아직 오지 않았다' },
+    burden: { name: o.burden.name, text: o.burden.text, state: s.burden === 'gone' ? '닥치지 않고 지나갔다' : s.burden && s.burden !== 'due' ? '한 번 닥쳤다' : '아직 오지 않았다' },
     ties: o.ties.map((t) => { const p = tie(g, t.role); return { word: t.word, name: p?.name ?? null, alive: !!p?.alive, race: raceName(raceOf(p)) }; }),
     past: s.past,
   } : { id: null, past: true };

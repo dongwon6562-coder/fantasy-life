@@ -82,7 +82,9 @@ for (const [i, o] of ORIGINS.entries()) {
     if (s.want) wants++; if (s.burden) burdens++;
     if (k === 1 && !g.over) ok(s.gift === 'fit', `재능 장면(맞음) ${o.id} ${s.gift}`);
   }
-  for (const sc of o.scenes) ok(childSeen[sc.id] > 0, `어린 시절 장면 안 나옴 ${sc.id}`);
+  // 62단계 도우미2: 장면에 나오는 사람이 일찍 죽은 판에서는 그 장면이 뜨지 않으니, 못 본 장면이 있으면 다른 삶을 몇 번 더 산다. 떠난 뒤 글(after)은 peoplefittest가 본다
+  for (let k = 2; k < 8 && o.scenes.some((sc) => !sc.after && !childSeen[sc.id]); k++) life(o, 6100 + i * 10 + k, 16);
+  for (const sc of o.scenes.filter((x) => !x.after)) ok(childSeen[sc.id] > 0, `어린 시절 장면 안 나옴 ${sc.id}`);
 }
 // 재능이 집안 바람과 어긋날 때
 {

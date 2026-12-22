@@ -135,7 +135,8 @@ const checkInfo = (g) => {
 
 // 4) 회고록: 다 쓰면 작품으로 남는다
 {
-  const g = elder(30, 62);
+  // 62단계: 씨앗 30은 회고록을 쓰는 사이 주인공이 죽어 대가 이어지는 판이 되어 씨앗을 옮김
+  const g = elder(33, 62);
   g.player.skills.letters = 45;
   for (let i = 0; i < 6; i++) me(g).history.push({ y: 470 + i, m: 3, text: ['장터에서 은화 주머니를 훔쳤다.', '첫 아이가 태어났다.', '하르펜으로 이사했다.', '옛 벗을 배신했다.', '마을 축제를 맡았다.', '대장간을 차렸다.'][i] });
   play(g, 14, ['elder_memoir'], { elder_memoir: 0 }, 1);

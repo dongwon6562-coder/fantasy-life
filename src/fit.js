@@ -40,6 +40,8 @@ export function misfit(g, def, s) {
 export const rested = (g, id, what = 'funeral') => !!g.fit?.rest?.[id]?.[what];
 export function rest(g, id, what = 'funeral') { ((g.fit ??= {}).rest ??= {})[id] = { ...(g.fit.rest[id] ?? {}), [what]: monthNo(g) }; }
 
+/** 그 사람이 떠난 지 몇 달 (살아 있으면 -1) */
+export function goneAgo(g, p) { if (!p || p.alive) return -1; const h = p.history?.[p.history.length - 1]; return h ? Math.max(0, monthNo(g) - (h.y * 12 + h.m)) : 999; }
 /* ---------- 같은 축제는 한 해에 한 장면 ---------- */
 // 봉인제·망자의 밤·수확제를 마을 사건(events)·축제 장면(rites)·신앙의 축일(faith)이 따로 띄워 같은 밤이 두 번 오던 것 (62단계)
 const FEAST = [[/봉인/, 'seal'], [/망자/, 'dead'], [/수확|추수/, 'harvest']];
@@ -61,4 +63,7 @@ export const bigNow = (g) => (g.fit?.big ?? []).filter((b) => b.turn === (g.fit.
 /** endMonth 맨 앞에서 한 번 */
 export const nextTurn = (g) => { (g.fit ??= {}).turn = (g.fit.turn ?? 0) + 1; };
 
-HOOKS.heir?.push((g) => { if (g.fit) g.fit.big = []; });
+HOOKS.heir?.push((g, rng, old) => {
+  if (g.fit) g.fit.big = [];
+  if (old?.id != null) { rest(g, old.id, 'funeral'); rest(g, old.id, 'keepsake'); rest(g, old.id, 'estate'); } // 앞 주인의 장례·유품·유산은 대를 잇는 장면에서 치렀다
+});

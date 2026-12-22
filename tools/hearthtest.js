@@ -111,7 +111,8 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
 
 // 4) 집들이, 늙은 부모 모시기
 {
-  const g = adult(5605);
+  // 62단계: 씨앗 5605는 어른이 되기 전에 죽는 판이 되어 씨앗을 옮김
+  const g = adult(5607);
   placeAt(g, 'ern'); g.player.money = 1000;
   direct(g, 'hs_offer', {}, 'house');
   recOf(g, 'ern').lived = 1;

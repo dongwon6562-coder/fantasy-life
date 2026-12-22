@@ -1,6 +1,7 @@
 // 열다섯 이후: 집을 떠날지, 늙어 가는 부모, 빚, 결투, 마법사 등록, 길 위의 일들, 나이 듦.
 // (직업·이사·소속은 다른 갈래가 맡는다. 여기 사건은 어디에 살든 일어날 수 있는 일 위주)
 import { J } from '../narrative/text.js';
+import { rest, rested, goneAgo } from '../fit.js';
 import { gainStat, gainSkill, circleOf, purse } from '../game.js';
 import { realm, nudge } from '../world.js';
 import { kill, bodyAgeOf } from '../npc.js';
@@ -17,6 +18,8 @@ const nearParents = (g) => parents(g).filter((p) => (p.place ?? 'ern') === here(
 // 최근 반년 안에 세상을 떠난 부모
 const diedRecently = (g, p) => { const h = p.history[p.history.length - 1]; return !!h && (g.date.year * 12 + g.date.month) - (h.y * 12 + h.m) <= 6; };
 // 대를 이은 뒤 앞 주인(wasPlayer)의 유품은 대 잇기 장면이 이미 다룬다 (48단계 도우미2)
+// 유품은 장례 다음 (62단계): 장례를 치렀거나, 장례 장면이 없었으면 두 달 뒤
+const keepReady = (g, p) => !rested(g, p.id, 'keepsake') && (rested(g, p.id) || goneAgo(g, p) >= 2);
 const deadParents = (g) => [father(g), mother(g)].filter((p) => p && !p.alive && !p.wasPlayer && diedRecently(g, p));
 // 몸 나이 (오래 사는 종족은 천천히 늙는다)
 const bodyAge = (g) => Math.floor(bodyAgeOf(g.people.find((p) => p.isPlayer)) ?? age(g));
@@ -61,9 +64,9 @@ EVENTS.push(
   },
   {
     id: 'adult_inheritance', cooldown: 6,
-    cond: (g) => age(g) >= 10 && deadParents(g).some((p) => !flag(g, 'mourned_' + p.id)),
+    cond: (g) => age(g) >= 10 && deadParents(g).some((p) => !flag(g, 'mourned_' + p.id) && keepReady(g, p)),
     weight: 88,
-    prepare: (g) => ({ id: deadParents(g).find((p) => !flag(g, 'mourned_' + p.id)).id }),
+    prepare: (g) => { const p = deadParents(g).find((x) => !flag(g, 'mourned_' + x.id) && keepReady(g, x)); rest(g, p.id, 'funeral'); rest(g, p.id, 'keepsake'); return { id: p.id }; },
     title: '유품',
     text: (g, c) => { const p = byId(g, c.id); const w = p.sex === 'f' ? '어머니' : '아버지'; return `${w} ${p.name}의 장례가 끝났다. 빈 방에 남은 것은 낡은 옷 몇 벌, ${keepsake(g, p)}, 그리고 침대 밑 작은 나무 상자 하나. ${siblings(g).length ? '형제들이 말없이 서로를 본다.' : '이제 이걸 정리할 사람은 나 하나다.'}`; },
     choices: [

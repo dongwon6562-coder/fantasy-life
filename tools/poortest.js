@@ -98,7 +98,7 @@ import { crimeState } from '../src/crime.js';
 const act = (g, id) => ACTIONS.find((a) => a.id === id);
 const can = (g, id) => !!act(g, id).available(g);
 function doAct(g, id) { const out = act(g, id).run(g, R(g)); if (bad(out) || josa(out)) fail('action text', id, out); if (samples.length < 60) samples.push(`(${id}) ${out}`); return out; }
-function low(seed, pl) { const g = adult(seed); placeAt(g, pl); heal(g); L(g).home = 'street'; g.player.money = 0; g.player.familyMoney = 0; if (g.world) g.world.famine = null; return g; }
+function low(seed, pl) { const g = adult(seed); placeAt(g, pl); heal(g); L(g).home = 'street'; L(g).job = null; /* 62단계: 어른이 되며 가게 일을 얻은 판이 있어 일자리 없이 시작하게 */ g.player.money = 0; g.player.familyMoney = 0; if (g.world) g.world.famine = null; return g; }
 const clearQ = (g) => { L(g).queue = []; L(g).scene = null; g.pendingEvent = null; };
 
 /* 1) 구걸·급식·굶주림·날품 */

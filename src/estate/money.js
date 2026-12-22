@@ -50,9 +50,11 @@ defineScene('estate_borrow', {
   choices: (g) => {
     const e = E(g);
     const out = [];
+    // 같은 곳에서 두 번 빌렸으면 언제까지 갚을 빚인지로 가른다 (62단계)
+    const which = (l) => (e.loans.some((x) => x !== l && x.lender === l.lender) ? ` ${l.principal}닢짜리(${dueWord(g, l)})` : '');
     for (const l of e.loans.slice(0, 3)) {
-      if (g.player.money >= l.principal) out.push({ label: `${LENDERS[l.lender].name} 빚을 다 갚는다 (은화 ${l.principal}닢)`, key: `repay:${l.id}` });
-      else if (g.player.money >= 10) out.push({ label: `${LENDERS[l.lender].name} 빚을 있는 만큼 갚는다 (은화 ${g.player.money}닢)`, key: `part:${l.id}` });
+      if (g.player.money >= l.principal) out.push({ label: `${LENDERS[l.lender].name}${which(l)} 빚을 다 갚는다 (은화 ${l.principal}닢)`, key: `repay:${l.id}` });
+      else if (g.player.money >= 10) out.push({ label: `${LENDERS[l.lender].name}${which(l)} 빚을 있는 만큼 갚는다 (은화 ${g.player.money}닢)`, key: `part:${l.id}` });
     }
     for (const [id, d] of lendersHere(g)) {
       const cap = canBorrow(g, id);

@@ -92,6 +92,8 @@ for (const [i, o] of KINDRED.entries()) {
   if (s.want) wants++; if (s.burden) burdens++;
 }
 ok(wants >= 10 && burdens >= 10, `바람 ${wants}, 짐 ${burdens}`);
+// 62단계 도우미2: 떠난 사람이 나오는 장면은 뜨지 않아서, 못 본 장면이 있는 집안은 한 번 더 산다
+for (const [i, o] of KINDRED.entries()) if (o.scenes.some((sc) => !childSeen[sc.id])) life(o, 4500 + i * 7, 16);
 ok(Object.keys(childSeen).length >= 34, `어린 시절 장면이 덜 나옴 ${Object.keys(childSeen).length}/39`);
 ok((kinds.home ?? 0) >= 13, `집안 줄 ${kinds.home}`);
 

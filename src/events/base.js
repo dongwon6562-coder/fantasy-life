@@ -1,5 +1,6 @@
 // 1단계 사건들 (아기~성인식). 2단계에서 묶음으로 옮겼다.
 import { J } from '../narrative/text.js';
+import { raiserOf, grannyOf } from '../narrative/parents.js';
 import { playerAge, playerAgeMonths, gainStat, gainSkill } from '../game.js';
 import { ageYears } from '../npc.js';
 import { activeAt, regionOf } from '../nature/state.js';
@@ -15,8 +16,8 @@ EVENTS.push(
     cond: (g) => playerAgeMonths(g) >= 11 && playerAgeMonths(g) <= 15,
     weight: 100,
     title: '첫걸음',
-    text: (g) => `${mother(g)?.name ?? '어머니'}가 내민 손을 향해, 아이가 처음으로 두 발로 섰다. 비틀거리며 세 걸음. 집 안에 웃음이 터졌다.`,
-    choices: [{ label: '계속', run: (g) => { gainStat(g, 'agi', 0.5); return '그날 저녁, 아버지는 이웃들에게 몇 번이고 그 이야기를 했다.'; } }],
+    text: (g) => `${J(raiserOf(g)?.name ?? '돌봐 주는 어른', '이/가')} 내민 손을 향해, 아이가 처음으로 두 발로 섰다. 비틀거리며 세 걸음. ${raiserOf(g)?.word === '할멈' ? '할멈이 손뼉을 치다 말고 소매로 눈을 훔쳤다.' : '집 안에 웃음이 터졌다.'}`,
+    choices: [{ label: '계속', run: (g) => { gainStat(g, 'agi', 0.5); const r = raiserOf(g), f = father(g); return `그날 저녁, ${J(f?.alive && r?.p.id !== f.id ? '아버지' : r?.word ?? '집안 어른', '은/는')} 이웃들에게 몇 번이고 그 이야기를 했다.`; } }],
   },
   {
     id: 'first_word', once: true,
@@ -25,8 +26,10 @@ EVENTS.push(
     title: '첫 말',
     text: () => '아이가 처음으로 또렷하게 말을 했다.',
     choices: [
-      { label: '"엄마"', run: (g) => { const m = mother(g); if (m) m.affection += 10; return '어머니는 아이를 꼭 끌어안았다.'; } },
-      { label: '"아빠"', run: (g) => { const f = father(g); if (f) f.affection += 10; return '아버지는 애써 무덤덤한 척했지만, 귀가 빨개졌다.'; } },
+      // 62단계: 없는 사람을 부르지 않는다. 부모가 다 없으면 키워 주는 사람을 부른다 (빈민가 고아에게 '할멈'이 둘 뜨던 것)
+      { label: '"엄마"', show: (g) => !!mother(g)?.alive || !father(g), run: (g) => { const m = mother(g); if (m) m.affection += 10; return '어머니는 아이를 꼭 끌어안았다.'; } },
+      { label: '"아빠"', show: (g) => !!father(g)?.alive || !mother(g), run: (g) => { const f = father(g); if (f) f.affection += 10; return '아버지는 애써 무덤덤한 척했지만, 귀가 빨개졌다.'; } },
+      { label: (g) => (grannyOf(g) ? '"할멈"' : '"맘마"'), show: (g) => !!father(g) && !!mother(g) && !father(g).alive && !mother(g).alive, run: (g) => { const gr = grannyOf(g); if (gr) gr.affection += 10; return gr ? `${gr.name} 할멈은 장물 촛대를 닦다 말고 나를 보았다. "누가 할멈이래." 말은 그렇게 했지만 그날 밤 내 담요는 두 겹이었다.` : '돌봐 주는 어른이 못 들은 척 돌아섰다가, 한참 뒤에 와서 머리를 쓰다듬었다.'; } },
       { label: '"빵"', run: (g) => { gainStat(g, 'sen', 0.5); return '부모는 한참을 웃었다. 이 아이는 먹을 것에 진심이다.'; } },
     ],
   },

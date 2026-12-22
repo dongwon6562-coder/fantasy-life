@@ -178,7 +178,8 @@ function soldier(seed, family = 'farmer', place = 'harfen') {
   for (let m = 0; m < 3 && A(g).campaign; m++) month(g, ['work'], (k, labels) => (k === 'army_clash' ? idxOf(labels, /달아난다/) : -1));
   if (A(g).service || !A(g).deserted) fail('fleeing battle should be desertion');
   // 평시 토벌
-  const p = soldier(42600);
+  // 62단계: 42600이 소집 전에 옥에 갇혀 군에서 쫓겨나는 판이 되어 씨앗을 옮김
+  const p = soldier(42601);
   scene(p, 'army_muster', { war: { key: 'bandits', name: '산적 토벌', kind: 'peace' } }, /대열에 선다/);
   for (let m = 0; m < 4 && A(p).campaign; m++) { peace(p); month(p, ['work']); }
   if (A(p).campaign) fail('peace campaign should end');

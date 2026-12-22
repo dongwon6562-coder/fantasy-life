@@ -193,6 +193,19 @@ ACTIONS.push({
   },
 });
 
+// 떠나기로 정한 순간에 끼어들 수 있는 자리 (62단계): (g, to) => 글을 돌려주면 그 장면이 대신 이어지고, 떠나는 일은 그쪽이 depart로 맡는다
+export const DEPART_HOOKS = [];
+export function depart(g, key) {
+  const life = L(g);
+  const m = travelMonths(life.place, key);
+  const walk = !spend(g, fareOf(m));
+  if (life.job) { leaveJob(g, `${J(PLACES[key].name, '으로/로')} 떠나며 일을 그만두었다.`); }
+  life.travel = { to: key, left: walk ? m + 1 : m, from: life.place };
+  note(g, `${placeOf(g).name}를 떠나 ${J(PLACES[key].name, '으로/로')} 향했다.`);
+  if (walk) return `삯을 낼 돈이 없어 걸어서 가기로 했다. ${PLACES[key].name}까지 ${m + 1}달은 걸릴 것이다.`;
+  return `짐마차에 올랐다. ${PLACES[key].name}까지 ${m}달 길이다.`;
+}
+
 defineScene('travel', {
   title: () => '길 떠나기',
   text: (g) => {
@@ -219,16 +232,8 @@ defineScene('travel', {
   resolve(g, rng, s, key) {
     if (key === 'stay') return '짐을 다시 풀었다. 아직은 떠날 때가 아니다.';
     if (key === 'abroad') { queueScene(g, 'travel', { abroad: true }, { first: true }); return '지도를 펴고 국경 너머의 길을 짚어 보았다.'; }
-    const life = L(g);
-    const m = travelMonths(life.place, key);
-    const fare = fareOf(m);
-    let walk = false;
-    if (!spend(g, fare)) walk = true;
-    if (life.job) { leaveJob(g, `${J(PLACES[key].name, '으로/로')} 떠나며 일을 그만두었다.`); }
-    life.travel = { to: key, left: walk ? m + 1 : m, from: life.place };
-    note(g, `${placeOf(g).name}를 떠나 ${J(PLACES[key].name, '으로/로')} 향했다.`);
-    if (walk) return `삯을 낼 돈이 없어 걸어서 가기로 했다. ${PLACES[key].name}까지 ${m + 1}달은 걸릴 것이다.`;
-    return `짐마차에 올랐다. ${PLACES[key].name}까지 ${m}달 길이다.`;
+    for (const f of DEPART_HOOKS) { const t = f(g, key); if (t) return t; }
+    return depart(g, key);
   },
 });
 

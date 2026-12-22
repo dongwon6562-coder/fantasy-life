@@ -8,6 +8,7 @@
 // 장면 이름은 길마다 앞머리가 다르다(sword_pf_ / mage_pf_ / party_pf_): take test lesson send visit death fellow news rival rivalend mate pupil legacy
 // 화면 연결점: pathfolkInfo(g), pathfolkLine(g)
 import { J } from '../narrative/text.js';
+import { pupilOf } from '../narrative/bond.js';
 import { HOOKS } from '../hooks.js';
 import { me, playerAge, gainSkill, gainStat } from '../game.js';
 import { JOBS } from '../data.js';
@@ -215,9 +216,14 @@ function masterFor(g, path, s) {
 }
 scene('take', {
   need: (g, s) => { const w = wayOf(g, s.path); return w.master == null || (w.mourned && !w.token) || s.mid != null; },
-  title: (g, path) => `${PATHS[path].mw}를 만나다`.replace(`${PATHS[path].mw}를`, J(PATHS[path].mw, '을/를')),
+  title(g, path, s) {
+    const m = masterFor(g, path, s);
+    s.known ??= pupilOf(g, m); // 이미 배우던 사람이면 '만나다'가 아니다 (62단계)
+    return s.known ? `${m.name}의 물음` : `${J(PATHS[path].mw, '을/를')} 만나다`;
+  },
   text(g, path, s) {
     const m = masterFor(g, path, s);
+    if (s.known) { const K = T.TAKE_KNOWN[path]; s.v ??= m.id % K.length; return K[s.v](ctx(g, path, { m: m.name })); }
     s.v ??= turn(g, `pf_take:${path}`, T.TAKE[path].map((_, i) => i));
     const who = m.role === 'pf_master' ? PATHS[path].who : (JOBS[m.job]?.name ?? PATHS[path].who);
     return T.TAKE[path][s.v](ctx(g, path, { m: m.name, who }));

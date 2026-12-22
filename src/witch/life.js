@@ -33,6 +33,15 @@ const learn = (g, id) => {
 };
 const gainLore = (g, n) => { M(g).lore = clamp(M(g).lore + n, 0, 100); };
 
+// 집안 할머니가 있나: 부모 한쪽이라도 살아 있고, 기록에 할머니가 있으면 그 할머니가 살아 있어야 한다
+const hasGran = (g) => {
+  const P = (id) => (id == null ? null : g.people.find((p) => p.id === id) ?? null);
+  const m = P(g.player.id), pars = [P(m?.fatherId), P(m?.motherId)].filter(Boolean);
+  if (!pars.some((p) => p.alive && !p.away)) return false;
+  const known = pars.map((p) => P(p.motherId)).filter(Boolean);
+  return !known.length || known.some((p) => p.alive);
+};
+
 /* ---------- 1) 어린 날, 마을 끝 오두막 ---------- */
 // 여섯 살부터 열세 살 사이, 마녀가 사는 고장에서 몇 해에 한 번. 아이에게는 무섭고 신기한 이웃일 뿐이다.
 HOOKS.afterMonth.push((g) => {
@@ -40,7 +49,8 @@ HOOKS.afterMonth.push((g) => {
   const a = age(g), Mm = M(g);
   if (a < 6 || a > 13 || sceneQueued(g, 'wi_hut') || sceneQueued(g, 'wi_gran')) return;
   // 할머니가 주술을 하던 집안: 여덟 살 무렵 한 번
-  if (Mm.gran && !Mm.known.amulet && (Mm.granN ?? 0) < 2 && a >= 8 && a <= 11 && mi(g) - Mm.hutAt >= 24) { Mm.hutAt = mi(g); Mm.granN = (Mm.granN ?? 0) + 1; queueScene(g, 'wi_gran', {}); return; }
+  // 62단계: 할머니가 있을 수 있는 집에서만. 부모를 모르는 고아에게는 '우리 집안 여자들'이 없다
+  if (Mm.gran && hasGran(g) && !Mm.known.amulet && (Mm.granN ?? 0) < 2 && a >= 8 && a <= 11 && mi(g) - Mm.hutAt >= 24) { Mm.hutAt = mi(g); Mm.granN = (Mm.granN ?? 0) + 1; queueScene(g, 'wi_gran', {}); return; }
   const w = wiseAt(g, here(g));
   if (!w || Mm.teacher || Mm.seenHut >= 3 || mi(g) - Mm.hutAt < 30) return;
   if (!ownRng(g, 21).chance(0.12)) return;
@@ -73,9 +83,9 @@ defineScene('wi_hut', {
   },
 });
 defineScene('wi_gran', {
-  need: (g) => age(g) <= 12,
+  need: (g) => age(g) <= 12 && hasGran(g),
   title: () => '할머니의 부적',
-  text: (g) => `${(M(g).granN ?? 1) >= 2 ? '할머니가 또 나를 화롯가로 불렀다. 지난번보다 손이 더 떨린다. ' : '할머니가 화롯가에서 붉은 실을 꼬다가 나를 불러 앉혔다. '}"우리 집안 ${female(g) ? '여자들' : '사람들'}은 대대로 이걸 했다. 사제들 앞에서는 입도 뻥끗하면 안 된다." 손바닥만 한 천 주머니에 쑥과 소금과 못 하나를 넣고, 입구를 세 번 감아 묶는다. "문설주에 걸면 나쁜 것이 못 들어온다. 믿는 만큼 든든해진다."`,
+  text: (g) => (M(g).granN ?? 1) >= 2 ? '할머니가 또 나를 화롯가로 불렀다. 지난번보다 손이 더 떨린다. 바늘귀에 붉은 실이 세 번이나 비껴갔다. "다음 겨울에도 내가 이걸 묶을 수 있을지 모르겠다. 한 번만 더 봐라. 쑥, 소금, 못. 그리고 세 번 감는다."' : `할머니가 화롯가에서 붉은 실을 꼬다가 나를 불러 앉혔다. "우리 집안 ${female(g) ? '여자들' : '사람들'}은 대대로 이걸 했다. 사제들 앞에서는 입도 뻥끗하면 안 된다." 손바닥만 한 천 주머니에 쑥과 소금과 못 하나를 넣고, 입구를 세 번 감아 묶는다. "문설주에 걸면 나쁜 것이 못 들어온다. 믿는 만큼 든든해진다."`,
   choices: () => [
     { label: '할머니를 따라 실을 감아 본다', key: 'learn' },
     { label: '그런 걸 믿느냐고 묻는다', key: 'ask' },
@@ -86,7 +96,7 @@ defineScene('wi_gran', {
     if (key === 'ask') { gainLore(g, 2); return '할머니가 한참 실을 감다가 말했다. "반은 믿고 반은 안 믿는다. 그런데 문설주에 이게 걸린 집 사람들은 밤에 잠을 잘 잔다. 그거면 됐지."'; }
     learn(g, 'amulet'); gainLore(g, 5);
     note(g, '할머니에게서 집안의 부적 매듭을 배웠다.');
-    return '서툰 손으로 실을 세 번 감았다. 할머니가 매듭을 고쳐 주며 말했다. "됐다. 이제 너도 우리 집 여자다." 그 말이 왜인지 조금 무서웠다.';
+    return '서툰 손으로 실을 세 번 감았다. 할머니가 매듭을 고쳐 주며 말했다. "됐다. ' + (g.player.sex === 'f' ? '이제 너도 우리 집 여자다." 그 말이 왜인지 조금 무서웠다.' : '내가 가고 나면 이 집 문설주는 네가 봐라." 할머니는 웃지 않았다.');
   },
 });
 

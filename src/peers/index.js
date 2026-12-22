@@ -9,6 +9,7 @@
 // - NPC끼리: 동세대끼리 혼인하고, 털고, 잡아넘기고, 거두고, 다툰다. 내가 대를 이으면 선대의 동세대는 뒤에서 계속 늙어 가고, 새 머리의 동세대가 새로 생긴다.
 // 새 행동은 없다. 게임 난수는 건드리지 않는다(ownRng). 사람 목록(g.people)에 새 사람을 넣지 않는다: 같은 해 난 실제 이웃 아이는 이름만 빌려 따라간다.
 import { J, hasBatchim } from '../narrative/text.js';
+import { settingAt } from '../narrative/setting.js';
 import { HOOKS } from '../hooks.js';
 import { me, playerAge } from '../game.js';
 import { byId } from '../npc.js';
@@ -635,7 +636,7 @@ function playerTick(g, rng) {
     const ids = s.setout.slice(0, 3);
     const usedPath = new Set();
     const lines = ids.map((id) => findC(g, id)).filter(Boolean).map((c) => {
-      const x = { n: c.name, p: placeName(c.place) };
+      const x = { n: c.name, p: placeName(c.place), at: settingAt(c.place) };
       if (!usedPath.has(c.path)) { usedPath.add(c.path); return T.SET_OUT[c.path](x); }
       return (T.SET_OUT_ALSO[c.path] ?? T.SET_OUT_ALSO.other)(x);
     });

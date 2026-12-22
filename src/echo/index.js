@@ -147,6 +147,10 @@ function memScan(g) {
       if (s.owed.some((z) => z.pid === p.id)) continue;
       s.memSeen[key] = now;
       if (now - (x.y * 12 + (x.m ?? 1)) > 24) continue; // 이번 판에 처음 읽는 옛 기억은 건너뛴다
+      const did = M.f(`${p.name} ${p.lastName ?? ''}`.trim(), x.text ?? '', x.tone);
+      if (!did) continue; // 내가 한 일이 아니다
+      // 그 일이 있던 곳: 이번 달 일이면 내가 있던 고장, 아니면 그 사람이 사는 곳
+      const at = now - (x.y * 12 + (x.m ?? 1)) <= 1 && !L(g).travel ? L(g).place : p.place ?? 'ern';
       const as = x.tone < 0 && M.neg ? M.neg : M.as;
       const K = T.KINDS[as];
       const r = ownRng(g, s.seq * 17 + p.id);
@@ -156,8 +160,8 @@ function memScan(g) {
       const willBack = r.chance(M.back ?? K.back);
       const o = {
         id: s.seq++, kind: as, bad: K.tone === 'bad', either: false,
-        what: `${x.y}년 ${SEASON(x.m ?? 1)}, ${placeName(p.place ?? 'ern')}에서 ${M.f(name, x.text ?? '', x.tone)}`,
-        title: '', label: x.text ?? '', y: x.y, m: x.m ?? 1, place: p.place ?? 'ern', pid: p.id, name, realName: name, sex: p.sex,
+        what: `${x.y}년 ${SEASON(x.m ?? 1)}, ${placeName(at)}에서 ${did}`,
+        title: '', label: x.text ?? '', y: x.y, m: x.m ?? 1, place: at, pid: p.id, name, realName: name, sex: p.sex,
         due: willBack ? now + delay : null, inh: false, gen: 0, tries: 0, mem: x.tag,
         pw: me(g)?.sex === 'm' ? '아버지' : '어머니', pn: me(g)?.name ?? g.player.name,
       };
@@ -340,7 +344,11 @@ export function echoInfo(g) {
 /* ---------- 훅 ---------- */
 HOOKS.afterMonth.push((g) => monthTick(g));
 HOOKS.newGame.push((g) => { g.echo = null; S(g); });
-HOOKS.migrate.push((g) => { S(g); });
+HOOKS.migrate.push((g) => {
+  const s = S(g);
+  // 62단계: 하지 않은 일로 갚으러 올 빚을 옛 저장에서 걷는다 (전쟁에서 다친 기억이 '지붕을 고쳐 준 일'로 적힌 것 등)
+  s.owed = s.owed.filter((o) => !['aftermath', 'household', 'bondage'].includes(o.mem) || !!T.MEM[o.mem].f(o.name, o.label ?? '', 1));
+});
 // 대를 이으면 남은 빚은 자식에게 넘어간다. 두 대를 넘긴 빚은 흐려진다.
 HOOKS.heir.push((g) => {
   const s = S(g), now = mi(g);

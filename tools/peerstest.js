@@ -93,7 +93,8 @@ ok((scenes.pe_young ?? 0) + (scenes.pe_parting ?? 0) >= 1, `어린 시절 장면
 // 3. 장면마다 모든 고르기
 {
   // 53단계(도우미3): 문 두드리기가 들어와 주사위가 바뀌자 4510은 서른 전에 죽어 판이 끝난 채로 아래를 돌았다. 씨앗만 바꾼다
-  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 4511 });
+  // 62단계: 4511은 갚으러 오기 전에 주인공이 죽어 대가 바뀌는 판이 되어 씨앗을 옮김
+  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 4512 });
   for (let k = 0; k < 30 * 12; k++) quiet(g, [{ id: 'rest' }]);
   const s = peersState(g);
   g.player.money = 200;
