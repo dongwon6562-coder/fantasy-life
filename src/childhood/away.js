@@ -28,7 +28,7 @@ function greet(g, p, text) {
 }
 /** 오늘 같이 논 아이 한 줄 */
 function mate(g, rng) {
-  const age = playerAge(g), kids = locals(g).filter((p) => Math.abs(ageYears(p) - age) <= 3);
+  const age = playerAge(g), kids = locals(g).filter((p) => ageYears(p) >= 3 && Math.abs(ageYears(p) - age) <= 3);
   const fresh = kids.filter((p) => !p.known);
   if (fresh.length && rng.chance(0.45)) {
     const p = rng.pick(fresh); greet(g, p, '아이들 틈에서 처음 어울려 놀았다');
