@@ -2,6 +2,7 @@
 // renderHealthNow: 이번 달 화면 카드 (내가·식구가 앓거나, 이 고장에 병이 돌 때만)
 // renderHealthBlock: '나' 화면 덩이 (낫지 않는 병, 집안 내력, 지나간 돌림병, 앓은 일)
 import { healthInfo } from '../health/index.js';
+import { availableActions } from '../game.js';
 import { esc } from './util.js';
 
 const safe = (fn, d = null) => { try { return fn() ?? d; } catch (e) { console.error(e); return d; } };
@@ -19,15 +20,20 @@ function sickList(s) {
 
 /** 이번 달 화면 카드 */
 export function renderHealthNow(game) {
+  // 62단계: 앓는 식구는 이번 달 맨 위 줄(bigmoment.js renderKinTrouble)이 셋까지 다 말한다. 여기서는 되풀이하지 않고 고장에 도는 병만
   const s = safe(() => healthInfo(game));
-  if (!s || (!s.sick.length && !s.here.length)) return '';
+  const told = !!s && s.sick.length <= 3;
+  if (!s || (told && !s.here.length)) return '';
   const bad = s.sick.some((x) => x.sev >= 55) || s.here.some((o) => o.sevWord === '크게 돈다');
   const untreated = s.sick.some((x) => !x.treat);
+  // 62단계: 할 일 목록에 있는 것만 권한다 (아이에게 없는 '치료 구하기'를 하라고 했다)
+  const can = new Set(safe(() => availableActions(game), []).map((a) => a.id));
+  const tips = [can.has('health_seek') ? '할 일의 \'치료 구하기\'로 누구에게 맡길지 언제든 다시 정할 수 있다.' : '', can.has('health_rest') ? '내가 앓을 땐 \'몸조리하기\'도 있다.' : ''].filter(Boolean);
   return `<section class="card health-now${bad ? ' bad' : ''}">
     <h2>병과 의술${s.here.length ? ' <small>이 고장에 병이 돈다</small>' : ''}</h2>
     ${s.here.length ? `<div class="ct-tags">${s.here.map((o) => `<span class="ct-tag ${obCls(o.sevWord)}">${esc(o.name)} · ${esc(o.sevWord)}${o.left > 0 ? ` · ${o.left}달 더` : ''}</span>`).join('')}</div>` : ''}
-    ${sickList(s)}
-    ${untreated ? '<p class="note">할 일의 \'치료 구하기\'로 누구에게 맡길지 언제든 다시 정할 수 있다. 내가 앓을 땐 \'몸조리하기\'도 있다.</p>' : ''}
+    ${told ? '' : sickList(s)}
+    ${!told && untreated && tips.length ? `<p class="note">${tips.join(' ')}</p>` : ''}
   </section>`;
 }
 

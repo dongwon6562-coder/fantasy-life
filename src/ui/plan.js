@@ -1,6 +1,7 @@
 // 이번 달 계획: 위에 칸(주), 아래에 행동 카드. 칸을 누르고 카드를 누르면 들어간다.
 import { J, splitResult } from '../narrative/text.js';
-import { availableActions, slotsFor, knownPeople, fullName } from '../game.js';
+import { availableActions, blockedActions, slotsFor, knownPeople, fullName, me } from '../game.js';
+import { isAdult, L } from '../adventure/core.js';
 import { ACTIONS } from '../actions.js';
 import { actionIcon, icon } from '../art/icons.js';
 import { portrait } from '../art/portrait.js';
@@ -23,13 +24,24 @@ export function normalizePlan(game, ui) {
   while (ui.plan.length < n) ui.plan.push({ id: fallback });
   ui.plan.length = n;
   const people = visitable(game);
+  // 62단계: 지난달 하던 일이 막혔으면(돈·자격) 말없이 쉬기로 바뀌던 것을 까닭과 함께 알린다. 그 달 동안 보인다
+  const mk = game.date.year * 12 + game.date.month;
+  if (ui.blockNote && ui.blockNote.mk !== mk) ui.blockNote = null;
+  const stuck = blockedOf(game);
   for (const c of ui.plan) {
-    if (!acts.some((a) => a.id === c.id)) { c.id = fallback; delete c.target; }
+    if (!acts.some((a) => a.id === c.id)) {
+      const b = stuck.find((x) => x.action.id === c.id);
+      if (b) ui.blockNote = { mk, text: `${J(b.action.name, '은/는')} 이번 달에 못 한다. ${b.why}. 그 칸은 ${J(actName(fallback), '으로/로')} 바꿔 두었다.` };
+      c.id = fallback; delete c.target;
+    }
     const act = ACTIONS.find((a) => a.id === c.id);
     if (act?.needsTarget && !people.some((p) => p.id === c.target)) c.target = people[0]?.id;
   }
   ui.active = Math.min(ui.active ?? 0, n - 1);
 }
+
+/** 지금은 막힌 일과 까닭 [{ action, why }] (src/game.js blockedActions). 하나가 망가져도 화면은 그려진다 */
+function blockedOf(game) { try { return blockedActions(game); } catch (e) { console.error(e); return []; } }
 
 /* ---------- 할 일 틀: 지난달 그대로, 저장한 틀 (이 기기에만 저장) ---------- */
 const TPL_MAX = 6;
@@ -53,6 +65,7 @@ function applyTpl(game, ui, src, keepTargets) {
   ui.tplNote = lost.length ? `지금은 할 수 없는 일(${lost.map(actName).join(', ')})은 다른 일로 바뀌었다.` : null;
 }
 
+const bareTpl = (ui) => !tpls().length && !ui.tplEdit && !ui.tplNote && !(ui.lastPlan?.length && !samePlan(ui.lastPlan, ui.plan));
 function renderTpl(game, ui) {
   const list = tpls();
   const last = ui.lastPlan?.length && !samePlan(ui.lastPlan, ui.plan) ? ui.lastPlan : null;
@@ -74,6 +87,8 @@ function renderTpl(game, ui) {
       <div class="actions-row"><button class="ghost sm" id="tpl-close">닫기</button></div>
     </div>`;
   }
+  // 62단계: 틀이 하나도 없고 지난달 계획도 그대로면 '틀로 저장' 단추 하나뿐이라 아래 도구 줄에 같이 둔다 (폰 높이)
+  if (bareTpl(ui)) return '';
   return `<div class="plan-tpl">
     <div class="tpl-row"><span class="lbl">틀</span>${chips}</div>
     ${ui.tplNote ? `<p class="note warn">${esc(ui.tplNote)}</p>` : ''}
@@ -229,15 +244,15 @@ function orderGroups(game, groups, many, ui) {
   } catch (e) { console.error(e); return { groups, old: [] }; }
 }
 // 55단계: 묶음 타일이 서른 남짓이면 폰에서 천 픽셀. 앞(자주 한 순)의 여덟만 두고 나머지 접힌 타일은 '다른 묶음' 하나 안으로.
-const TILE_MAX = 6;
-function moreWrap(groups, opened, on, htmls) {
+const TILE_MAX = 6, TILE_BUSY = 4; // 62단계: 할 일이 마흔 넘는 큰 도시와 어른 첫 해에는 넷만
+function moreWrap(groups, opened, on, htmls, max = TILE_MAX) {
   if (!on) return htmls.join('');
   const pin = (gid) => gid === 'crisis' || gid === 'dark';
   let shown = 0; const head = [], more = [], tail = [];
   groups.forEach(([gid], i) => {
     const h = htmls[i];
     if (pin(gid)) { (gid === 'dark' ? tail : head).push(h); return; }
-    if (/^<details[^>]*\sopen[\s>]/.test(h) || shown < TILE_MAX) { shown++; head.push(h); return; }
+    if (/^<details[^>]*\sopen[\s>]/.test(h) || shown < max) { shown++; head.push(h); return; }
     more.push([groups[i], h]);
   });
   if (more.length < 3) return [...head, ...more.map(([, h]) => h), ...tail].join('');
@@ -263,6 +278,26 @@ function descOf(a, ui) {
   if (n < DESC_FULL || a.id?.startsWith?.('crisis')) return `<span class="ds">${esc(a.desc ?? '')}</span>`;
   const g = d.last?.[a.id];
   return g ? `<span class="ds ds-last">지난번 ${esc(g)}</span>` : '';
+}
+// 62단계: 막힌 일은 흐리게, 까닭 한 줄과 함께. data-act가 없어 눌러도 칸에 들어가지 않는다
+const blockedCard = ({ action: a, why }) => `<button type="button" class="act is-blocked" aria-disabled="true" data-blocked="${esc(a.id)}">
+          <span class="ic">${actionIcon(a, 30)}</span>
+          <span class="nm">${esc(a.name)}</span>
+          <span class="ds bl-why">${esc(why)}</span>
+        </button>`;
+// 62단계: 큰 도시에서 검 배울 곳이 비슷한 이름으로 셋넷 따로 섰다. 둘 넘으면 한 줄로 묶고, 누르면 그 자리에서 펼친다
+const ALIKE = [['dojo', '검 배우기', '도장과 스승 가운데 고른다', /^(sword_(father|guard|veteran|hall|school_join|school_train)|harfen_dojo|leocast_dojo|verden_yard)$/]];
+function alikeCards(list, blocked, ui, counts, card) {
+  let rest = list, restB = blocked; const out = [];
+  for (const [key, name, hint, re] of ALIKE) {
+    const in1 = list.filter((a) => re.test(a.id)), in2 = blocked.filter((x) => re.test(x.action.id));
+    if (in1.length + in2.length < 3) continue;
+    rest = rest.filter((a) => !in1.includes(a)); restB = restB.filter((x) => !in2.includes(x));
+    const on = in1.filter((a) => counts[a.id]);
+    const open = ui.alikeOpen?.[key];
+    out.push(`<details class="act-alike" data-alike="${key}"${open ? ' open' : ''}><summary><span class="ag-ic">${actionIcon(in1[0] ?? in2[0].action, 20)}</span><span class="al-t"><b>${esc(name)}</b><small>${esc(on.length ? `고름: ${on.map((a) => a.name).join(', ')}` : hint)}</small></span><span class="note">${in1.length + in2.length}곳</span></summary><div class="act-grid">${in1.map(card).join('')}${in2.map(blockedCard).join('')}</div></details>`);
+  }
+  return out.join('') + rest.map(card).join('') + restB.map(blockedCard).join('');
 }
 const actCard = (a, ui, counts, why = '') => `<button class="act${ui.newActs?.has(a.id) ? ' is-new' : ''}${(ui.actDone?.c?.[a.id] ?? 0) >= DESC_FULL ? ' is-known' : ''}" title="${esc(a.desc ?? '')}" data-act="${a.id}" aria-pressed="${ui.plan[ui.active].id === a.id}">
           <span class="ic">${actionIcon(a, 30)}</span>
@@ -337,7 +372,7 @@ function newActsOf(game, acts) {
 const QUIET = /^(rest|travel|on_road|wander)$/;
 /** 권할 일 여섯 남짓: 몸이 지쳤으면 쉬기, 자주 하던 일 둘, 새로 생긴 일, 드물게 열린 일(지금 형편에서 생긴 기회), 모자라면 묶음마다 하나씩.
  *  어두운 일·위기(따로 위에 있음)·길 떠나기는 권하지 않는다. 묶음이 겹치지 않게 고른다. */
-function recommend(game, acts, newActs) {
+function recommend(game, acts, newActs, jobless) {
   // 55단계: 폰(좁은 화면)에서는 권할 일 넷
   const REC_N = typeof matchMedia === 'function' && matchMedia('(max-width: 560px)').matches ? 3 : 6; // 57단계: 폰은 셋 (높이)
   const p = game.player, seen = seenMap(game) ?? {}, use = useMap(game);
@@ -349,6 +384,8 @@ function recommend(game, acts, newActs) {
     if (!sameGroupOk && used.has(gid(a)) && gid(a) !== 'etc') return;
     out.push(a); why[a.id] = w; used.add(gid(a));
   };
+  // 62단계: 일자리가 없는 어른에게는 '일자리 구하기'가 늘 보인다 (접힌 묶음 속에 있어 못 찾았다)
+  if (jobless) add(pool.find((a) => a.id === 'seek_job'), '일이 없다', true);
   if ((p.fatigue ?? 0) > 60 || (p.stress ?? 0) > 70) add(pool.find((a) => a.id === 'rest'), '쉬어야 할 때', true);
   pool.filter((a) => (use[a.id] ?? 0) >= 1.5).sort((a, b) => use[b.id] - use[a.id]).slice(0, 2).forEach((a) => add(a, '자주 하던 일', true));
   pool.filter((a) => newActs.has(a.id)).forEach((a) => add(a, '새로 생긴 일'));
@@ -378,12 +415,25 @@ export function renderPlan(game, ui) {
   const counts = {};
   ui.plan.forEach((c) => { counts[c.id] = (counts[c.id] ?? 0) + 1; });
   const groups0 = groupActs(acts);
+  const stuck = blockedOf(game), stuckBy = {};
+  for (const [gid, name, list] of groupActs(stuck.map((x) => x.action))) {
+    stuckBy[gid] = stuck.filter((x) => list.includes(x.action));
+    if (!groups0.some(([g]) => g === gid)) groups0.push([gid, name, []]); // 막힌 일만 있는 묶음도 보인다
+  }
+  // 62단계: 어른이 된 첫 해와 큰 도시(할 일 마흔 남짓)에서는 묶음을 넷만 두고 나머지는 '다른 묶음'으로
+  const months = me(game)?.ageMonths ?? 0;
+  const newAdult = isAdult(game) && months < 15 * 12 + 12;
+  const jobless = isAdult(game) && !L(game).job && acts.some((a) => a.id === 'seek_job');
+  const busy = acts.length > 40 || (newAdult && acts.length > 20);
+  // 어린 시절이나 다른 고장에서 펼쳐 둔 묶음이 어른·큰 도시에서 열한 장으로 쏟아졌다. 어른이 되거나 고장이 바뀌면 한 번 접는다
+  const openAt = `${lifeKey(game)}|${isAdult(game) ? 'a' : 'c'}|${L(game).place}`;
+  if (busy && prefs().openActsAt !== openAt) { setPref('openActsAt', openAt); if (prefs().openActs?.length) setPref('openActs', []); }
   // 53단계: 할 일이 많으면 '권할 일' 여섯 남짓만 위에 펼치고, 나머지 묶음은 모두 접힌 타일로 (펼친 묶음은 기억한다)
   ui.newActs = newActsOf(game, acts);
   ui.actDone = doneMap(game);
   const { groups, old } = orderGroups(game, groups0, acts.length > 12, ui);
   const learned = Object.values(ui.actDone?.c ?? {}).reduce((t, n) => t + n, 0) >= 12; // 54단계: 석 달쯤 해 보면 안내 글을 접는다
-  const rec = acts.length > 12 ? recommend(game, acts, ui.newActs) : null;
+  const rec = acts.length > 12 ? recommend(game, acts, ui.newActs, jobless) : null;
   const usual = [];
   const folded = Array.isArray(prefs().foldActs) ? prefs().foldActs : [];
   const opened = Array.isArray(prefs().openActs) ? prefs().openActs : [];
@@ -415,6 +465,7 @@ export function renderPlan(game, ui) {
         </button>`;
       }).join('')}
     </div>
+    ${ui.blockNote ? `<p class="note warn bl-note">${esc(ui.blockNote.text)}</p>` : ''}
     ${compact && nowAct ? `<p class="note act-now"><b>${nowAct === activeAct ? `${esc(labels[ui.active])} · ` : ''}${esc(nowAct.name)}</b> ${esc(nowAct.desc ?? '')}</p>` : ''}
     ${activeAct?.needsTarget ? `
       <div class="targets">
@@ -429,33 +480,34 @@ export function renderPlan(game, ui) {
       </div>` : ''}
     <div class="acts${compact ? ' compact' : ''}${manyGroups ? ' ag-tiles' : ''}">
       ${many ? `<div class="plan-bar">
-        <label class="act-find"><span class="pb-ic" aria-hidden="true">${icon('eye', 18)}</span><input type="search" id="act-q" value="${esc(ui.actQ ?? '')}" placeholder="할 일 ${acts.length}가지에서 찾기" aria-label="할 일 찾기" autocomplete="off"><span class="note" id="act-q-n" hidden></span></label>
-        <div class="pb-tools">${waysButton('갈 수 있는 길')}${groups.length > 3 ? `<button class="ghost sm" id="act-fold" data-fold="${allFolded ? 0 : 1}">${allFolded ? '다 펼치기' : '다 접기'}</button>` : ''}<button class="ghost sm" id="act-compact" aria-pressed="${compact}">${compact ? '설명 보기' : '이름만'}</button></div>
+        <label class="act-find"><span class="pb-ic" aria-hidden="true">${icon('eye', 18)}</span><input type="search" id="act-q" value="${esc(ui.actQ ?? '')}" placeholder="할 일 ${acts.length}가지" aria-label="할 일 찾기" autocomplete="off"><span class="note" id="act-q-n" hidden></span></label>
+        <div class="pb-tools">${waysButton('갈 수 있는 길')}<details class="pb-view"><summary class="ghost sm">보기</summary><div class="pb-pop">${groups.length > 3 ? `<button class="ghost sm" id="act-fold" data-fold="${allFolded ? 0 : 1}">${allFolded ? '다 펼치기' : '다 접기'}</button>` : ''}<button class="ghost sm" id="act-compact" aria-pressed="${compact}">${compact ? '설명 보기' : '이름만'}</button></div></details></div>
       </div>` : ''}
-      ${rec?.list.length ? `<div class="act-group act-rec" id="ag-rec"><h4><span class="ag-ic">${icon('compass', 18)}</span>이번 달 권할 일</h4>${learned ? '' : `<p class="note">지금 형편에 맞춰 골랐다. 다른 일은 아래 묶음 ${groups.length}가지 안에 있다.</p>`}<div class="act-grid">${rec.list.map((a) => actCard(a, ui, counts, rec.why[a.id])).join('')}</div></div>` : ''}
+      ${rec?.list.length ? `<div class="act-group act-rec" id="ag-rec"><h4><span class="ag-ic">${icon('compass', 18)}</span>이번 달 권할 일</h4>${newAdult && months < 15 * 12 + 3 ? `<p class="note">이제 어른이다. 할 수 있는 일이 ${acts.length}가지로 늘었다. 처음엔 이 가운데서 고르고, 나머지는 아래 묶음에서 천천히 찾아보면 된다.</p>` : learned ? '' : `<p class="note">지금 형편에 맞춰 골랐다. 다른 일은 아래 묶음 ${groups.length}가지 안에 있다.</p>`}<div class="act-grid">${rec.list.map((a) => actCard(a, ui, counts, rec.why[a.id])).join('')}</div></div>` : ''}
       ${usual.length >= 2 ? `<div class="act-group act-usual" id="ag-usual"><h4><span class="ag-ic">${icon('hourglass', 18)}</span>자주 하는 일</h4><div class="act-grid">${usual.map((a) => actCard(a, ui, counts)).join('')}</div></div>` : ''}
       ${groups.length > 3 && acts.length > 12 && !manyGroups ? `<nav class="act-jump" aria-label="할 일 묶음으로 가기">${groups.map(([gid, name, list]) => `<button class="ghost sm" data-act-jump="${gid}">${esc(name)} <small>${list.length}</small></button>`).join('')}</nav>` : ''}
       ${moreWrap(groups, opened, !!rec && manyGroups, groups.map(([gid, name, list], gi) => {
-        const cards = list.map((a) => actCard(gid === 'crisis' ? crisisActDesc(game, a) : a, ui, counts)).join('');
-        const gic = `<span class="ag-ic">${actionIcon(list[0], 18)}</span>`;
+        const bl = stuckBy[gid] ?? [], first = list[0] ?? bl[0].action;
+        const cards = alikeCards(list, bl, ui, counts, (a) => actCard(gid === 'crisis' ? crisisActDesc(game, a) : a, ui, counts));
+        const gic = `<span class="ag-ic">${actionIcon(first, 18)}</span>`;
         if (gid === 'crisis') return `<div class="act-group cr-acts" id="ag-${gid}"><h4>${gic}${name}</h4><div class="act-grid">${cards}</div></div>`;
         // 어두운 일은 처음부터 접어 둔다. 다른 묶음은 펼쳐 두되, 접은 묶음은 기억한다(이 기기). 고른 일이 든 묶음은 늘 펼친다.
         const chosen = list.some((a) => counts[a.id] && !(rec?.list.includes(a)) && !(a.id === 'rest' && rec));
         const open = chosen || (gid === 'dark' ? ui.darkOpen : isOpen(gid, gi));
         const fresh = list.filter((a) => ui.newActs?.has(a.id)).length;
-        const peek = list.length > 1 ? `<span class="ag-peek" aria-hidden="true">${list.slice(1, 5).map((a) => actionIcon(a, 15)).join('')}</span>` : `<span class="ag-peek one">${esc(list[0].name)}</span>`;
-        return `<details class="act-group${gid === 'dark' ? ' dark' : ''}" id="ag-${gid}" data-ag="${gid}"${open ? ' open' : ''}><summary><h4>${gic}${name}</h4><span class="note">${list.length}가지${fresh ? ` <i class="new-tag">새로 ${fresh}</i>` : ''}</span>${gid === 'dark' ? '' : peek}</summary><div class="act-grid">${cards}</div></details>`;
-      }))}
+        const peek = list.length > 1 ? `<span class="ag-peek" aria-hidden="true">${list.slice(1, 5).map((a) => actionIcon(a, 15)).join('')}</span>` : `<span class="ag-peek one">${esc(first.name)}</span>`;
+        return `<details class="act-group${gid === 'dark' ? ' dark' : ''}" id="ag-${gid}" data-ag="${gid}"${open ? ' open' : ''}><summary><h4>${gic}${name}</h4><span class="note">${list.length ? `${list.length}가지` : ''}${bl.length ? `${list.length ? ' · ' : ''}막힘 ${bl.length}` : ''}${fresh ? ` <i class="new-tag">새로 ${fresh}</i>` : ''}</span>${gid === 'dark' ? '' : peek}</summary><div class="act-grid">${cards}</div></details>`;
+      }), busy ? TILE_BUSY : TILE_MAX)}
       ${old.length ? (() => {
         const list = old.flatMap(([, , l]) => l);
         const open = opened.includes('old') || list.some((a) => counts[a.id] && !(rec?.list.includes(a)));
-        return `<details class="act-group act-old" id="ag-old" data-ag="old"${open ? ' open' : ''}><summary><h4><span class="ag-ic">${icon('hourglass', 18)}</span>그 밖에 <small>몇 해 안 한 일</small></h4><span class="note">${old.slice(0, 3).map(([, n]) => n).join(' · ')}${old.length > 3 ? ` 외 ${old.length - 3}묶음` : ''} · ${list.length}가지</span></summary><div class="act-grid">${list.map((a) => actCard(a, ui, counts)).join('')}</div></details>`;
+        return `<details class="act-group act-old" id="ag-old" data-ag="old"${open ? ' open' : ''}><summary><h4><span class="ag-ic">${icon('hourglass', 18)}</span>그 밖에 <small>몇 해 안 한 일</small></h4><span class="note">${old.slice(0, 3).map(([, n]) => n).join(' · ')}${old.length > 3 ? ` 외 ${old.length - 3}묶음` : ''} · ${list.length}가지</span></summary><div class="act-grid">${list.map((a) => actCard(a, ui, counts)).join('')}${old.flatMap(([gid]) => stuckBy[gid] ?? []).map(blockedCard).join('')}</div></details>`;
       })() : ''}
     </div>
     ${renderTpl(game, ui)}
     <div class="actions-row plan-tools">
-      <button class="ghost sm" id="fill">${esc(`모든 칸을 '${activeAct?.name ?? ''}'${J(activeAct?.name ?? '', '으로/로').slice((activeAct?.name ?? '').length)}`)}</button>
-      <button class="ghost sm" id="skip3">같은 계획으로 석 달 보내기</button>
+      ${bareTpl(ui) ? '<button class="ghost sm tpl add" id="tpl-open" aria-expanded="false" title="이 계획을 틀로 저장">틀로 저장</button>' : ''}<button class="ghost sm" id="fill">${esc(`모든 칸을 '${activeAct?.name ?? ''}'${J(activeAct?.name ?? '', '으로/로').slice((activeAct?.name ?? '').length)}`)}</button>
+      <button class="ghost sm" id="skip3" title="같은 계획으로 석 달 보내기">이대로 석 달</button>
     </div>
     <div class="sticky-go"><button class="primary go-btn" id="go">이 달을 보낸다</button></div>
   </section>`;
@@ -474,6 +526,7 @@ export function bindPlan(game, ui, rerender) {
       ui.active++; // 다음 칸으로
     }
     const fromNews = b.classList.contains('td-act');
+    if (b.classList.contains('bm-do')) b.textContent = '계획에 넣었다'; // 큰일 카드의 단추 (계획 카드만 다시 그려진다)
     rerender();
     if (act?.needsTarget) document.querySelector('.targets')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     else if (fromNews) document.querySelector('.card.plan .slotbar')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); // 소식 끝 '→ 할 일'을 누르면 계획 칸으로
@@ -484,6 +537,9 @@ export function bindPlan(game, ui, rerender) {
     if (ui.active < ui.plan.length - 1) ui.active++;
     rerender();
   });
+  // 막힌 일: 칸에 넣지 않고 까닭 줄만 한 번 도드라지게
+  document.querySelectorAll('[data-blocked]').forEach((b) => b.onclick = () => { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); });
+  document.querySelectorAll('details.act-alike').forEach((d) => d.ontoggle = () => { (ui.alikeOpen ??= {})[d.dataset.alike] = d.open; });
   document.querySelectorAll('details.act-group[data-ag]').forEach((d) => { d.dataset.was = d.open ? '1' : '0'; d.ontoggle = () => {
     // 처음 그릴 때 open으로 그린 묶음도 toggle이 한 번 온다. 그건 사람이 누른 게 아니니 기억하지 않는다 (48단계: 고른 적 있는 묶음이 다 펼쳐져 남던 것)
     if ((d.open ? '1' : '0') === d.dataset.was) return;

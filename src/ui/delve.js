@@ -42,14 +42,15 @@ export function renderDelveMap(game) {
   </section>`;
 }
 
-export function renderDelveBlock(game) {
+export function renderDelveBlock(game, { young = false } = {}) {
   const s = safe(() => delveInfo(game));
   if (!s || (!s.known.length && !s.crew.length && !s.log.length)) return '';
+  if (young && !s.known.length && !s.crew.length) return ''; // 62단계: 아이가 가 본 적 없는 미궁 소식은 숨긴다
   const deep = Math.max(0, ...s.known.map((k) => k.mine?.deepest ?? 0));
   const v = s.known.some((k) => k.mine?.clears) ? 'return' : s.crew.length ? 'party' : deep >= 10 ? 'deep' : 'shallow';
   const src = art(game, v);
   return `<div class="block dv-block">
-    <h3>미궁 공략 <small>${deep ? `가장 깊이 ${deep}층` : '아직 얕은 곳만'}</small></h3>
+    <h3>미궁 공략 <small>${deep ? `가장 깊이 ${deep}층` : s.known.length ? '아직 얕은 곳만' : '아직 들어간 적 없다'}</small></h3>
     ${src ? `<img class="blk-art" src="${src}" alt="${ALT[v]}">` : ''}
     ${s.known.map((k) => `<details class="dv-one">
       <summary><span><b>${esc(k.name)}</b> <small>${esc(k.place)}</small></span><em>${k.mine.deepest}층${k.endless ? '' : `/${k.floors}`}</em></summary>

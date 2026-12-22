@@ -57,7 +57,7 @@ export function scholarInfo(g) {
     school: sc ? { id: S.school, name: sc.name, word: sc.word, rival: SCHOOLS[sc.rival].name, standing: Math.round(S.standing[S.school]) } : null,
     job: j ? { name: JOB[j.rank], kind: LIBS[j.lib]?.name ?? '서고', prog: j.prog, where: placeName(j.lib), rank: j.rank } : null,
     draft: d ? { kind: KIND[d.kind]?.name, subject: subjName(d.kind, d.subj), prog: Math.min(100, Math.round(d.prog / d.need * 100)) } : null,
-    notes: Object.entries(S.notes).filter(([, n]) => n > 0).map(([k, n]) => { const [f, s] = k.split(':'); const kind = { h: 'history', g: 'geography', n: 'nature', t: 'tongue' }[f]; return { kind: KIND[kind]?.name ?? f, subject: kind === 'tongue' ? s : subjName(kind, s), n }; }),
+    notes: Object.entries(S.notes).filter(([, n]) => n > 0).map(([k, n]) => { const [f, s] = k.split(':'); const kind = { h: 'history', g: 'geography', n: 'nature', t: 'tongue' }[f]; return { kind: KIND[kind]?.name ?? f, subject: subjName(kind, s), n }; }),
     wrote, read,
     pupils: S.pupils.map((p) => ({ name: p.name, y: p.y, fate: { rise: '학자가 되었다', plain: '제 길을 갔다', turn: '스승을 반박했다' }[p.fate] ?? '배우는 중', of: p.of ?? null })),
     great: S.great ? `${S.great}년부터 대학자` : null,
