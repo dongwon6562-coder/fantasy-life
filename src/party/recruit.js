@@ -70,7 +70,9 @@ defineScene('gather_party', {
   },
   choices: (g, s) => {
     const out = friendsHere(g).map((p) => ({ label: `${p.name}에게 함께 가자고 청한다`, key: `f:${p.id}` }));
-    (s.offers ?? []).forEach((o, i) => out.push({ label: o.kind === 'guild' ? `길드가 소개한 ${J(ROLES[o.role].name, '을/를')} 만난다` : `용병 ${ROLES[o.role].name} (솜씨 ${o.skill < 40 ? '보통' : o.skill < 55 ? '좋음' : '뛰어남'}, 달마다 은화 ${o.wage}닢)`, key: `o:${i}` }));
+    const LOOK = ['', '흉터 있는 ', '말수 적은 ', '늙수그레한 ', '젊은 ']; // 솜씨와 삯까지 같은 용병이 둘이면 생김새로 가른다 (62단계)
+    const same = (o, i) => (s.offers ?? []).slice(0, i).filter((x) => x.kind === o.kind && x.role === o.role).length;
+    (s.offers ?? []).forEach((o, i) => out.push({ label: o.kind === 'guild' ? `길드가 소개한 ${LOOK[same(o, i) % 5]}${J(ROLES[o.role].name, '을/를')} 만난다` : `${LOOK[same(o, i) % 5]}용병 ${ROLES[o.role].name} (솜씨 ${o.skill < 40 ? '보통' : o.skill < 55 ? '좋음' : '뛰어남'}, 달마다 은화 ${o.wage}닢)`, key: `o:${i}` }));
     out.push({ label: '오늘은 그만둔다', key: 'none' });
     return out;
   },

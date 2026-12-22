@@ -62,10 +62,11 @@ export const MEM = {
   saw_crime: { as: 'witness', f: (n, t) => `${n}에게 ${t.replace(/ 것을 보았다$/, ' 것을')} 들킨 일`, back: 0.3 },
   fraud_try: { as: 'lie', f: (n) => `${n}에게 수상한 거래를 꺼낸 일`, back: 0.2 },
   saved: { as: 'mercy', f: (n) => `${n}의 목숨을 구한 일` },
-  bondage: { as: 'mercy', f: (n) => `${J(n, '을/를')} 풀어 준 일` },
-  aftermath: { as: 'help', f: (n) => `${n}의 지붕을 고쳐 준 일` },
-  school_help: { as: 'help', f: (n, t, tone) => (tone < 0 ? `찾아온 ${J(n, '을/를')} 문전박대한 일` : `${n}에게 일자리를 구해 준 일`), neg: 'snub' },
-  household: { as: 'insult', f: (n) => `${J(n, '을/를')} 집에서 내보낸 일`, pos: null },
+  bondage: { as: 'mercy', f: (n, t) => (/몸값을 보내/.test(t) ? null : `${J(n, '을/를')} 풀어 준 일`) }, // 몸값은 그 사람이 나를 위해 낸 것이다 (62단계)
+  // 62단계: 이 꼬리표는 전쟁에서 다친 이웃의 기억에도 붙는다. 내가 실제로 해 준 일 네 가지만 갚으러 온다 (없으면 null)
+  aftermath: { as: 'help', f: (n, t) => (/지붕을 고쳐/.test(t) ? `${n}의 지붕을 고쳐 준 일` : /은화를 건넸/.test(t) ? `남편을 잃은 ${n}에게 은화를 건넨 일` : /밭일을 거들/.test(t) ? `${n}네 밭일을 거들어 준 일` : /돌팔매/.test(t) ? `${J(n, '을/를')} 돌팔매에서 막아 준 일` : null) },
+  school_help: { as: 'help', f: (n, t, tone) => (tone < 0 ? `찾아온 ${J(n, '을/를')} 문전박대한 일` : /은화를 내주/.test(t) ? `어려울 때 ${n}에게 은화를 내준 일` : `${n}에게 일자리를 구해 준 일`), neg: 'snub' },
+  household: { as: 'insult', f: (n, t) => (/쫓겨났|내보냈/.test(t) ? `${J(n, '을/를')} 집에서 내보낸 일` : null) }, // 들인 것까지 내보낸 일로 세던 것 (62단계)
 };
 
 // 이 갈래들은 스스로 돌려준다(원한·맹세·재판·사랑·가족) 또는 무게 있는 선택이 아니다

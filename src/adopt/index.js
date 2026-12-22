@@ -10,6 +10,8 @@
 // 잇는 곳: kin(자식 기록·정·adopted 수), stepfamily(의붓은 거기), aftermath(전쟁 고아), poor(고아원 살이), heir(양자의 대 잇기), repute(deed).
 // 새 행동은 없다. 게임 난수는 건드리지 않는다(ownRng).
 import { J, hasBatchim } from '../narrative/text.js';
+import { grannyOf } from '../narrative/parents.js';
+import { rest, goneAgo } from '../fit.js';
 import { HOOKS } from '../hooks.js';
 import { me, playerAge } from '../game.js';
 import { byId, ageYears, makePerson, fullName, living, has } from '../npc.js';
@@ -239,11 +241,13 @@ defineScene('ad_blood', {
 
 /* ---------- 장면: 내가 고아가 된다 ---------- */
 defineScene('ad_taken', {
+  raw: true, // 떠난 부모를 그대로 부른다 ('사제의 장례가 끝났다'가 되던 것)
   title: () => '누가 너를 거둘까',
   text: (g, s) => `${s.lost} 장례가 끝났다. 집에 어른이 없다. 예배당 마당에 어른들이 모여 낮은 소리로 이야기한다. 누가 이 아이를 데려가느냐. ${s.cands.map((c) => c.say).join(' ')}`,
   choices: (g, s) => s.cands.map((c, i) => ({ label: c.label, key: String(i) })),
   resolve(g, rng, s, key) {
     const st = S(g);
+    for (const id of s.gone ?? []) rest(g, id, 'funeral');
     const c = s.cands[Number(key)] ?? s.cands[s.cands.length - 1];
     const p = c.id != null ? byId(g, c.id) : null;
     st.guardian = { id: p?.id ?? null, kind: c.kind, name: p?.name ?? '고아원 사제', since: mi(g), warm: c.kind === 'chapel' ? 30 : c.kind === 'neighbor' ? 35 : 45, grown: false };
@@ -316,6 +320,7 @@ function orphaned(g) {
   const m = me(g);
   const pars = [m.fatherId, m.motherId].filter((id) => id != null).map((id) => byId(g, id)).filter(Boolean);
   if (!pars.length || pars.some((p) => p.alive)) return false;
+  if (grannyOf(g)) return false; // 62단계: 빈민가 고아는 할멈이 이미 키우고 있다. 할멈마저 떠나면 그때 묻는다
   // 재혼한 새 부모가 남아 있으면 그쪽(stepfamily)이 키운다
   return !Object.entries(g.stepfamily?.ties ?? {}).some(([id, t]) => t.kind === 'parent' && alive(byId(g, Number(id))));
 }
@@ -350,8 +355,12 @@ function playerTick(g, rng) {
   // 내가 고아가 됨: 놓치면 안 되니 다른 장면 사정은 덜 본다
   if (!s.guardian && age >= 3 && age < 14 && !g.over && orphaned(g) && !L(g).heirPending) {
     const m = me(g); const lost = [m.fatherId, m.motherId].map((id) => byId(g, id)).filter(Boolean);
+    const granny = g.player.familyId === 'slum_orphan' && !g.origins?.past ? byId(g, g.origins?.ties?.fence) : null;
+    // 방금 떠난 사람의 장례만 말한다: 할멈이거나, 부모 가운데 마지막에 떠난 쪽 (둘이 한 달에 떠났으면 둘 다)
+    const ago = Math.min(...lost.map((p) => goneAgo(g, p))), fresh = granny ? [granny] : lost.filter((p) => goneAgo(g, p) <= ago + 1);
+    const lostWord = granny ? `${granny.name} 할멈의` : fresh.length > 1 ? '아버지와 어머니의' : `${fresh[0]?.sex === 'm' ? '아버지' : '어머니'}의`;
     s.guardian = { id: null, kind: 'pending', name: '', since: now, warm: 40, grown: false };
-    queueScene(g, 'ad_taken', { lost: lost.length > 1 ? '아버지와 어머니의' : `${lost[0]?.sex === 'm' ? '아버지' : '어머니'}의`, cands: takerCands(g, rng) }, { first: true });
+    queueScene(g, 'ad_taken', { lost: lostWord, gone: fresh.map((p) => p.id), cands: takerCands(g, rng) }, { first: true });
     s.sceneAt = now; return;
   }
   if (!free(g) || now - s.sceneAt < 4 || L(g).queue.length >= 2) return;

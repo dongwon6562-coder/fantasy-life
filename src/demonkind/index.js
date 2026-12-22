@@ -8,6 +8,7 @@
 //   - 마족이 아닌 이가 마대륙에 오면 그쪽에서는 내가 낯선 자다(dk_stranger).
 // 상태는 g.demonkind 하나. 화면 연결점은 demonkindLines(g) / demonkindLine(g) / demonkindInfo(g).
 import { J } from '../narrative/text.js';
+import { castGone, openChoices, wantText } from '../narrative/cast.js';
 import { HOOKS } from '../hooks.js';
 import { FAMILIES, JOBS } from '../data.js';
 import { me, playerAge, gainStat, gainSkill } from '../game.js';
@@ -120,6 +121,10 @@ const father = (g) => byId(g, me(g)?.fatherId);
 const mother = (g) => byId(g, me(g)?.motherId);
 const tie = (g, role) => byId(g, S(g).ties[role]);
 const here = (g) => L(g).place ?? 'ern';
+// 62단계: 죽은 사람을 부르는 집안 글은 뜨지 않는다
+const castAlive = (g) => (k) => { const p = k === 'father' ? father(g) : k === 'mother' ? mother(g) : tie(g, k); return !p || p.alive; };
+const gone = (g, fns) => castGone(ctx(g), castAlive(g), fns);
+const openOf = (g, sc) => openChoices(sc, ctx(g), castAlive(g));
 function ctx(g) {
   const s = S(g); const t = {};
   for (const tt of O(g)?.ties ?? []) t[tt.role] = tie(g, tt.role)?.name ?? tt.word;
@@ -210,9 +215,10 @@ HOOKS.newGame.push((g) => {
 /* ---------- 어린 시절 장면 ---------- */
 const sceneOf = (g, sid) => O(g)?.scenes.find((x) => x.id === sid);
 defineScene('dk_child', {
+  need: (g, s) => openOf(g, sceneOf(g, s.sid)).length > 0,
   title: (g, s) => sceneOf(g, s.sid)?.title ?? '어린 날',
   text: (g, s) => sceneOf(g, s.sid)?.text(ctx(g)) ?? '',
-  choices: (g, s) => (sceneOf(g, s.sid)?.choices ?? []).map((c, i) => ({ label: c.label, key: `c${i}` })),
+  choices: (g, s) => openOf(g, sceneOf(g, s.sid)).map((i) => ({ label: sceneOf(g, s.sid).choices[i].label, key: `c${i}` })),
   resolve(g, rng, s, key) {
     const sc = sceneOf(g, s.sid);
     const c = sc?.choices[+String(key).slice(1)] ?? sc?.choices[0];
@@ -259,8 +265,8 @@ defineScene('dk_want', {
     const o = O(g); const c = ctx(g);
     const who = father(g)?.alive ? c.fa : mother(g)?.alive ? c.mo : '집안 어른들';
     return s.met
-      ? `열여덟. ${o.want.text} ${J(who, '은/는')} 내 뿔을 볼 때 눈빛이 달라졌다. 집안이 바란 '${o.want.name}'에 나는 가까이 와 있다. 마족의 셈으로는 아직 아이인데도.`
-      : `열여덟. ${o.want.text} 그런데 나는 다른 데 와 있다. ${J(who, '은/는')} "마족에게 열여덟은 아무것도 아니다"라고만 했다. 위로인지 미룸인지 알 수 없었다.`;
+      ? `열여덟. ${wantText(o.want.text, castAlive(g))} ${J(who, '은/는')} 내 뿔을 볼 때 눈빛이 달라졌다. 집안이 바란 '${o.want.name}'에 나는 가까이 와 있다. 마족의 셈으로는 아직 아이인데도.`
+      : `열여덟. ${wantText(o.want.text, castAlive(g))} 그런데 나는 다른 데 와 있다. ${J(who, '은/는')} "마족에게 열여덟은 아무것도 아니다"라고만 했다. 위로인지 미룸인지 알 수 없었다.`;
   },
   choices: (g, s) => s.met
     ? [{ label: '집안의 이름을 지고 가겠다고 한다', key: 'pride' }, { label: '내 이름은 내가 키우겠다고 한다', key: 'own' }]
@@ -281,7 +287,8 @@ const burdenOf = (g) => O(g)?.burdenScene;
 defineScene('dk_burden', {
   title: (g) => burdenOf(g)?.title ?? '집안의 짐',
   text: (g) => burdenOf(g)?.text(ctx(g)) ?? '',
-  choices: (g) => (burdenOf(g)?.choices ?? []).map((c) => ({ label: c.label, key: c.key })),
+  choices: (g) => openOf(g, burdenOf(g)).map((i) => ({ label: burdenOf(g).choices[i].label, key: burdenOf(g).choices[i].key })),
+  need: (g) => openOf(g, burdenOf(g)).length > 0,
   resolve(g, rng, s, key) {
     const b = burdenOf(g); if (!b) return '지나간 일이다.';
     const c = b.choices.find((x) => x.key === key) ?? b.choices[0];
@@ -540,14 +547,17 @@ function monthTick(g) {
   if (mine(g)) {
     const o = O(g);
     if (!busy && mi(g) - s.sceneAt >= 6) {
-      const sc = o.scenes.find((x) => !s.seen.includes(x.id) && age >= x.age[0] && age <= x.age[1]);
+      const sc = o.scenes.find((x) => !s.seen.includes(x.id) && age >= x.age[0] && age <= x.age[1] && openOf(g, x).length);
       const late = sc && age >= sc.age[1];
       if (sc && (late || rng.chance(0.3))) { s.seen.push(sc.id); s.sceneAt = mi(g); queueScene(g, 'dk_child', { sid: sc.id }); return; }
       if (!s.want && age >= 18) { s.sceneAt = mi(g); queueScene(g, 'dk_want', { met: !!o.check(g, s) }); return; }
-      if (!s.burden && age >= 16 && age <= 26 && (age >= 22 || rng.chance(0.06))) { s.burden = 'due'; s.sceneAt = mi(g); queueScene(g, 'dk_burden', {}); return; }
+      if (!s.burden && age >= 16 && age <= 26 && (age >= 22 || rng.chance(0.06))) { if (!openOf(g, burdenOf(g)).length) { s.burden = 'gone'; return; } s.burden = 'due'; s.sceneAt = mi(g); queueScene(g, 'dk_burden', {}); return; }
     }
     if (s.burden === 'due' && !sceneQueued(g, 'dk_burden')) s.burden = null;
-    if (age <= 15 && mi(g) - s.lineAt >= 4 && rng.chance(0.3)) { s.lineAt = mi(g); s.month.push({ kind: 'home', text: o.lines[pickFrom(g, rng, o.lines, 'l')](ctx(g)) }); return; }
+    if (age <= 15 && mi(g) - s.lineAt >= 4 && rng.chance(0.3)) {
+    const i = [0, 0, 0, 0].map(() => pickFrom(g, rng, o.lines, 'l')).find((k) => !gone(g, [o.lines[k]]).length); // 떠난 사람이 나오는 줄은 건너뛴다
+    if (i != null) { s.lineAt = mi(g); s.month.push({ kind: 'home', text: o.lines[i](ctx(g)) }); return; }
+  }
   }
   // 마대륙 소식: 마족이거나 마대륙에 있으면 들린다
   if (news && (inLand ? rng.chance(0.7) : demon && rng.chance(0.25))) { s.lineAt = mi(g); s.month.push({ kind: 'court', text: news.text(s.power) }); return; }
@@ -593,7 +603,7 @@ export function demonkindInfo(g) {
   const fam = o ? {
     id: o.id, name: o.name, place: placeName(o.place), standing: FAMILIES.find((f) => f.id === o.id)?.standing ?? '', hidden: !!o.hidden,
     want: { name: o.want.name, text: o.want.text, state: s.want === 'met' ? '이루어 가고 있다' : s.want === 'missed' ? '다른 길로 왔다' : '아직 모른다' },
-    burden: { name: o.burden.name, text: o.burden.text, state: s.burden && s.burden !== 'due' ? '한 번 닥쳤다' : '아직 오지 않았다' },
+    burden: { name: o.burden.name, text: o.burden.text, state: s.burden === 'gone' ? '닥치지 않고 지나갔다' : s.burden && s.burden !== 'due' ? '한 번 닥쳤다' : '아직 오지 않았다' },
     ties: o.ties.map((t) => { const p = tie(g, t.role); return { word: t.word, name: p?.name ?? null, alive: !!p?.alive, race: raceName(raceOf(p)) }; }),
     past: s.past,
   } : null;

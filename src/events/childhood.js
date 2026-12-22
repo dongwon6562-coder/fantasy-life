@@ -8,7 +8,9 @@ import {
 import { makePerson, kill } from '../npc.js';
 const homeSibs = (g) => siblings(g).filter((s) => ageYears(s) >= 4 && ageYears(s) <= 17 && (s.place ?? 'ern') === (g.life?.place ?? 'ern'));
 
-const parent = (g) => (alive(mother(g)) ? mother(g) : alive(father(g)) ? father(g) : null);
+import { raiserOf } from '../narrative/parents.js';
+import { pupilOf } from '../narrative/bond.js';
+const parent = (g) => (alive(mother(g)) ? mother(g) : alive(father(g)) ? father(g) : raiserOf(g)?.p ?? null); // 62단계: 부모가 없으면 키워 주는 사람
 const opposite = (g) => (g.player.sex === 'm' ? 'f' : 'm');
 
 EVENTS.push(
@@ -115,7 +117,7 @@ EVENTS.push(
     cond: (g) => age(g) >= 5 && age(g) <= 11,
     chance: () => 0.025, weight: 35,
     title: '깨진 항아리',
-    text: (g) => `뛰어다니다 부엌 선반의 항아리를 깼다. ${J(nm(parent(g), '어머니'), '이/가')} 시집올 때 가져온, 하나뿐인 채색 항아리였다. 아직 아무도 모른다.`,
+    text: (g) => `뛰어다니다 부엌 선반의 항아리를 깼다. ${mother(g) && (alive(mother(g)) || alive(father(g))) ? `${J(mother(g).name, '이/가')} 시집올 때 가져온, 하나뿐인 채색 항아리였다.` : '이 집에 하나뿐인 채색 항아리였다.'} 아직 아무도 모른다.`,
     choices: [
       { label: '솔직히 말한다', run: (g) => { like(parent(g), 4); gainStat(g, 'wil', 0.6); setFlag(g, 'honest', (flag(g, 'honest') ?? 0) + 1); return '한참 혼났다. 그런데 잠자리에서 어머니가 말했다. "숨기지 않아서 고맙다." 그 말이 혼난 것보다 오래 남았다.'; } },
       { label: '고양이 탓으로 돌린다', run: (g) => { gainStat(g, 'cha', 0.4); setFlag(g, 'liar', (flag(g, 'liar') ?? 0) + 1); return '아무도 의심하지 않았다. 이웃집 고양이가 그날 빗자루로 쫓겨났다. 거짓말은 생각보다 쉬웠다.'; } },
@@ -192,12 +194,14 @@ EVENTS.push(
     ],
   },
   {
-    id: 'mage_window', cond: (g) => age(g) >= 5 && age(g) <= 14 && !!findJob(g, 'hedge_mage'),
+    id: 'mage_window', cond: (g) => age(g) >= 5 && age(g) <= 14 && !!findJob(g, 'hedge_mage') && !pupilOf(g, findJob(g, 'hedge_mage')), // 62단계: 이미 배우는 사이면 '처음 보는 창문'이 뜨지 않는다
     chance: () => 0.025, weight: 50, cooldown: 36,
     title: '마법사의 창문',
-    text: (g) => `마을 변두리, 떠돌이 마법사 ${findJob(g, 'hedge_mage').name}의 오두막 창문에서 푸른빛이 새어 나온다. 아이들 사이에선 저 집에 들어가면 혀가 굳는다는 소문이 있다.`,
+    text: (g) => (findJob(g, 'hedge_mage').known
+      ? `${findJob(g, 'hedge_mage').name}의 오두막 창문에 오늘도 푸른빛이 어른거린다. 아이들은 아직도 저 집에 들어가면 혀가 굳는다고 한다. 나는 그 사람과 말을 해 본 적이 있다. 혀는 멀쩡하다.`
+      : `마을 변두리, 떠돌이 마법사 ${findJob(g, 'hedge_mage').name}의 오두막 창문에서 푸른빛이 새어 나온다. 아이들 사이에선 저 집에 들어가면 혀가 굳는다는 소문이 있다.`),
     choices: [
-      { label: '문을 두드린다', run: (g) => { const m = findJob(g, 'hedge_mage'); like(m, 6); if (g.player.manaAwakened) { setFlag(g, 'mage_student'); gainSkill(g, 'magic', 2.0, 'int'); return `${J(m.name, '은/는')} 나를 한참 내려다보았다. "...흐름이 보이는구나. 들어와라." 그날 처음으로 마력을 손끝에 모으는 법을 배웠다. 대가는 장작 패기였다.`; } gainStat(g, 'int', 0.5); return `${J(m.name, '이/가')} 문을 반쯤 열었다. "마력도 없는 꼬마가 무슨 일이냐." 그래도 약초 말리는 법은 알려 주었다.`; } },
+      { label: '문을 두드린다', run: (g) => { const m = findJob(g, 'hedge_mage'), again = m.known; like(m, 6); if (g.player.manaAwakened) { setFlag(g, 'mage_student'); gainSkill(g, 'magic', 2.0, 'int'); return `${J(m.name, '은/는')} 나를 한참 내려다보았다. "...흐름이 보이는구나. 들어와라." 그날 처음으로 마력을 손끝에 모으는 법을 배웠다. 대가는 장작 패기였다.`; } gainStat(g, 'int', 0.5); if (again) return `${J(m.name, '이/가')} 문틈으로 내려다보았다. "또 너냐." 그러면서도 문은 닫지 않았다. 말린 약초를 가루 내는 일을 거들고 왔다.`; return `${J(m.name, '이/가')} 문을 반쯤 열었다. "마력도 없는 꼬마가 무슨 일이냐." 그래도 약초 말리는 법은 알려 주었다.`; } },
       { label: '창문 너머로 훔쳐본다', run: (g) => { gainStat(g, 'sen', 0.6); return '마법사가 허공에 손가락으로 원을 그렸다. 원이 하나, 둘. 두 번째 원에서 탁자 위 물이 얼었다. 그게 "서클"이라는 건 나중에 알았다.'; } },
     ],
   },

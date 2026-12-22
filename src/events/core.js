@@ -17,7 +17,7 @@ import { playerAge, playerAgeMonths, family, me } from '../game.js';
 import { living as livingAll, byId, ageYears, fullName } from '../npc.js';
 import { HOOKS } from '../hooks.js';
 import { misfit } from '../fit.js';
-import { fixParents } from '../narrative/parents.js';
+import { fixParents, fixChoices } from '../narrative/parents.js';
 
 export const EVENTS = [];
 // 사건 하나를 고르고 난 뒤 창이 비었을 때 부르는 것들 (밀린 장면을 이어 띄우기 등)
@@ -130,7 +130,7 @@ export function pickEvent(game, rng) {
   if (!e.once && e.weight < URGENT) seen[e.id] = (seen[e.id] ?? 0) + 1;
   return {
     id: e.id, title: e.title, text: fixParents(game, e.text(game, ctx)),
-    choices: shown.map(({ c }) => fixParents(game, typeof c.label === 'function' ? c.label(game, ctx) : c.label)), choiceIdx: shown.map(({ i }) => i), ctx,
+    choices: fixChoices(game, shown.map(({ c }) => (typeof c.label === 'function' ? c.label(game, ctx) : c.label))), choiceIdx: shown.map(({ i }) => i), ctx,
   };
 }
 

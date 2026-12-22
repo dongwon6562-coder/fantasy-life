@@ -203,6 +203,8 @@ export function simulateMonth(game, rng) {
     if (game.world.famine) deathRisk *= 1.8;
     if (p.job === 'adventurer') deathRisk += 0.0025;
     if (p.job === 'hunter') deathRisk += 0.0006;
+    // 62단계: 집안 이야기의 인맥(할멈·서기·선장…)은 내가 열다섯이 될 때까지 덜 죽는다. 예순 언저리에서 시작해 어린 시절 장면이 오기 전에 반 넘게 죽었다
+    if ((p.originRole || p.kindredRole || p.demonkindRole) && (byId(game, game.player.id)?.ageMonths ?? 999) < 180) deathRisk *= 0.3;
     if (rng.chance(deathRisk)) {
       kill(game, p, body >= 60 ? '노환' : p.job === 'adventurer' ? '의뢰 중 마물에게' : rng.pick(['병', '열병', '사고']));
       ev(deathText(p), [p.id], 5);

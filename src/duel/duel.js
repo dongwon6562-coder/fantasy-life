@@ -14,6 +14,7 @@ import { me, circleOf, playerAge } from '../game.js';
 import { playerVitality } from '../adventure/combat.js';
 import { schoolOf, rankOf, SCHOOLS, formMul, formFor, bladeSpell } from './schools.js';
 import { J } from '../narrative/text.js';
+import { nearFoe } from '../narrative/bond.js';
 import { ENDS, registerDuelEnd, queueDuel } from './registry.js';
 import { TRAITS, traitFor, HABITS, HABIT_IDS, habitMove, VENUES, venueFor, beatLine, cheerLine, sayLine, PARTS, partFor, CRIT, CRIT_TELLS, END_WORDS } from './show.js';
 export { registerDuelEnd, queueDuel };
@@ -98,6 +99,7 @@ export function startDuel(g, rng, opts) {
   const hp = playerVitality(g);
   const fhp = 80 + foe.skill * 0.35;
   foe.trait = traitFor(rng, foe);
+  foe.near = foe.id != null ? nearFoe(g, foe.id) : null;
   if (!HABITS[foe.habit]) foe.habit = pick(rng, HABIT_IDS);
   const venue = venueFor(opts.kind, opts);
   g.duel = {

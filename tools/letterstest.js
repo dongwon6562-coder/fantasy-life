@@ -116,7 +116,8 @@ const checkInfo = (g) => {
 {
   let replied = 0, sent = 0;
   for (let t = 0; t < 5; t++) {
-    const g = adult(10 + t);
+    // 62단계: 씨앗 10에서 편지가 가는 두 달 사이 받을 사람이 병으로 죽는 판이 나와 씨앗을 옮김
+    const g = adult(30 + t);
     const p = friend(g);
     const v = lettersState(g);
     ok(availableActions(g).some((a) => a.id === 'letters_write'), 'write available');

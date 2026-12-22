@@ -7,6 +7,7 @@
 // - 다른 나라에서 태어나면 그 나라 사람(국적)으로 시작한다. 고아는 두 살에 부모를 잃고 키워 준 사람이 있다.
 // - 대를 이으면 집안 이야기는 끝나고(past) 내력만 남는다. 다른 종족 집안과 옛 세 집안(자작농·몰락 기사·상인)은 건드리지 않는다.
 import { J } from '../narrative/text.js';
+import { castGone, openChoices, wantText } from '../narrative/cast.js';
 import { HOOKS } from '../hooks.js';
 import { FAMILIES, JOBS, STATS, MALE_NAMES, FEMALE_NAMES } from '../data.js';
 import { me, playerAge, gainStat, gainSkill } from '../game.js';
@@ -59,11 +60,19 @@ const mine = (g) => { const s = g.origins; return !!s?.id && !s.past && s.owner 
 const father = (g) => byId(g, me(g)?.fatherId);
 const mother = (g) => byId(g, me(g)?.motherId);
 const tie = (g, role) => byId(g, S(g).ties[role]);
+// 62단계: 죽은 사람을 부르는 집안 글은 뜨지 않는다. 할멈·형을 이름 없이 부르는 빈민가 글도 본다
+const castAlive = (g) => (k) => { if (O(g)?.orphan && (k === 'father' || k === 'mother')) return true; const p = k === 'father' ? father(g) : k === 'mother' ? mother(g) : tie(g, k); return !p || p.alive; };
+const CAST_WORDS = { slum_orphan: { fence: /할멈/, street: /(?<![가-힣])형(이|은|과|을|도|의| )/ }, count_bastard: { nurse: /할멈/ } };
+const gone = (g, fns) => castGone(ctx(g), castAlive(g), fns, CAST_WORDS[O(g)?.id]);
+const openOf = (g, sc) => openChoices(sc, ctx(g), castAlive(g), CAST_WORDS[O(g)?.id]);
+const sceneOf = (g, sid) => O(g)?.scenes.find((x) => x.id === sid);
+// 할멈이 떠난 뒤에는 할멈 없는 글로 (sc.after: 떠난 역할)
+const sceneFits = (g, sc) => !!sc && (!sc.after || !castAlive(g)(sc.after)) && openOf(g, sc).length > 0;
 function ctx(g) {
   const s = S(g);
   const t = {};
   for (const tt of O(g)?.ties ?? []) t[tt.role] = tie(g, tt.role)?.name ?? tt.word;
-  return { n: g.player.name, fa: father(g)?.name ?? '아버지', mo: mother(g)?.name ?? '어머니', place: placeName(O(g)?.place), t, mana: g.player.manaPotential ?? 0, flags: s.flags };
+  return { granny: !!tie(g, 'fence')?.alive, bro: !!tie(g, 'street')?.alive, n: g.player.name, fa: father(g)?.name ?? '아버지', mo: mother(g)?.name ?? '어머니', place: placeName(O(g)?.place), t, mana: g.player.manaPotential ?? 0, flags: s.flags };
 }
 const aff = (p, n) => { if (!p) return; rel(p); p.affection = clamp((p.affection ?? 0) + n, -100, 100); };
 function applyFx(g, fx = {}) {
@@ -147,9 +156,10 @@ HOOKS.newGame.push((g) => {
 
 /* ---------- 어린 시절 장면 ---------- */
 defineScene('origin_child', {
+  need: (g, s) => sceneFits(g, sceneOf(g, s.sid)),
   title: (g, s) => O(g)?.scenes.find((x) => x.id === s.sid)?.title ?? '어린 날',
   text: (g, s) => O(g)?.scenes.find((x) => x.id === s.sid)?.text(ctx(g)) ?? '',
-  choices: (g, s) => (O(g)?.scenes.find((x) => x.id === s.sid)?.choices ?? []).map((c, i) => ({ label: c.label, key: `c${i}` })),
+  choices: (g, s) => openOf(g, sceneOf(g, s.sid)).map((i) => ({ label: sceneOf(g, s.sid).choices[i].label, key: `c${i}` })),
   resolve(g, rng, s, key) {
     const sc = O(g)?.scenes.find((x) => x.id === s.sid);
     const c = sc?.choices[+String(key).slice(1)] ?? sc?.choices[0];
@@ -185,7 +195,13 @@ const CLASH_TEXT = (o, gift) => ({
 }[o.id]);
 defineScene('origin_gift', {
   title: () => '집안이 알아본 것',
-  text: (g, s) => { const o = O(g); return s.fit ? FIT_TEXT[o.id](ctx(g)) : CLASH_TEXT(o, s.gift)(ctx(g)); },
+  text: (g, s) => {
+    const o = O(g), f = s.fit ? FIT_TEXT[o.id] : CLASH_TEXT(o, s.gift);
+    if (!gone(g, [f]).length) return f(ctx(g));
+    return s.fit
+      ? `${GIFT_WORD[s.gift]}로 내 이름이 나기 시작했다. 처음 알아본 사람은 이웃이었다. 이야기는 골목을 한 바퀴 돌아 집으로 들어왔다. 이걸 보고 제일 기뻐했을 사람은 이제 없다.`.replace(`${GIFT_WORD[s.gift]}로`, J(GIFT_WORD[s.gift], '으로/로'))
+      : `이 집에서 바라던 쪽이 아니라 ${GIFT_WORD[s.gift]}로 이름이 났다. 말려 줄 사람도, 자랑해 줄 사람도 하나 줄어든 집에서 남은 사람들은 서로 얼굴만 보았다.`.replace(`${GIFT_WORD[s.gift]}로`, J(GIFT_WORD[s.gift], '으로/로'));
+  },
   choices: (g, s) => s.fit ? [{ label: '그 기대를 받아들인다', key: 'take' }, { label: '아직은 모르겠다고 한다', key: 'wait' }] : [{ label: '집안이 바라는 길도 해 보겠다고 한다', key: 'both' }, { label: '내가 타고난 쪽으로 가겠다고 한다', key: 'mine' }],
   resolve(g, rng, s, key) {
     const st = S(g);
@@ -202,10 +218,11 @@ defineScene('origin_want', {
   title: () => '집안이 바란 것',
   text: (g, s) => {
     const o = O(g); const c = ctx(g);
-    const who = father(g)?.alive ? c.fa : mother(g)?.alive ? c.mo : (o.orphan ? c.t.fence : '집안 어른들');
+    const who = father(g)?.alive ? c.fa : mother(g)?.alive ? c.mo : o.orphan ? (tie(g, 'fence')?.alive ? c.t.fence : tie(g, 'street')?.alive ? c.t.street : '골목 사람들') : '집안 어른들';
+    const want = wantText(o.want.text, castAlive(g));
     return s.met
-      ? `열여덟. ${o.want.text} ${J(who, '은/는')} 요즘 이웃에게 내 이야기를 할 때 목소리가 커진다. 집안이 바란 '${o.want.name}'에 나는 가까이 와 있다.`
-      : `열여덟. ${o.want.text} 그런데 나는 다른 데 와 있다. ${J(who, '은/는')} 그 이야기를 꺼내지 않는다. 꺼내지 않는 것이 더 크게 들린다.`;
+      ? `열여덟. ${want} ${J(who, '은/는')} 요즘 이웃에게 내 이야기를 할 때 목소리가 커진다. 집안이 바란 '${o.want.name}'에 나는 가까이 와 있다.`
+      : `열여덟. ${want} 그런데 나는 다른 데 와 있다. ${J(who, '은/는')} 그 이야기를 꺼내지 않는다. 꺼내지 않는 것이 더 크게 들린다.`;
   },
   choices: (g, s) => s.met
     ? [{ label: '집안의 자랑으로 살겠다고 한다', key: 'pride' }, { label: '그래도 내 길은 따로 있다고 한다', key: 'own' }]
@@ -222,6 +239,13 @@ defineScene('origin_want', {
 });
 
 /* ---------- 짐: 16~24살에 한 번 닥친다 ---------- */
+// 빈민가의 짐: 할멈이나 형이 떠난 뒤 (62단계)
+function standAlone(g, rng, c) {
+  const ok = check(rng, g.player.stats.str + g.player.stats.wil + 10, 60);
+  if (ok) { applyFx(g, { renown: 2, aff: c.bro ? { street: 10 } : c.granny ? { fence: 10 } : {} }); return `${c.bro ? J(c.t.street, '이/가') : '빵집 주인이'} 골목 사람들을 모아 왔다. 쥐 떼는 숫자를 세어 보고 물러갔다. ${c.granny ? '할멈이 문간에서 침을 뱉었다.' : '할멈이 살아 있었으면 문간에서 침을 뱉었을 것이다.'}`; }
+  applyFx(g, { stress: 16, fam: -10 });
+  return c.granny ? '그날 밤 할멈 가게 뒷문에 불이 붙었다. 다 타기 전에 껐다. 할멈은 그을린 장부를 털며 괜찮다고 했다. 손이 떨리고 있었다.' : '그날 밤 방문에 불이 붙었다. 물 두 동이로 껐다. 할멈이 남긴 상자 귀퉁이가 그을렸다. 밤새 그것을 닦았다.';
+}
 const BURDEN = {
   count_bastard: {
     title: '적자의 고발', text: (c) => `${J(c.t.brother, '이/가')} 백작가 은잔 하나가 사라졌다며 나를 지목했다. 성 경비병들이 셋집 문을 두드린다. 은잔은 내 짐 속에서 나올 것이다. 누가 넣었는지는 안다.`,
@@ -261,11 +285,11 @@ const BURDEN = {
     ],
   },
   slum_orphan: {
-    title: '쥐 떼가 받으러 왔다', text: (c) => `쥐 떼 우두머리가 사람 둘을 데리고 왔다. 어릴 때 골목이 먹여 주고 지켜 준 값을 이제 받겠다고. 일 하나만 하면 된다고 한다. 하지 않으면 ${c.t.fence} 할멈 가게에 불이 날 수도 있다고.`,
+    title: '쥐 떼가 받으러 왔다', text: (c) => `쥐 떼 우두머리가 사람 둘을 데리고 왔다. 어릴 때 골목이 먹여 주고 지켜 준 값을 이제 받겠다고. 일 하나만 하면 된다고 한다. 하지 않으면 ${c.granny ? `${c.t.fence} 할멈` : '내'} 가게에 불이 날 수도 있다고.`.replace('내 가게에', '자는 사이 내 방에'),
     choices: [
       { label: '일 하나를 해 준다', key: 'job', run: (g) => { applyFx(g, { money: 30, stress: 12, flag: 'so_job' }); L(g).notoriety = (L(g).notoriety ?? 0) + 3; return '창고 자물쇠 하나를 땄다. 안에 무엇이 있었는지는 보지 않았다. 다음 날 그 창고 주인이 강에서 떠올랐다는 소문이 돌았다. 받은 은화를 오래 만지작거렸다.'; } },
-      { label: '골목 형과 함께 버틴다', key: 'stand', run: (g, rng, c) => check(rng, g.player.stats.str + g.player.stats.wil + (tie(g, 'street')?.affection ?? 0) / 2, 60) ? (applyFx(g, { renown: 2, aff: { street: 10, fence: 10 } }), `${J(c.t.street, '이/가')} 골목 사람들을 모아 왔다. 쥐 떼는 숫자를 세어 보고 물러갔다. 그 뒤로 이 골목은 할멈 골목이라 불린다.`) : (applyFx(g, { stress: 16, fam: -10 }), '그날 밤 할멈 가게 뒷문에 불이 붙었다. 다 타기 전에 껐다. 할멈은 그을린 장부를 털며 괜찮다고 했다. 손이 떨리고 있었다.') },
-      { label: '골목을 떠난다', key: 'leave', run: (g) => { applyFx(g, { stress: 8, aff: { fence: -6 }, flag: 'so_left' }); return '새벽에 성문을 나섰다. 할멈에게는 편지를 남겼다. 할멈은 글을 못 읽는다. 그래도 남겼다.'; } },
+      { label: (c) => (c.bro ? '골목 형과 함께 버틴다' : '골목 사람들을 모아 버틴다'), key: 'stand', run: (g, rng, c) => !c.granny || !c.bro ? standAlone(g, rng, c) : check(rng, g.player.stats.str + g.player.stats.wil + (tie(g, 'street')?.affection ?? 0) / 2, 60) ? (applyFx(g, { renown: 2, aff: { street: 10, fence: 10 } }), `${J(c.t.street, '이/가')} 골목 사람들을 모아 왔다. 쥐 떼는 숫자를 세어 보고 물러갔다. 그 뒤로 이 골목은 할멈 골목이라 불린다.`) : (applyFx(g, { stress: 16, fam: -10 }), '그날 밤 할멈 가게 뒷문에 불이 붙었다. 다 타기 전에 껐다. 할멈은 그을린 장부를 털며 괜찮다고 했다. 손이 떨리고 있었다.') },
+      { label: '골목을 떠난다', key: 'leave', run: (g) => { applyFx(g, { stress: 8, aff: { fence: -6 }, flag: 'so_left' }); return tie(g, 'fence')?.alive ? '새벽에 성문을 나섰다. 할멈에게는 편지를 남겼다. 할멈은 글을 못 읽는다. 그래도 남겼다.' : '새벽에 성문을 나섰다. 가는 길에 할멈 무덤에 들러 마른 빵 하나를 올려 두었다. 작별할 사람은 그 하나였다.'; } },
     ],
   },
   port_folk: {
@@ -287,12 +311,12 @@ const BURDEN = {
 defineScene('origin_burden', {
   title: (g) => BURDEN[O(g)?.id]?.title ?? '집안의 짐',
   text: (g) => BURDEN[O(g)?.id]?.text(ctx(g)) ?? '',
-  choices: (g) => (BURDEN[O(g)?.id]?.choices ?? []).map((c) => ({ label: c.label, key: c.key })),
+  choices: (g) => (BURDEN[O(g)?.id]?.choices ?? []).map((c) => ({ label: typeof c.label === 'function' ? c.label(ctx(g)) : c.label, key: c.key })),
   resolve(g, rng, s, key) {
     const b = BURDEN[O(g)?.id]; if (!b) return '지나간 일이다.';
     const c = b.choices.find((x) => x.key === key) ?? b.choices[0];
     S(g).burden = c.key;
-    log(g, `${b.title}: ${c.label}`);
+    log(g, `${b.title}: ${typeof c.label === 'function' ? c.label(ctx(g)) : c.label}`);
     return c.run(g, rng, ctx(g));
   },
 });
@@ -300,8 +324,10 @@ defineScene('origin_burden', {
 /* ---------- 매달 ---------- */
 function pickLine(g, rng) {
   const s = S(g); const o = O(g);
-  const opts = o.lines.map((_, i) => i).filter((i) => !s.used.includes(i));
-  const i = rng.pick(opts.length ? opts : o.lines.map((_, k) => k));
+  const ok = o.lines.map((_, i) => i).filter((i) => !gone(g, [o.lines[i]]).length); // 떠난 사람이 나오는 줄은 뺀다
+  if (!ok.length) return null;
+  const opts = ok.filter((i) => !s.used.includes(i));
+  const i = rng.pick(opts.length ? opts : ok);
   s.used.push(i); if (s.used.length > o.lines.length - 1) s.used.shift();
   return o.lines[i](ctx(g));
 }
@@ -315,17 +341,17 @@ function monthTick(g) {
   const busy = !!L(g).travel || sceneQueued(g, 'origin_child') || sceneQueued(g, 'origin_gift') || sceneQueued(g, 'origin_want') || sceneQueued(g, 'origin_burden');
   if (!busy && mi(g) - s.sceneAt >= 6) {
     // 어린 시절 장면: 나이대에 맞는 것 중 아직 안 본 것
-    const sc = o.scenes.find((x) => !s.seen.includes(x.id) && age >= x.age[0] && age <= x.age[1]);
+    const sc = o.scenes.find((x) => !s.seen.includes(x.id) && !s.seen.includes(x.alt) && age >= x.age[0] && age <= x.age[1] && sceneFits(g, x));
     const late = sc && age >= sc.age[1];
-    if (sc && (late || rng.chance(0.3))) { s.seen.push(sc.id); s.sceneAt = mi(g); queueScene(g, 'origin_child', { sid: sc.id }); return; }
+    if (sc && (late || rng.chance(0.3))) { s.seen.push(sc.id); if (sc.alt) s.seen.push(sc.alt); s.sceneAt = mi(g); queueScene(g, 'origin_child', { sid: sc.id }); return; }
     // 큰 재능을 집안이 알아본다
     const gift = g.heredity?.gift && g.heredity.owner === g.player.id ? g.heredity.gift : null;
     if (gift && !s.gift && age >= 7 && age <= 11 && (age >= 10 || rng.chance(0.25))) { s.gift = 'seen'; s.sceneAt = mi(g); queueScene(g, 'origin_gift', { fit: gift === o.fit, gift }); return; }
     if (!s.want && age >= 18) { s.sceneAt = mi(g); queueScene(g, 'origin_want', { met: !!o.check(g, s) }); return; }
-    if (!s.burden && age >= 16 && age <= 26 && (age >= 22 || rng.chance(0.06))) { s.burden = 'due'; s.sceneAt = mi(g); queueScene(g, 'origin_burden', {}); return; }
+    if (!s.burden && age >= 16 && age <= 26 && (age >= 22 || rng.chance(0.06))) { if (gone(g, [BURDEN[o.id]?.text]).length) { s.burden = 'gone'; return; } s.burden = 'due'; s.sceneAt = mi(g); queueScene(g, 'origin_burden', {}); return; }
   }
   if (s.burden === 'due' && !sceneQueued(g, 'origin_burden')) s.burden = null;
-  if (age <= 15 && mi(g) - s.lineAt >= 4 && rng.chance(0.3)) { s.lineAt = mi(g); s.month.push({ kind: 'home', text: pickLine(g, rng) }); }
+  if (age <= 15 && mi(g) - s.lineAt >= 4 && rng.chance(0.3)) { s.lineAt = mi(g); const text = pickLine(g, rng); if (text) s.month.push({ kind: 'home', text }); }
 }
 HOOKS.afterMonth.push((g) => monthTick(g));
 HOOKS.migrate.push((g) => { S(g); });
@@ -347,7 +373,7 @@ export function originInfo(g) {
   return {
     id: o.id, name: o.name, place: placeName(o.place), standing: FAMILIES.find((f) => f.id === o.id)?.standing ?? '',
     want: { name: o.want.name, text: o.want.text, state: s.want === 'met' ? '이루어 가고 있다' : s.want === 'missed' ? '다른 길로 왔다' : '아직 모른다' },
-    burden: { name: o.burden.name, text: o.burden.text, state: s.burden && s.burden !== 'due' ? '한 번 닥쳤다' : '아직 오지 않았다' },
+    burden: { name: o.burden.name, text: o.burden.text, state: s.burden === 'gone' ? '닥치지 않고 지나갔다' : s.burden && s.burden !== 'due' ? '한 번 닥쳤다' : '아직 오지 않았다' },
     ties, past: s.past, log: s.log.slice(-6).map((x) => ({ ...x })),
   };
 }

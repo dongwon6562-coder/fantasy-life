@@ -1,13 +1,14 @@
 // 세 살에서 여덟 살 사이의 작은 날들 (헤드). 처음 한 시간 동안 이 나이에 넉 달 중 세 달이 아무 일 없이 지나가서,
 // 집과 마을과 계절 속의 작은 장면을 채운다. 큰 갈림길이 아니라, 어떤 아이로 자랄지 조금씩 기울이는 일들이다.
 import { J } from '../narrative/text.js';
+import { raiserOf } from '../narrative/parents.js';
 import './toddler.js';
 import { gainStat, gainSkill } from '../game.js';
 import { EVENTS, flag, setFlag, stress, tire, like, check, nm, age, fam, father, mother, alive, siblings, peers, findJob, season, inVillage, onRoad, byId, spendFamily } from '../events/core.js';
 
 const free = (g) => !onRoad(g) && !g.crime?.jailed;
 const kid = (lo, hi) => (g) => free(g) && age(g) >= lo && age(g) <= hi;
-const parent = (g) => [father(g), mother(g)].filter(alive)[0] ?? null;
+const parent = (g) => [father(g), mother(g)].filter(alive)[0] ?? raiserOf(g)?.p ?? null; // 62단계: 부모가 없으면 키워 주는 사람
 const youngSib = (g) => siblings(g).find((s) => s.ageMonths < (age(g) * 12) - 12) ?? null;
 const W = 35; // 다른 사건보다 조금 낮게: 빈 달을 채우는 몫
 
@@ -29,7 +30,7 @@ EVENTS.push(
     cond: kid(3, 4),
     chance: () => 0.1, weight: W,
     title: '"왜?"',
-    text: (g) => `오늘만 "왜?"를 쉰 번은 물었다. 해는 왜 지는지, 개는 왜 짖는지, 할아버지는 왜 이가 없는지. ${nm(parent(g), '어른')}의 얼굴이 점점 지쳐 간다.`,
+    text: (g) => `오늘만 "왜?"를 쉰 번은 물었다. 해는 왜 지는지, 개는 왜 짖는지, 옆집 영감은 왜 이가 없는지. ${nm(parent(g), '어른')}의 얼굴이 점점 지쳐 간다.`,
     choices: [
       { label: '계속 묻는다', run: (g) => { gainStat(g, 'int', 0.6); like(parent(g), -2); return '"그냥 그런 거다!" 끝내 그 말을 들었다. 그래도 그중 세 가지는 대답을 들었다. 잊지 않았다.'; } },
       { label: '스스로 생각해 본다', run: (g) => { gainStat(g, 'int', 0.4); gainStat(g, 'sen', 0.3); return '해가 지는 쪽을 오래 바라보았다. 산 너머로 들어가는 거라고 정했다. 틀렸다는 건 한참 뒤에 알았다.'; } },
@@ -174,7 +175,7 @@ EVENTS.push(
     cond: kid(4, 8),
     chance: () => 0.05, weight: W,
     title: '깨진 그릇',
-    text: () => '선반 위를 뒤지다 할머니가 시집올 때 가져왔다는 그릇을 떨어뜨렸다. 두 동강이 났다. 아무도 보지 못했다.',
+    text: (g) => (raiserOf(g)?.word === '어머니' || raiserOf(g)?.word === '아버지' ? '선반 위를 뒤지다 할머니가 시집올 때 가져왔다는 그릇을 떨어뜨렸다.' : raiserOf(g)?.word === '할멈' ? '선반 위를 뒤지다 할멈이 끝내 팔지 않은 꽃무늬 그릇을 떨어뜨렸다.' : '선반 위를 뒤지다 이 집에서 제일 오래됐다는 그릇을 떨어뜨렸다.') + ' 두 동강이 났다. 아무도 보지 못했다.',
     choices: [
       { label: '바로 털어놓는다', run: (g) => { const p = parent(g); like(p, 5); gainStat(g, 'wil', 0.4); setFlag(g, 'early_honest'); return p ? `${J(p.name, '은/는')} 한참 말없이 조각을 쥐고 있었다. "다치진 않았느냐." 그 말이 혼나는 것보다 아팠다.` : '털어놓을 사람이 없었다. 조각을 천에 싸서 간직했다.'; } },
       { label: '숨긴다', run: (g, rng) => { if (rng.chance(0.5)) { stress(g, 5); return '조각을 헛간 뒤에 묻었다. 아무도 묻지 않았다. 그게 몇 해 동안 마음에 걸렸다.'; } like(parent(g), -4); stress(g, 4); return '이틀 만에 들켰다. 깨뜨린 것보다 숨긴 것 때문에 더 혼났다.'; } },

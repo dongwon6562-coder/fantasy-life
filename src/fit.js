@@ -38,6 +38,9 @@ export function misfit(g, def, s) {
 export const rested = (g, id, what = 'funeral') => !!g.fit?.rest?.[id]?.[what];
 export function rest(g, id, what = 'funeral') { ((g.fit ??= {}).rest ??= {})[id] = { ...(g.fit.rest[id] ?? {}), [what]: monthNo(g) }; }
 
+/** 그 사람이 떠난 지 몇 달 (살아 있으면 -1) */
+export function goneAgo(g, p) { if (!p || p.alive) return -1; const h = p.history?.[p.history.length - 1]; return h ? Math.max(0, monthNo(g) - (h.y * 12 + h.m)) : 999; }
+
 /* ---------- 내 삶의 큰일 ---------- */
 /** kind: 'jail'|'sick'|'death'|'teacher'|'fight'|'wed'|'birth'|… · title 짧은 제목 · text 한두 문장 · who 사람 id · tone: 'good'|'bad'|'grave' · todo: 이어서 할 일 id */
 export function bigMoment(g, { kind, title, text, who = null, tone = 'good', todo = null }) {
@@ -52,4 +55,7 @@ export const bigNow = (g) => (g.fit?.big ?? []).filter((b) => b.turn === (g.fit.
 /** endMonth 맨 앞에서 한 번 */
 export const nextTurn = (g) => { (g.fit ??= {}).turn = (g.fit.turn ?? 0) + 1; };
 
-HOOKS.heir?.push((g) => { if (g.fit) g.fit.big = []; });
+HOOKS.heir?.push((g, rng, old) => {
+  if (g.fit) g.fit.big = [];
+  if (old?.id != null) { rest(g, old.id, 'funeral'); rest(g, old.id, 'keepsake'); rest(g, old.id, 'estate'); } // 앞 주인의 장례·유품·유산은 대를 잇는 장면에서 치렀다
+});
