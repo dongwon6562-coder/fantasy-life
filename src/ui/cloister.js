@@ -11,6 +11,7 @@ const safe = (fn, d = null) => { try { return fn() ?? d; } catch (e) { console.e
 const bar = (v, cls = '') => `<span class="wd-bar ${cls}"><i style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;
 const chip = ([k, v, cls]) => `<span class="sm-chip${cls ? ` ${cls}` : ''}"><span>${esc(k)}</span><b>${esc(v)}</b></span>`;
 const art = (g, variant) => safe(() => vignetteImage({ plate: 'cloister', variant, year: g.date.year, month: g.date.month }), '');
+const LEFT = { blessing: '원장의 축복을 받고', night: '밤에 담을 넘어', away: '담 밖에 오래 있어서' };
 const ALT = { script: '필사실 창가의 양피지', walk: '수도원 회랑', hermit: '안개 낀 산속 움막', leave: '수도원 문을 나서는 길' };
 
 export function renderCloisterBlock(game) {
@@ -34,7 +35,7 @@ export function renderCloisterBlock(game) {
     ${s.hermit ? `<p><strong>은둔</strong> · ${esc(s.hermit.place)} · ${Math.floor(s.hermit.months / 12) ? `${Math.floor(s.hermit.months / 12)}년` : `${s.hermit.months}달`}째${s.hermit.visits ? ` · 찾아온 사람 ${s.hermit.visits}명` : ''}</p>
     <div class="wd-row kn-row"><span>은자의 이름</span>${bar(s.hermit.fame, 'kin')}<span class="v">${s.hermit.fame}</span></div>` : ''}
     ${chips.length ? `<div class="sm-chips">${chips.map(chip).join('')}</div>` : ''}
-    ${s.left.length ? `<p class="note">떠난 수도원: ${s.left.map((x) => `${esc(x.house)}(${x.y}년${x.how ? `, ${esc(x.how)}` : ''})`).join(', ')}</p>` : ''}
+    ${s.left.length ? `<p class="note">떠난 수도원: ${s.left.map((x) => `${esc(x.house)}(${x.y}년${LEFT[x.how] ? `, ${LEFT[x.how]}` : ''})`).join(', ')}</p>` : ''}
     ${s.log.length ? `<details class="pl-more"><summary>회랑과 움막에서 있었던 일 ${s.log.length}가지</summary><ul class="pl-news">${s.log.slice().reverse().map((n) => `<li><time>${n.y}년${n.m ? ` ${n.m}월` : ''}</time><span>${esc(n.text)}</span></li>`).join('')}</ul></details>` : ''}
   </div>`;
 }

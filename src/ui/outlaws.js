@@ -21,7 +21,7 @@ export function renderOutlaws(game) {
     ${src ? `<img class="blk-art" src="${src}" alt="${ALT[v]}">` : ''}
     <div class="wd-row kn-row"><span>이 고장 길의 무법</span>${bar(s.lawless, s.lawless >= 50 ? 'low' : 'kin')}<span class="v">${s.lawless}</span></div>
     ${s.here ? `<p class="note"><b class="warn">${esc(s.here)}</b>의 산채가 이 고장 길목을 쥐고 있다.</p>` : ''}
-    ${s.bands.length ? `<ul class="ag-clues">${s.bands.map((b) => `<li><b>${esc(b.name)}</b>${b.noble ? ' <span class="ct-tag ally">의적</span>' : ''}${b.mine ? ' <span class="ct-tag dark">내 산채</span>' : ''} · 두목 ${esc(b.chief)} · ${esc(b.lairName ?? b.place)} · ${esc(b.menWord)}${b.toll ? ` · 통행세 ${b.toll}닢` : ''}${b.deal ? ' · 마을과 뒷거래' : ''} · ${esc(b.heatWord)}${b.bounty ? ` · 현상금 은화 ${b.bounty}닢` : ''}</li>`).join('')}</ul>` : '<p class="note">지금은 이름난 산채가 없다.</p>'}
+    ${s.bands.length ? `<ul class="ag-clues">${s.bands.map((b) => `<li><b>${esc(b.name)}</b>${b.noble ? ' <span class="ct-tag ally">의적</span>' : ''}${b.mine ? ' <span class="ct-tag dark">내 산채</span>' : ''} · 두목 ${esc(b.chief)} · ${esc(b.lairName ?? b.place)} · ${esc(b.menWord)}${b.toll ? ' · 길목에서 통행세를 받는다' : ''}${b.deal ? ' · 마을과 뒷거래' : ''} · ${esc(b.heatWord)}${b.bounty ? ` · 현상금 은화 ${b.bounty}닢` : ''}</li>`).join('')}</ul>` : '<p class="note">지금은 이름난 산채가 없다.</p>'}
     ${s.past.length ? `<p class="note">사라진 산채: ${s.past.map((x) => `${esc(x.name)}(${x.from}~${x.to}년, ${esc(x.endWord)})`).join(', ')}</p>` : ''}
   </section>`;
 }
