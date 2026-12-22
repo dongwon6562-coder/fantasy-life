@@ -90,7 +90,9 @@ const SETUP = {
   for (const id of VOC_JOB_IDS) {
     const S = SETUP[id];
     let ranks = 0, fame = 0, money = 0, evs = 0;
-    for (let run = 0; run < 3; run++) {
+    // 목수는 한 판 번 돈이 0~346닢으로 크게 흔들려 여섯 판의 평균으로 본다 (24판 평균: 빌드 79 108닢, 62단계 164닢)
+    const N = id === 'carpenter' ? 6 : 3;
+    for (let run = 0; run < N; run++) {
       const g = adult(30110 + run * 13 + id.length * 101 + (id === 'tutor' ? 10 : 0) + (id === 'scholar' ? 5 : 0) + (id === 'physician' ? 3 : 0)); // 59단계 도우미2: 체포·편지 흐름으로 선생 세 판이 다시 +1, 선생 씨앗 9→10. // 58단계 도우미2: 이웃 삶·마을 흐름으로 의원·선생 세 판이 +1에 그쳐 두 일 판 씨앗만 옮김. // 54단계 도우미2: 열여섯부터 가까운 사람이 찾아오는 장면이 끼어 어른이 되는 길이 바뀌자 학자 세 판이 +1(아홉 판으로 재면 +7/9로 다른 일과 같음). 학자 판 씨앗만 옮김 // 48단계 도우미3: 사건 길이 바뀌어 선생 세 판이 +1에 그쳐 선생 판 씨앗만 옮김 // 34단계: 기술 나무로 세계 흐름이 바뀌자 학자 세 판의 승급이 +1에 그쳤다(다른 일은 +3). 판 씨앗만 옮김
       placeAt(g, S.place);
       Object.assign(g.player.stats, S.st ?? {});
@@ -115,10 +117,10 @@ const SETUP = {
       const st = vocationStatus(g);
       if (st.voc !== vocOfJob(id) || !st.rank) fail('status voc wrong', id, st.voc, st.rank);
     }
-    console.log(`${WORK[id].name}: 5년 3판 단계 +${ranks}, 이름값 ${Math.round(fame / 3)}, 번 돈 ${Math.round(money / 3)}`);
-    if (ranks < 2) fail('too little progress', id, ranks);
-    if (fame / 3 < 8) fail('fame too low', id, fame / 3);
-    if (money / 3 < 60) fail('earned too little', id, money / 3);
+    console.log(`${WORK[id].name}: 5년 ${N}판 단계 +${ranks}, 이름값 ${Math.round(fame / N)}, 번 돈 ${Math.round(money / N)}`);
+    if (ranks * 3 / N < 2) fail('too little progress', id, ranks);
+    if (fame / N < 8) fail('fame too low', id, fame / N);
+    if (money / N < 60) fail('earned too little', id, money / N);
   }
   const vocs = new Set(Object.keys(seen.events).map((e) => VOC_EVENTS.find((x) => x.id === e)?.voc));
   for (const v of ['healer', 'bard', 'teacher', 'alchemy', 'builder', 'hunter']) if (!vocs.has(v)) fail('no event seen for', v);

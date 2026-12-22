@@ -128,7 +128,9 @@ if (!seen.scenes.deep_descend) fail('descend scene never shown');
   const wil = g.player.stats.wil;
   scene(g, 'deep_market', /심장석을 쓴다/);
   if (g.player.stats.wil <= wil && wil < 100) fail('stat relic did nothing');
-  const st = g.player.stress;
+  // 장면 앞에 한 달을 쉬며 시름이 줄므로 바닥에서 시작해 저주로 오른 것만 본다
+  g.player.stress = 0;
+  const st = 0;
   scene(g, 'deep_market', /포자 왕관을 쓴다/);
   if (g.player.stress <= st && st < 100) fail('curse did nothing');
   scene(g, 'deep_market', /등불을 쓴다/);
