@@ -12,7 +12,7 @@
 import { J, hasBatchim } from '../narrative/text.js';
 import { HOOKS } from '../hooks.js';
 import { me, playerAge } from '../game.js';
-import { byId, ageYears, makePerson, fullName, living, has } from '../npc.js';
+import { byId, ageYears, makePerson, freshName, namesAt, fullName, living, has } from '../npc.js';
 import { PLACES } from '../places.js';
 import { L, defineScene, queueScene, traveling, note, chron, stress } from '../adventure/core.js';
 import { rel } from '../relations.js';
@@ -441,6 +441,7 @@ function npcTick(g, rng) {
   if ((g.world?.famine || g.world?.plague) && rng.chance(0.35)) {
     const pl = rng.chance(0.6) ? here(g) : rng.pick(['harfen', 'verden', 'leocast', 'portel'].filter((x) => PLACES[x]));
     const baby = makePerson(rng, { ageMonths: rng.int(0, 3), job: 'child' });
+    baby.name = freshName(baby.name, baby.sex, namesAt(g.people, pl)); // 같은 고장에 같은 이름이 쌓이지 않게
     baby.place = pl; baby.history.push({ y: g.date.year, m: g.date.month, text: `${placeName(pl)} 예배당 문간에서 발견되었다.` });
     g.people.push(baby);
     const couples = ppl.filter((p) => p.spouseId && !family.has(p.id) && placeOf(p) === pl && ageYears(p) >= 24 && ageYears(p) <= 50 && noKids(p));

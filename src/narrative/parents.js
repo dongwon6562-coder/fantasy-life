@@ -27,8 +27,8 @@ export function fixParents(g, text) {
   // 죽은 부모를 부르는 글(장례·첫 죽음·유품)은 그대로 둔다
   if ((f && !fa && text.includes(f.name)) || (mo && !ma && text.includes(mo.name))) return text;
   const gd = g.adopt?.guardian; // 거둬 준 사람 (src/adopt/)
-  const granny = g.player.familyId === 'slum_orphan' && (g.life?.gen ?? 1) === 1 ? g.people.find((p) => p.id === g.origins?.ties?.fence) : null;
-  const guard = gd && !gd.grown && gd.kind !== 'pending' ? (gd.kind === 'chapel' || !gd.name ? '사제' : gd.name) : granny?.alive ? '할멈' : '돌봐 주는 어른';
+  const granny = g.people.find((p) => p.id === g.origins?.ties?.fence);
+  const guard = gd && !gd.grown && gd.kind !== 'pending' ? (gd.kind === 'chapel' || !gd.name ? '사제' : gd.name) : g.player.familyId === 'slum_orphan' && (g.life?.gen ?? 1) === 1 && granny?.alive !== false ? '할멈' : '돌봐 주는 어른';
   const to = (w) => {
     if (fa && !ma) return { 엄마: '아빠', 어머니: '아버지', 부모님: '아버지', 부모: '아버지' }[w] ?? w;
     if (ma && !fa) return { 아빠: '엄마', 아버지: '어머니', 부모님: '어머니', 부모: '어머니' }[w] ?? w;

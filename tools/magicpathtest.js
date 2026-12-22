@@ -17,7 +17,7 @@ let fail = 0;
 const check = (ok, msg) => { if (!ok) { fail++; console.log('FAIL', msg); } };
 const BAD = /undefined|NaN|\[object|null(?![가-힣])|\(으\)|을\/를|이\/가|은\/는|과\/와/;
 const act = (id) => ACTIONS.find((a) => a.id === id);
-const can = (g, id) => !!act(id)?.available(g);
+const can = (g, id) => !!act(id)?.available(g) && !act(id).block?.(g); // 62단계: 까닭이 있으면 못 하는 일
 const mk = (place, seed = 6101) => {
   const g = newGame({ name: '하린', sex: 'f', familyId: 'farmer', mode: 'free', seed });
   for (const p of g.people) p.ageMonths += 16 * 12;

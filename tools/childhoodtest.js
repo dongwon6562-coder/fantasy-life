@@ -76,4 +76,11 @@ assert.equal(terrainOf('portel'), 'harbor'); assert.equal(terrainOf('leocast'), 
 // 6. 까닭 있는 일: 막힌 일은 목록에 없고 까닭은 한 줄 글
 for (const fam of fams) for (const age of [10, 25]) { const g = make(fam, age); g.player.money = 0; g.player.familyMoney = 0; const on = new Set(availableActions(g).map((a) => a.id));
   for (const b of blockedActions(g)) { assert.ok(!on.has(b.action.id)); const why = b.why; assert.ok(typeof why === 'string' && why.length > 3 && !/undefined|NaN/.test(why), `${b.action.id} ${why}`); } }
+// 7. 사제가 떠나면 까닭을 보이다가 몇 달 뒤 새 사제가 오고 다시 배울 수 있다. 대장장이·약초사 자리도 찬다
+{ const g = make('farmer', 8); g.player.familyMoney = 50; const JOBS_ = ['priest', 'smith', 'herbalist', 'guard', 'innkeeper'];
+  const at = (j) => g.people.some((p) => p.alive && !p.away && p.job === j && (p.place ?? 'ern') === 'ern');
+  assert.ok(has(g, 'study')); for (const p of g.people) if (JOBS_.includes(p.job) && !g.player.familyIds.includes(p.id)) { p.alive = false; }
+  assert.ok(!has(g, 'study') && /교구/.test(blockedActions(g).find((x) => x.action.id === 'study').why));
+  let months = 0; while (!JOBS_.every(at) && months < 20) { endMonth(g, []); g.pendingEvent = null; g.player.familyMoney = 50; months += 1; }
+  assert.ok(JOBS_.every(at), '빈 자리가 차지 않음'); assert.ok(months >= 2 && months <= 14, `${months}달`); if (at('priest')) assert.ok(has(g, 'study')); }
 console.log('childhoodtest: 에른 밖 어린 시절·고아·처음들·못 하는 일 통과');

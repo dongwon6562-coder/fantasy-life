@@ -167,6 +167,7 @@ import './abroadjob/index.js'; // 그 나라 일자리: 나라마다 고유한 �
 import './swordway/index.js'; // 검과 모험가의 길: 마을 퇴역병·도시 도장(처음 배우면 문하, 퇴역병 숙련·도장 상급까지 승급 대련), 혼자 형 수련, 떠돌이 검객, 지부 없는 고장의 길드 연락소(등록·의뢰·등급 심사·첫 의뢰), swordwayInfo (61단계 도우미4)
 import './childhood/away.js'; // 에른 밖 어린 시절: 뛰어놀기·돌아다니기·글 배우기·집안일을 그 고장 글과 사람으로 (62단계 도우미4)
 import './spend/index.js'; // 모은 돈을 쓸 큰 곳: 장원 세 얻기(가을 소작료는 소출·빵값 따라), 큰 기부로 이름 남기기, spendInfo (56단계 도우미3)
+import './townflow/posts.js'; // 사제·경비대원·대장장이 같은 마을 자리가 비면 몇 달 뒤 새 사람이 온다 (62단계 도우미4)
 import './townflow/index.js'; // 마을이 늘고 줄기: 형편(소출·흉년·돌림병·전쟁·시대·기술·가게) 따라 피란민·일꾼·새 가족이 들고, 흉년에 떠나고, 돌아오고, 집과 가게가 서고 빔, townInfo·townLine (58단계 도우미3)
 import './aftergen/index.js'; // 대를 넘어 달라진 세상: 아버지 때와 달라진 것(gen_world), 새 기술이 내 일에 닿음, 가문이 남긴 흔적이 다음 대에 돌아옴(gen_mark), genInfo (57단계 도우미3)
 import './realmlife/index.js'; // 다른 나라 살림 사건: 나라마다 계절 풍습·축제·세금과 부역·물가와 돈·신앙 행사·자연(아홉 나라 50갈래), realmLifeInfo (60단계 도우미3)

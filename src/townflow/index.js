@@ -19,11 +19,11 @@ import { pushAt } from '../migrate/world.js';
 import { PLACES } from '../places.js';
 import { WORKS } from '../works/state.js';
 
-const mi = (g) => g.date.year * 12 + g.date.month;
+export const mi = (g) => g.date.year * 12 + g.date.month;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const ownRng = (g, salt = 0) => makeRng({ s: ((g.rngState?.s ?? 588) ^ Math.imul(mi(g) * 151 + salt + 58, 2654435761)) | 0 });
-const HOME = 'ern';
-const NEAR = ['harfen', 'gruental', 'verden', 'milles', 'klein', 'kalten'];
+export const ownRng = (g, salt = 0) => makeRng({ s: ((g.rngState?.s ?? 588) ^ Math.imul(mi(g) * 151 + salt + 58, 2654435761)) | 0 });
+export const HOME = 'ern';
+export const NEAR = ['harfen', 'gruental', 'verden', 'milles', 'klein', 'kalten'];
 const placeName = (pl) => PLACES[pl]?.name ?? '먼 고장';
 const LOG_MAX = 30;
 
@@ -40,7 +40,7 @@ export function TF(g) {
   s.lastShop ??= -999;
   return s;
 }
-const tlog = (g, kind, text) => { const S = TF(g); S.log.push({ y: g.date.year, m: g.date.month, kind, text }); if (S.log.length > LOG_MAX) S.log.splice(0, S.log.length - LOG_MAX); };
+export const tlog = (g, kind, text) => { const S = TF(g); S.log.push({ y: g.date.year, m: g.date.month, kind, text }); if (S.log.length > LOG_MAX) S.log.splice(0, S.log.length - LOG_MAX); };
 
 /* ---------- 마을 형편 ---------- */
 const crop = (g) => NS(g).crop?.[regionOf(HOME)] ?? 1;
@@ -123,7 +123,7 @@ const houseKind = (g) => (reachedAt(g, 'warmstone', HOME) ? '온석' : reachedAt
 const HOUSE_WORD = { 초가: '초가집', 벽돌: '붉은 벽돌집', 온석: '온석 굴뚝이 달린 벽돌집' };
 
 /* ---------- 들어옴 ---------- */
-function newcomer(g, rng, opt = {}) {
+export function newcomer(g, rng, opt = {}) {
   const p = makePerson(rng, { ageMonths: opt.age ?? rng.int(18, 38) * 12, job: opt.job ?? rng.pick(ADULT_JOB_CHOICES), lastName: opt.lastName, sex: opt.sex });
   p.name = freshName(p.name, p.sex, new Set(g.people.filter((x) => x.alive).map((x) => x.name)));
   if (p.job !== 'child') p.skill = rng.int(10, 45);
