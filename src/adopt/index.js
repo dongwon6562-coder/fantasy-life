@@ -360,6 +360,9 @@ function playerTick(g, rng) {
     queueScene(g, 'ad_taken', { granny: granny?.name ?? null, lost: granny ? `나를 거둬 키운 ${granny.name} 할멈의` : lost.length > 1 ? '아버지와 어머니의' : `${lost[0]?.sex === 'm' ? '아버지' : '어머니'}의`, cands: takerCands(g, rng) }, { first: true });
     s.sceneAt = now; return;
   }
+  // 자란 고장을 적어 둔다. 열여섯 전에 제 발로 떠났으면 '집을 나서는 날'은 이미 지난 일이다
+  if (s.guardian && age < 15) s.guardian.at = here(g);
+  if (s.guardian?.at && !s.guardian.grown && age >= 16 && !L(g).travel && s.guardian.at !== here(g)) s.guardian.grown = true;
   if (!free(g) || now - s.sceneAt < 4 || L(g).queue.length >= 2) return;
   const q = (kind, data) => { queueScene(g, kind, data); s.sceneAt = now; return true; };
   // 다 커서 거둬 준 집을 나섬

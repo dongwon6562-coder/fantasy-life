@@ -47,6 +47,8 @@ export const isCity = (pl) => CITY.test(PLACES[pl]?.kind ?? PLACES[pl]?.t ?? '')
 const REALM_SCHOOL = { valhart: 'ganggeom', march: 'ganggeom', free: 'hwanyeong', sea: 'mulgyeol', elf: 'ipsae', dwarf: 'moru', beast: 'balto' };
 const VET_NAMES = ['늙은 하겐', '외눈 브람', '절름발이 오스발트', '마르그레트 할멈', '퇴역 십인장 루돌프', '흰수염 콘라트'];
 const HALL_NAMES = ['사범 디트마어', '사범 이졸데', '사범 베른하르트', '사범 레나', '사범 쿠노', '사범 아가테'];
+// 이름 앞에 붙는 말: '도장 사범 사범 레나', '퇴역병 퇴역 십인장 루돌프'처럼 겹치지 않게
+const callWho = (t) => (t.kind === 'hall' ? t.who.replace(/ 사범$/, '') : /^퇴역/.test(t.name) ? '마을에 사는' : t.who);
 function teacher(g, pl = here(g)) {
   if (!PLACES[pl] || PLACES[pl].hidden) return null;
   const S = W(g);
@@ -68,7 +70,7 @@ const MAX_RANK = { vet: 1, hall: 2 };
 MASTER_EXTRA.push((g, pl) => {
   const t = teacher(g, pl);
   if (!t || W(g).n[t.kind] <= 0) return null; // 한 번이라도 배운 뒤에야 그 사람이 내 스승 목록에 든다
-  return { school: t.school, id: null, name: t.name, skill: t.skill, who: t.who, maxRank: MAX_RANK[t.kind], cap: CAP[t.kind], way: t.kind };
+  return { school: t.school, id: null, name: t.name, skill: t.skill, who: callWho(t), maxRank: MAX_RANK[t.kind], cap: CAP[t.kind], way: t.kind };
 });
 
 const VET_LINES = [
@@ -103,7 +105,7 @@ function enroll(g, t) {
   if (rankOf(g) >= 0) return '';
   const s = swordState(g);
   s.school = t.school; s.rank = 0; s.master = null; s.house = false; s.masterName = t.name;
-  chron(g, `${g.player.name}, ${t.who} ${t.name}에게서 ${SCHOOLS[t.school].name}의 기본을 배우기 시작하다.`);
+  chron(g, `${g.player.name}, ${callWho(t)} ${t.name}에게서 ${SCHOOLS[t.school].name}의 기본을 배우기 시작하다.`);
   return ` 그날부터 ${t.name}의 문하, ${J(SCHOOLS[t.school].name, '을/를')} 배우는 사람이다. ${SCHOOLS[t.school].motto}`;
 }
 function lesson(g, rng, kind) {
