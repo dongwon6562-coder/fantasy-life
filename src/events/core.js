@@ -112,6 +112,8 @@ export function pickEvent(game, rng) {
     if (onRoad(game) && !e.road && !e.id.startsWith('chain_')) return false;
     // 이미 여러 번 본 사건은 다시 나오기까지 더 오래 걸린다 (18단계 헤드: 한 집안이 백 년 사는 동안 같은 글을 서른 번 넘게 보던 것)
     if (!e.once && last[e.id] != null && now - last[e.id] < (e.cooldown ?? 24) * (e.weight >= URGENT ? 1 : 1 + 0.5 * Math.min(6, seen[e.id] ?? 0))) return false;
+    // 갇혀 있는 동안에는 바깥에서 벌어지는 사건이 오지 않는다 (세상 일·편지는 온다. 줄기 사건은 나온 뒤에 이어진다)
+    if (game.crime?.jailed && !e.world && !e.jail && !/letter|news/.test(e.id)) return false;
     let ok = false;
     try { ok = !!e.cond(game); } catch { ok = false; }
     if (!ok) return false;

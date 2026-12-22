@@ -17,6 +17,7 @@ import { FACTIONS, fac } from '../factions.js';
 import { playerPower } from '../adventure/combat.js';
 import { prefs, setPref } from './settings.js';
 import { esc } from './util.js';
+import { J } from '../narrative/text.js';
 
 const safe = (fn, d = null) => { try { return fn() ?? d; } catch (e) { console.error(e); return d; } };
 const mi = (g) => g.date.year * 12 + g.date.month;
@@ -47,7 +48,7 @@ PATH_HOOKS.push((g, path) => {
     }
     // 배울 사람이 있으면 '혼자 휘둘러서는 멈춘다'가 아니다
     if (t && path.block?.includes('유파나 스승이') && (can(g, 'sword_veteran') || can(g, 'sword_hall'))) out.block = null;
-    if (t?.capped && !path.block) out.block = t.kind === 'vet' ? `${t.who}에게 배울 것은 다 배웠다 (검술 ${t.cap}까지) · 도시 도장에 가야 더 오른다` : `${t.who}가 끌어올릴 수 있는 데까지 왔다 (검술 ${t.cap})`;
+    if (t?.capped && !path.block) out.block = t.kind === 'vet' ? `${t.who}에게 배울 것은 다 배웠다 (검술 ${t.cap}까지) · 도시 도장에 가야 더 오른다` : `${J(t.who, '이/가')} 끌어올릴 수 있는 데까지 왔다 (검술 ${t.cap})`;
   } else {
     if (!info.guild && can(g, 'guild_post')) out.learn = '여기 길드 연락소에서 등록할 수 있다';
     else if (info.guild?.post) {

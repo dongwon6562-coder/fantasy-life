@@ -54,7 +54,7 @@ defineScene('cloister_gate', {
     C(g).vow = { house: s.house, since: mi(g), stage: 'postulant', role: null, roleAt: 0, oblate: false, merit: 0, away: 0 };
     stress(g, -10); believe(g, 5);
     note(g, `${h.name}에 청원자로 들어갔다.`); logC(g, `${h.name}에 청원자로 들어갔다.`);
-    return `가진 은화 ${gift}닢을 원장 앞에 내려놓았다. 세속의 옷을 벗고 거친 모직 옷을 받았다. 머리를 깎는 가위 소리가 귀 옆에서 사각거렸다. 이제 ${hs.abbot} 원장의 말이 나의 하루다.`;
+    return `${gift > 0 ? `가진 은화 ${gift}닢을 원장 앞에 내려놓았다.` : '바칠 것이 없다고 하자 원장은 두 손이면 된다고 했다.'} 세속의 옷을 벗고 거친 모직 옷을 받았다. 머리를 깎는 가위 소리가 귀 옆에서 사각거렸다. 이제 ${hs.abbot} 원장의 말이 나의 하루다.`;
   },
 });
 

@@ -17,7 +17,7 @@ import { J } from '../narrative/text.js';
 const here = (g) => L(g).place ?? 'ern';
 const realmHere = (g) => PLACES[here(g)]?.realm ?? 'leonia';
 // 종살이 중(g.bondage.slave)에는 주인 집 일이 먼저다
-const free = (g) => isAdult(g) && !L(g).travel && !isJailed(g) && !g.over && !g.bondage?.slave;
+const free = (g) => isAdult(g) && !L(g).travel && !L(g).queue.some((s) => s.kind === 'border') && !isJailed(g) && !g.over && !g.bondage?.slave;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const RL = (g) => (g.realmlife ??= { seen: {}, log: [] });
 

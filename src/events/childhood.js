@@ -3,7 +3,7 @@ import { J } from '../narrative/text.js';
 import { gainStat, gainSkill } from '../game.js';
 import {
   EVENTS, flag, setFlag, father, mother, alive, age, ageM, siblings, findJob, peers, friends, bestFriend,
-  stat, skill, money, spend, spendFamily, stress, tire, like, note, injure, check, nm, josa, living, byId, ageYears, isFamily,
+  stat, skill, money, spend, spendFamily, stress, tire, like, note, injure, check, nm, josa, living, byId, ageYears, isFamily, fam, season
 } from './core.js';
 import { makePerson, kill } from '../npc.js';
 import { nth } from '../fit.js';
@@ -93,7 +93,7 @@ EVENTS.push(
     cond: (g) => age(g) >= 7, fit: { age: [7, 7] },
     chance: () => 0.3, weight: 40,
     title: '일곱 살의 일',
-    text: (g) => `"이제 너도 일곱이다." ${J(nm(parent(g), '어른'), '이/가')} 물동이를 내밀었다. 평민 아이는 일곱 살부터 집안일을 거든다.`,
+    text: (g) => `"이제 너도 일곱이다." ${J(nm(parent(g), '어른'), '이/가')} 물동이를 내밀었다. ${/knight|noble/.test(fam(g)) ? '이름만 남은 집안이라 부릴 사람이 없었다.' : '평민 아이는 일곱 살부터 집안일을 거든다.'}`,
     choices: [
       { label: '물을 긷는다', run: (g) => { gainStat(g, 'str', 0.8); tire(g, 8); return '우물과 집 사이를 열 번 오갔다. 팔이 떨렸지만 물동이를 엎지 않았다.'; } },
       { label: '부엌을 돕는다', run: (g) => { gainSkill(g, 'cooking', 1.5, 'sen'); return '양파를 썰다 눈물을 쏟았다. 그래도 저녁 수프에는 내 손이 들어갔다.'; } },
@@ -112,7 +112,7 @@ EVENTS.push(
     ],
   },
   {
-    id: 'broken_jar',
+    id: 'broken_jar', once: true,
     cond: (g) => age(g) >= 5 && age(g) <= 11,
     chance: () => 0.025, weight: 35,
     title: '깨진 항아리',
@@ -129,7 +129,7 @@ EVENTS.push(
     chance: () => 0.02, weight: 65,
     prepare: (g, rng) => ({ id: rng.pick(peers(g, 4)).id }),
     title: '물에 빠진 아이',
-    text: (g, c) => `봄 물이 불어난 강에서 비명이 들렸다. ${J(nm(byId(g, c.id)), '이/가')} 물살에 휩쓸려 허우적거리고 있다. 근처에 어른은 없다.`,
+    text: (g, c) => `${season(g) === 'spring' ? '봄 물이 불어난' : season(g) === 'summer' ? '장마 뒤 물이 불어난' : season(g) === 'winter' ? '살얼음이 깨진' : '가을비에 물이 불어난'} 강에서 비명이 들렸다. ${J(nm(byId(g, c.id)), '이/가')} 물살에 휩쓸려 허우적거리고 있다. 근처에 어른은 없다.`,
     choices: [
       { label: '뛰어든다', run: (g, rng, c) => { const p = byId(g, c.id); if (check(rng, stat(g, 'str') + stat(g, 'agi'), 30)) { like(p, 30); gainStat(g, 'wil', 1.2); note(g, p, '강에 빠졌다가 목숨을 건졌다.'); setFlag(g, 'saved_' + p.id); return `차가운 물이 숨을 막았다. 그래도 ${p.name}의 옷깃을 놓지 않았다. 둘 다 기어 나와 강가에 쓰러졌다. ${p.name}의 부모가 와서 아무 말 없이 나를 끌어안았다.`; } injure(g, '물을 먹어 생긴 폐렴', 2); like(p, 20); return `함께 휩쓸렸다. 하류에서 어부가 둘을 건져 냈다. 한 달을 앓아누웠지만, ${p.name}도 나도 살았다.`; } },
       { label: '긴 나뭇가지를 내민다', run: (g, rng, c) => { const p = byId(g, c.id); if (check(rng, stat(g, 'int') + stat(g, 'sen'), 20)) { like(p, 22); gainStat(g, 'int', 0.8); return `둑의 버드나무 가지를 꺾어 내밀었다. ${J(p.name, '이/가')} 그것을 붙잡았다. 머리를 쓴 덕에 둘 다 무사했다.`; } return `가지가 짧았다. 소리를 지르며 하류로 달렸다. 다행히 방앗간 물레에 걸린 ${J(p.name, '을/를')} 어른들이 건져 냈다.`; } },
