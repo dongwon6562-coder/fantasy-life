@@ -6,6 +6,7 @@ import { vignetteImage } from '../art/vignette.js';
 import { esc } from './util.js';
 import { J } from '../narrative/text.js';
 
+const FREED = { won: '우리 군이 되찾음', rising: '고장 사람들이 일어남', treaty: '협상으로 돌아옴' };
 const safe = (fn, d = null) => { try { return fn() ?? d; } catch (e) { console.error(e); return d; } };
 const bar = (v, cls = '') => `<span class="wd-bar ${cls}"><i style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;
 const chip = ([k, v, cls]) => `<span class="sm-chip${cls ? ` ${cls}` : ''}"><span>${esc(k)}</span><b>${esc(v)}</b></span>`;
@@ -27,7 +28,7 @@ export function renderOccupied(game) {
       <div class="wd-row kn-row"><span>저항</span>${bar(p.resist, 'kin')}<span class="v">${esc(p.resistWord)}</span></div>
       ${p.collab >= 20 ? `<p class="note">부역하는 사람이 ${p.collab >= 50 ? '적지 않다' : '조금 있다'}</p>` : ''}
     </div>`).join('')}
-    ${s.past.length ? `<p class="note">지난 점령: ${s.past.map((x) => `${esc(x.name)} ${x.from}~${x.to}년${x.how ? `(${esc(x.how)})` : ''}`).join(', ')}</p>` : ''}
+    ${s.past.length ? `<p class="note">지난 점령: ${s.past.map((x) => `${esc(x.name)} ${x.from}~${x.to}년${FREED[x.how] ? `(${FREED[x.how]})` : ''}`).join(', ')}</p>` : ''}
   </section>`;
 }
 

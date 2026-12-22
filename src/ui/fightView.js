@@ -10,6 +10,7 @@ import { icon } from '../art/icons.js';
 import { skirmishView } from '../adventure/fight.js';
 import { battleView } from '../war/battle.js';
 import { duelView } from '../duel/index.js';
+import { PARTS } from '../duel/show.js';
 
 const safe = (fn, d = null) => { try { return fn() ?? d; } catch (e) { console.error(e); return d; } };
 const pct = (v, v0) => Math.max(0, Math.min(100, Math.round((v / (v0 || 1)) * 100)));
@@ -188,7 +189,7 @@ export function battleAfter(g, pre, text) {
       if (lm?.mine) {
         const [rw, rt] = RESULT_WORD[lm.result] ?? ['', ''];
         const mv = (id) => `${icon(MOVE_META[id]?.icon ?? 'sword', 16)}${esc(MOVE_META[id]?.name ?? id)}`;
-        st.last = `<div class="bt-clash"><span class="me">${mv(lm.mine)}</span><b class="${rt}">${esc(rw)}</b><span class="foe">${lm.theirs ? mv(lm.theirs) : ''}</span></div>${lm.part ? `<p class="bt-part">${esc(lm.partWho === 'foe' ? `${pre.foe.name}의 ${lm.part}` : `내 ${lm.part}`)}에 상처</p>` : ''}`;
+        st.last = `<div class="bt-clash"><span class="me">${mv(lm.mine)}</span><b class="${rt}">${esc(rw)}</b><span class="foe">${lm.theirs ? mv(lm.theirs) : ''}</span></div>${lm.part ? `<p class="bt-part">${esc(lm.partWho === 'foe' ? `${pre.foe.name}의 ${PARTS[lm.part]?.name ?? '몸'}` : `내 ${PARTS[lm.part]?.name ?? '몸'}`)}에 상처</p>` : ''}`;
       }
       return hud(st, pre);
     }
