@@ -8,7 +8,7 @@ import { PLACES } from '../places.js';
 import { KINDS } from '../health/state.js';
 
 const placeName = (id) => PLACES[id]?.name ?? '먼 고장';
-const SICK_AT = 40; // 이만큼 깊어져야 큰일로 본다
+const SICK_AT = 70; // 위중할 때만: 큰일은 '석 달 보내기'를 멈춘다
 const LINES = {
   // 까닭(deathCause)은 '노환'·'사고'·'호위하던 상단이 습격당해'처럼 꼴이 제각각이라 조사를 붙이지 않고 그대로 적는다
   death: [
@@ -66,11 +66,11 @@ export function kinMoments(g) {
     }
     if (!a.a) continue;
     if (!b.j && a.j) { const x = jailOf(g, p.id); bigMoment(g, { kind: 'jail', title: `${w} ${J(name, '이/가')} 옥에 갇혔다`, text: say('jail', p.id, { place: placeName(x.place), left: Math.max(1, x.until - now0) }), who: p.id, tone: 'bad' }); }
-    if (a.s != null && a.s !== b.s && b.s == null) { const x = sickOf(g, p.id); bigMoment(g, { kind: 'sick', title: `${w} ${J(name, '이/가')} 앓아누웠다`, text: say('sick', p.id, { ill: KINDS[x.kind]?.name ?? '병' }), who: p.id, tone: 'bad', todo: 'health_tend' }); }
+    if (a.s != null && a.s !== b.s && b.s == null) { const x = sickOf(g, p.id); bigMoment(g, { kind: 'sick', title: `${w} ${J(name, '이/가')} 위중하다`, text: say('sick', p.id, { ill: KINDS[x.kind]?.name ?? '병' }), who: p.id, tone: 'bad', todo: 'health_tend' }); }
     if (a.sp != null && a.sp !== b.sp && a.sp !== m.id) { const q = g.people.find((x) => x.id === a.sp); if (q?.alive) bigMoment(g, { kind: 'wed', title: `${w} ${J(name, '이/가')} 혼인했다`, text: say('wed', p.id, { mate: q.name }), who: p.id, tone: 'good' }); }
   }
   if (!old.me.j && now.me.j) bigMoment(g, { kind: 'jail', title: '옥에 갇혔다', text: `${placeName(g.crime.jailed.place)} 감옥이다. 문이 닫히는 소리를 등 뒤로 들었다.`, tone: 'bad' });
-  if (now.me.s != null && old.me.s == null) bigMoment(g, { kind: 'sick', title: '앓아누웠다', text: say('mine', m.id, { ill: KINDS[sickOf(g, 'me').kind]?.name ?? '병' }), tone: 'bad', todo: 'health_seek' });
+  if (now.me.s != null && old.me.s == null) bigMoment(g, { kind: 'sick', title: '병이 위중하다', text: say('mine', m.id, { ill: KINDS[sickOf(g, 'me').kind]?.name ?? '병' }), tone: 'bad', todo: 'health_seek' });
   if (now.me.sp != null && now.me.sp !== old.me.sp) { const q = g.people.find((x) => x.id === now.me.sp); if (q) bigMoment(g, { kind: 'wed', title: `${J(q.name, '과/와')} 혼인했다`, text: '한 사람의 살림이 두 사람의 살림이 되었다. 그릇이 하나씩 더 필요해졌다.', who: q.id, tone: 'good' }); }
 }
 HOOKS.afterMonth.push((g) => kinMoments(g));

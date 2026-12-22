@@ -213,7 +213,7 @@ for (let attempt = 0; attempt < 4; attempt++) {
       g.player.money = Math.max(g.player.money, 600);
       // 불에 타 여관으로 나앉았으면 다시 집을 지어 들어간다 (도둑을 시험하려면 내 집에 살아야 한다)
       if (L(g).home !== 'own' && !L(g).travel) { placeAt(g, 'harfen'); if (!L(g).houses.includes('harfen')) L(g).houses.push('harfen'); L(g).home = 'own'; }
-      if (run % 2) homeOf(g, 'harfen').cond = 20; // 62단계: 고쳐 짓거나 새로 지은 뒤에도 낡은 집으로 둔다 (한 번 낡게 두는 것으로는 16판에 불이 한두 번뿐이라 운이었다)
+      if (run % 2 && homeOf(g, 'harfen')) homeOf(g, 'harfen').cond = 20; // 62단계: 고쳐 짓거나 새로 지은 뒤에도 낡은 집으로 둔다 (한 번 낡게 두는 것으로는 16판에 불이 한두 번뿐이라 운이었다)
       month(g, ['rest']);
       for (const h of g.people.find((p) => p.id === g.player.id)?.history ?? []) seenNotes.add(`${h.y}.${h.m} ${h.text}`);
     }

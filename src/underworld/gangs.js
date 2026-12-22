@@ -93,7 +93,7 @@ ACTIONS.push({
 });
 
 // 전에 이 조직에 몸담았나 (62단계: 손을 뗀 뒤 다시 들어가면서 처음 만난 듯하던 것)
-const wasIn = (g, id) => (me(g).history ?? []).some((h) => h.text === `${GANGS[id].name}에 들어갔다.` || h.text === `${GANGS[id].name}에 다시 들어갔다.`);
+const wasIn = (g, id) => !!C(g).knew?.[id] || (me(g).history ?? []).some((h) => h.text === `${GANGS[id].name}에 들어갔다.` || h.text === `${GANGS[id].name}에 다시 들어갔다.`);
 
 defineScene('gang_offer', {
   title: (g, s) => GANGS[s.id].name,
@@ -116,6 +116,7 @@ defineScene('gang_offer', {
       return '"벌이는 일한 만큼. 붙잡히면 우리가 빼낼 수도 있고, 아닐 수도 있다. 입을 열면 강에서 떠오른다. 그게 조건이다." 연락책은 다음에 다시 묻겠다며 일어섰다. (수소문하면 다시 만날 수 있다)';
     }
     const back = wasIn(g, s.id);
+    (c.knew ??= {})[s.id] = g.date.year; // 인물 기록은 오래되면 잘리므로 따로 적는다
     c.gang = { id: s.id, rank: 0, rep: 0, since: g.date.year };
     me(g).job = me(g).job === 'idle' || !me(g).job ? 'gang_member' : me(g).job;
     note(g, `${G.name}에 ${back ? '다시 ' : ''}들어갔다.`);
