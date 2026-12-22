@@ -7,7 +7,7 @@ import { HOOKS } from '../hooks.js';
 import { EVENTS, check, injure } from '../events/core.js';
 import { J } from '../narrative/text.js';
 import { gainStat, gainSkill } from '../game.js';
-import { L, isAdult, defineScene, queueScene, sceneQueued, note, chron, tired, stress, spend, canSpend } from '../adventure/core.js';
+import { L, isAdult, defineScene, queueScene, sceneQueued, note, chron, tired, stress, spend, canSpend, onlyLeave } from '../adventure/core.js';
 import { isJailed, addNotoriety } from '../crime.js';
 import { POWER_BONUS } from '../adventure/combat.js';
 import { deed } from '../repute/index.js';
@@ -49,6 +49,7 @@ ACTIONS.push({
   id: 'spirit_learn', name: '정령 보는 법을 청한다', icon: 'book',
   desc: '얼핏 본 것을 똑바로 보는 법. 엘프와 드워프는 그 법을 대대로 지켜 왔다. 아무에게나 가르치지는 않는다.',
   available: (g) => free(g) && SP(g).sight === 1 && !!TEACH[here(g)] && !sceneQueued(g, 'spirit_learn'),
+  block: (g) => (onlyLeave(g, 'spirit_learn', { pl: here(g) }) ? '화덕에 넣을 은화 40닢이 없다' : null),
   run(g) { queueScene(g, 'spirit_learn', { pl: here(g) }, { first: true }); return '정령을 본다는 노인을 찾아 문을 두드렸다.'; },
 });
 defineScene('spirit_learn', {

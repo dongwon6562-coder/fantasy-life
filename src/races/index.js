@@ -310,7 +310,7 @@ defineScene('farewell', {
     const c = rng.pick(kids);
     c.known = true; c.affection = Math.max(c.affection, 25);
     remember(g, c, '부모님의 옛 벗이라며 찾아왔다', 1, { tag: 'parent_friend' });
-    return `${fullName(c)}를 찾아갔다. 아버지를 꼭 닮은 눈이었다. 내가 그 아이의 아버지가 어릴 적 이야기를 해 주자, 아이는 나를 이상한 눈으로 보았다. 그래도 차를 내왔다.`;
+    return `${J(fullName(c), '을/를')} 찾아갔다. 아버지를 꼭 닮은 눈이었다. 내가 그 아이의 아버지가 어릴 적 이야기를 해 주자, 아이는 나를 이상한 눈으로 보았다. 그래도 차를 내왔다.`;
   },
 });
 // 마음을 닫은 오래 사는 자는 새로 사귀는 인간에게 덜 다가간다
@@ -359,7 +359,7 @@ export function driftYears(g, years) {
   const gone = [...knownAlive].map((id) => byId(g, id)).filter((p) => p && !p.alive);
   const yrs = Math.round(months / 12 * 10) / 10;
   const dm = g.player.money - startMoney;
-  const span = months < 12 ? `${months}달이` : `${({ 1: '한', 2: '두', 3: '세', 4: '네', 5: '다섯', 10: '열' })[Math.round(yrs)] ?? Math.round(yrs)} 해가`;
+  const span = months < 12 ? `${months}달이` : `${({ 1: '한', 2: '두', 3: '세', 4: '네', 5: '다섯', 6: '여섯', 7: '일곱', 8: '여덟', 9: '아홉', 10: '열' })[Math.round(yrs)] ?? Math.round(yrs)} 해가`;
   const parts = [`${span} 흘렀다. 용사력 ${startYear}년이 ${g.date.year}년이 되었다.`];
   if (gone.length) {
     const names = gone.slice(0, 3).map((p) => fullName(p)).join(', ');

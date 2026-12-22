@@ -16,6 +16,7 @@ import { PLACES, DEPART_HOOKS, depart } from '../places.js';
 import { L, defineScene, queueScene, sceneQueued } from '../adventure/core.js';
 import { join, P as partyOf, MAX_COMPANIONS } from '../party/core.js';
 import { CH, bestie, monthIdx, KNOWN, knownOf } from './state.js';
+import { feastSeen, feastMark } from '../fit.js';
 
 const B = (g) => CH(g).bestie;
 const due = (g, stage) => B(g).stage === stage && monthIdx(g) >= B(g).at;
@@ -252,7 +253,8 @@ EVENTS.push(
   },
   {
     id: 'ch_school_recite', once: true, village: true,
-    cond: (g) => (CH(g).counts.study ?? 0) >= 8 && age(g) >= 8 && age(g) <= 13 && CH(g).school.stage === 1,
+    cond: (g) => (CH(g).counts.study ?? 0) >= 8 && age(g) >= 8 && age(g) <= 13 && CH(g).school.stage === 1 && g.date.month === 1 && !feastSeen(g, '봉인제'), // 봉인제는 새해 첫날이다
+    prepare: (g) => { feastMark(g, '봉인제'); return {}; },
     weight: 81,
     title: '봉인제 암송',
     text: () => '봉인제 날, 예배당 앞마당에 온 마을 사람이 모였다. 사제가 아이들을 한 명씩 불러 용사 아르스의 서약을 외우게 한다. 내 차례다. 앞줄에 부모님 얼굴이 보인다.',
@@ -448,7 +450,7 @@ EVENTS.push({
   cond: (g) => age(g) >= 22 && !!CH(g).firstDeath?.id && g.date.month === 11,
   chance: () => 0.25, weight: 40,
   title: '첫 무덤',
-  text: (g) => { const f = CH(g).firstDeath; return `망자의 밤이 다가오는 늦가을, 예배당 뒤 묘지를 지나다 발이 멈췄다. ${J(f.name, '이/가')} 묻힌 자리. 처음으로 흙을 던졌던 그날로부터 ${g.date.year - f.y}년이 지났다.`; },
+  text: (g) => { const f = CH(g).firstDeath; return `첫서리가 내린 늦가을, 예배당 뒤 묘지를 지나다 발이 멈췄다. ${J(f.name, '이/가')} 묻힌 자리. 처음으로 흙을 던졌던 그날로부터 ${g.date.year - f.y}년이 지났다.`; },
   choices: [
     { label: '꽃을 놓는다', run: (g) => { stress(g, -10); const f = CH(g).firstDeath; return f.grief === 'stone' ? '그때 울지 못했던 몫을 이제야 조금 울었다. 늦었지만, 너무 늦지는 않았다.' : f.grief === 'question' ? '죽으면 어디로 가는지 아직도 모른다. 그래도 이 자리에 오면 무언가 남아 있는 것 같다.' : '이제는 울지 않는다. 대신 그날 등을 쓸어 주던 손이 누구였는지 떠올려 보았다.'; } },
     { label: '지나친다', run: (g) => { gainStat(g, 'wil', 0.3); return '살아 있는 사람의 일이 먼저다. 그래도 몇 걸음 가다 한 번 돌아보았다.'; } },

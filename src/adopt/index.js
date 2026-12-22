@@ -10,11 +10,10 @@
 // 잇는 곳: kin(자식 기록·정·adopted 수), stepfamily(의붓은 거기), aftermath(전쟁 고아), poor(고아원 살이), heir(양자의 대 잇기), repute(deed).
 // 새 행동은 없다. 게임 난수는 건드리지 않는다(ownRng).
 import { J, hasBatchim } from '../narrative/text.js';
-import { grannyOf } from '../narrative/parents.js';
 import { rest, goneAgo } from '../fit.js';
 import { HOOKS } from '../hooks.js';
 import { me, playerAge } from '../game.js';
-import { byId, ageYears, makePerson, fullName, living, has } from '../npc.js';
+import { byId, ageYears, makePerson, freshName, namesAt, fullName, living, has } from '../npc.js';
 import { PLACES } from '../places.js';
 import { L, defineScene, queueScene, traveling, note, chron, stress } from '../adventure/core.js';
 import { rel } from '../relations.js';
@@ -129,7 +128,7 @@ defineScene('ad_basket', {
     g.people.push(mo);
     if (key === 'take') {
       takeIn(g, rng, baby, 'basket', { token: s.token, birth: mo.id });
-      note(g, `문간의 갓난아이 ${J(baby.name, '을/를')} ${kidWord(baby)}로 거두었다.`); log(g, `문간에 놓인 ${J(baby.name, '을/를')} 거두었다.`);
+      note(g, `문간의 갓난아이 ${J(baby.name, '을/를')} ${J(kidWord(baby), '으로/로')} 거두었다.`); log(g, `문간에 놓인 ${J(baby.name, '을/를')} 거두었다.`);
       chron(g, `${g.player.name}, 문간에 놓인 갓난아이를 거두어 이름을 ${baby.name}${hasBatchim(baby.name) ? '이라' : '라'} 짓다.`, 40);
       deed(g, 'kind', 2, '문간에 버려진 아이를 거두었다'); stress(g, -4);
       return `아이를 안고 들어왔다. 따뜻한 우유를 헝겊에 적셔 물렸다. 이름은 ${J(baby.name, '으로/로')} 했다. ${J(s.token, '은/는')} 상자에 넣어 높은 선반에 올려 두었다. 언젠가 이 아이가 물을 날을 위해.`;
@@ -241,9 +240,9 @@ defineScene('ad_blood', {
 
 /* ---------- 장면: 내가 고아가 된다 ---------- */
 defineScene('ad_taken', {
-  raw: true, // 떠난 부모를 그대로 부른다 ('사제의 장례가 끝났다'가 되던 것)
+  ownParents: true, // 죽은 부모를 부르는 글이라 '돌봐 주는 어른'으로 바꾸지 않는다
   title: () => '누가 너를 거둘까',
-  text: (g, s) => `${s.lost} 장례가 끝났다. 집에 어른이 없다. 예배당 마당에 어른들이 모여 낮은 소리로 이야기한다. 누가 이 아이를 데려가느냐. ${s.cands.map((c) => c.say).join(' ')}`,
+  text: (g, s) => `${s.lost} 장례가 끝났다. ${s.granny ? '가게 문에는 벌써 다른 집 자물쇠가 걸렸다.' : '집에 어른이 없다.'} 예배당 마당에 어른들이 모여 낮은 소리로 이야기한다. 누가 이 아이를 데려가느냐. ${s.cands.map((c) => c.say).join(' ')}`,
   choices: (g, s) => s.cands.map((c, i) => ({ label: c.label, key: String(i) })),
   resolve(g, rng, s, key) {
     const st = S(g);
@@ -251,25 +250,27 @@ defineScene('ad_taken', {
     const c = s.cands[Number(key)] ?? s.cands[s.cands.length - 1];
     const p = c.id != null ? byId(g, c.id) : null;
     st.guardian = { id: p?.id ?? null, kind: c.kind, name: p?.name ?? '고아원 사제', since: mi(g), warm: c.kind === 'chapel' ? 30 : c.kind === 'neighbor' ? 35 : 45, grown: false };
-    if (p) { p.known = true; p.affection = clamp((p.affection ?? 0) + 15, -100, 100); rel(p); p.history.push({ y: g.date.year, m: g.date.month, text: `부모 잃은 ${J(g.player.name, '을/를')} 거두었다.` }); }
-    log(g, c.kind === 'chapel' ? '부모를 잃고 예배당 고아원에 들어갔다.' : `부모를 잃고 ${p?.name ?? ''}의 집에 거두어졌다.`);
+    if (p) { p.known = true; p.affection = clamp((p.affection ?? 0) + 15, -100, 100); rel(p); p.history.push({ y: g.date.year, m: g.date.month, text: `${s.granny ? '홀로 남은' : '부모 잃은'} ${J(g.player.name, '을/를')} 거두었다.` }); }
+    const lost = s.granny ? '키워 준 할멈을 잃고' : '부모를 잃고';
+    log(g, c.kind === 'chapel' ? `${lost} 예배당 고아원에 들어갔다.` : `${lost} ${p?.name ?? ''}의 집에 거두어졌다.`);
     note(g, c.kind === 'chapel' ? '예배당 고아원에서 자라게 되었다.' : `${J(p?.name ?? '', '이/가')} 나를 거두었다.`);
-    chron(g, `${g.player.name}, 부모를 잃고 ${c.kind === 'chapel' ? '고아원에' : `${p?.name ?? '남'}의 집에`} 거두어지다.`, 30);
+    chron(g, `${g.player.name}, ${lost} ${c.kind === 'chapel' ? '고아원에' : `${p?.name ?? '남'}의 집에`} 거두어지다.`, 30);
     stress(g, 10);
     if (c.kind === 'chapel') return '사제의 손을 잡고 고아원 문을 들어섰다. 긴 탁자에 아이들이 앉아 있었다. 누가 말없이 옆자리를 비켜 주었다.';
-    if (c.kind === 'sib') return `${J(p?.name ?? '', '이/가')} 내 보따리를 들었다. "이제 내가 너를 키운다." 그 목소리가 아버지를 닮아서, 참았던 울음이 터졌다.`;
+    if (c.kind === 'sib') return `${J(p?.name ?? '', '이/가')} 내 보따리를 들었다. "이제 내가 너를 키운다." ${s.granny ? '한 번도 본 적 없는 얼굴인데 귀가 나를 닮아서' : '그 목소리가 아버지를 닮아서'}, 참았던 울음이 터졌다.`;
     return `${J(p?.name ?? '', '이/가')} 내 보따리를 받아 들고 앞장섰다. 그 집 아이들이 문간에서 나를 구경했다. 저녁상에 숟가락 하나가 더 놓였다.`;
   },
 });
 
 defineScene('ad_grown', {
+  ownParents: true,
   title: () => '거둬 준 집을 나서는 날',
   text: (g, s) => (s.gk === 'chapel'
     ? `열여섯. 고아원은 열여섯이 되면 나가야 한다. 사제가 은화 몇 닢과 추천장 한 장을 쥐여 주었다. "너는 여기서 가장 손이 야무진 아이였다." 긴 탁자의 동생들이 나를 본다.`
     : `${J(s.gd, '이/가')} 나를 불렀다. "${s.warm >= 50 ? '네가 이 집에 온 지 벌써 몇 해냐. 이제 네 길을 가도 된다. 언제든 돌아와도 되고.' : '이제 너도 컸으니 네 밥벌이는 네가 해야지. 이 집 땅은 우리 애들 몫이다.'}"`),
   choices: (g, s) => (s.gk === 'chapel'
     ? [{ label: '동생들에게 하나씩 인사하고 나선다', key: 'bye' }, { label: '고아원에 남아 일을 거든다', key: 'stay' }]
-    : [{ label: '고개 숙여 고맙다고 한다', key: 'thank' }, { label: '내 부모 몫은 어찌 되었느냐고 묻는다', key: 'ask' }, { label: '말없이 짐을 싼다', key: 'go' }]),
+    : [{ label: '고개 숙여 고맙다고 한다', key: 'thank' }, { label: grannyOf(g) ? '할멈이 남긴 것은 없었느냐고 묻는다' : '내 부모 몫은 어찌 되었느냐고 묻는다', key: 'ask' }, { label: '말없이 짐을 싼다', key: 'go' }]),
   resolve(g, rng, s, key) {
     const st = S(g); const gd = st.guardian; if (gd) gd.grown = true;
     const p = byId(g, gd?.id);
@@ -279,8 +280,8 @@ defineScene('ad_grown', {
     }
     if (key === 'thank') { if (p) p.affection = clamp((p.affection ?? 0) + 15, -100, 100); return `깊이 절했다. ${J(s.gd, '은/는')} 내 어깨를 두드리다 말고 돌아섰다. 문설주에 새긴 내 키 눈금은 그대로 두었다.`; }
     if (key === 'ask') {
-      if (s.warm >= 50 || rng.chance(0.4)) { g.player.money = (g.player.money ?? 0) + 15; if (p) p.affection = clamp((p.affection ?? 0) - 3, -100, 100); return `${J(s.gd, '은/는')} 잠자코 궤짝을 열었다. 아버지가 남긴 은화 열다섯 닢이 헝겊에 싸여 있었다. "네가 물을 때 주려고 했다."`; }
-      if (p) p.affection = clamp((p.affection ?? 0) - 15, -100, 100); stress(g, 8); return `"키워 준 값은 생각 안 하냐?" 그 말에 더 묻지 않았다. 부모 몫이 있었는지는 끝내 모른다.`;
+      if (s.warm >= 50 || rng.chance(0.4)) { g.player.money = (g.player.money ?? 0) + 15; if (p) p.affection = clamp((p.affection ?? 0) - 3, -100, 100); return `${J(s.gd, '은/는')} 잠자코 궤짝을 열었다. ${grannyOf(g) ? '할멈이' : '아버지가'} 남긴 은화 열다섯 닢이 헝겊에 싸여 있었다. "네가 물을 때 주려고 했다."`; }
+      if (p) p.affection = clamp((p.affection ?? 0) - 15, -100, 100); stress(g, 8); return `"키워 준 값은 생각 안 하냐?" 그 말에 더 묻지 않았다. ${grannyOf(g) ? '남긴 것이' : '부모 몫이'} 있었는지는 끝내 모른다.`;
     }
     return '말없이 짐을 쌌다. 문을 나설 때 아무도 붙잡지 않았다. 그게 서운한지 홀가분한지, 고갯마루에 올라서야 알았다. 둘 다였다.';
   },
@@ -316,11 +317,13 @@ function drift(g) {
 
 /* ---------- 장면 고르기 ---------- */
 // 내 부모가 다 떠났나 (아직 어린 나)
+// 빈민가 고아는 처음부터 부모가 없다. 거둬 키운 할멈이 곁에 있는 동안은 할멈이 어른이고, 할멈마저 떠나야 홀로 남는다 (62단계)
+const grannyOf = (g) => (g.player.familyId === 'slum_orphan' && (L(g).gen ?? 1) === 1 ? byId(g, g.origins?.ties?.fence) : null);
 function orphaned(g) {
   const m = me(g);
+  if (alive(grannyOf(g)) && !grannyOf(g).away) return false;
   const pars = [m.fatherId, m.motherId].filter((id) => id != null).map((id) => byId(g, id)).filter(Boolean);
   if (!pars.length || pars.some((p) => p.alive)) return false;
-  if (grannyOf(g)) return false; // 62단계: 빈민가 고아는 할멈이 이미 키우고 있다. 할멈마저 떠나면 그때 묻는다
   // 재혼한 새 부모가 남아 있으면 그쪽(stepfamily)이 키운다
   return !Object.entries(g.stepfamily?.ties ?? {}).some(([id, t]) => t.kind === 'parent' && alive(byId(g, Number(id))));
 }
@@ -354,13 +357,12 @@ function playerTick(g, rng) {
   const age = playerAge(g);
   // 내가 고아가 됨: 놓치면 안 되니 다른 장면 사정은 덜 본다
   if (!s.guardian && age >= 3 && age < 14 && !g.over && orphaned(g) && !L(g).heirPending) {
-    const m = me(g); const lost = [m.fatherId, m.motherId].map((id) => byId(g, id)).filter(Boolean);
-    const granny = g.player.familyId === 'slum_orphan' && !g.origins?.past ? byId(g, g.origins?.ties?.fence) : null;
+    const m = me(g); const lost = [m.fatherId, m.motherId].map((id) => byId(g, id)).filter(Boolean); const granny = grannyOf(g);
     // 방금 떠난 사람의 장례만 말한다: 할멈이거나, 부모 가운데 마지막에 떠난 쪽 (둘이 한 달에 떠났으면 둘 다)
     const ago = Math.min(...lost.map((p) => goneAgo(g, p))), fresh = granny ? [granny] : lost.filter((p) => goneAgo(g, p) <= ago + 1);
-    const lostWord = granny ? `${granny.name} 할멈의` : fresh.length > 1 ? '아버지와 어머니의' : `${fresh[0]?.sex === 'm' ? '아버지' : '어머니'}의`;
+    const lostWord = granny ? `나를 거둬 키운 ${granny.name} 할멈의` : fresh.length > 1 ? '아버지와 어머니의' : `${fresh[0]?.sex === 'm' ? '아버지' : '어머니'}의`;
     s.guardian = { id: null, kind: 'pending', name: '', since: now, warm: 40, grown: false };
-    queueScene(g, 'ad_taken', { lost: lostWord, gone: fresh.map((p) => p.id), cands: takerCands(g, rng) }, { first: true });
+    queueScene(g, 'ad_taken', { granny: granny?.name ?? null, lost: lostWord, gone: fresh.map((p) => p.id), cands: takerCands(g, rng) }, { first: true });
     s.sceneAt = now; return;
   }
   if (!free(g) || now - s.sceneAt < 4 || L(g).queue.length >= 2) return;
@@ -444,6 +446,7 @@ function npcTick(g, rng) {
   if ((g.world?.famine || g.world?.plague) && rng.chance(0.35)) {
     const pl = rng.chance(0.6) ? here(g) : rng.pick(['harfen', 'verden', 'leocast', 'portel'].filter((x) => PLACES[x]));
     const baby = makePerson(rng, { ageMonths: rng.int(0, 3), job: 'child' });
+    baby.name = freshName(baby.name, baby.sex, namesAt(g.people, pl)); // 같은 고장에 같은 이름이 쌓이지 않게
     baby.place = pl; baby.history.push({ y: g.date.year, m: g.date.month, text: `${placeName(pl)} 예배당 문간에서 발견되었다.` });
     g.people.push(baby);
     const couples = ppl.filter((p) => p.spouseId && !family.has(p.id) && placeOf(p) === pl && ageYears(p) >= 24 && ageYears(p) <= 50 && noKids(p));

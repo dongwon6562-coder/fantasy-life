@@ -426,7 +426,7 @@ defineScene('cr_fall', {
     if (m.realm === s.realm) loseOffice(g, '편든 쪽이 졌다');
     m.banished[s.realm] = mi(g) + 24;
     moveOut(g, s.realm);
-    log(g, `${realmName(s.realm)}를 스스로 떠났다`);
+    log(g, `${J(realmName(s.realm), '을/를')} 스스로 떠났다`);
     return `밤에 떠났다. ${PLACES[here(g)]?.name ?? '국경 너머'}에 닿아서야 뒤를 돌아보았다. 쫓겨난 게 아니라 떠난 것이다. 그 차이를 아는 사람은 나뿐일지 몰라도.`;
   },
 });

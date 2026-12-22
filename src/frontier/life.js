@@ -6,7 +6,7 @@ import { HOOKS } from '../hooks.js';
 import { EVENTS, check, injure } from '../events/core.js';
 import { J } from '../narrative/text.js';
 import { gainStat } from '../game.js';
-import { L, isAdult, defineScene, queueScene, sceneQueued, note, chron, tired, stress, spend, canSpend } from '../adventure/core.js';
+import { L, isAdult, defineScene, queueScene, sceneQueued, note, chron, tired, stress, spend, canSpend, lacks } from '../adventure/core.js';
 import { isJailed } from '../crime.js';
 import { playerPower } from '../adventure/combat.js';
 import { deed } from '../repute/index.js';
@@ -33,6 +33,7 @@ ACTIONS.push({
   id: 'frontier_charter', name: '개척 허가장을 청한다', icon: 'scroll',
   desc: '나라 문서고에 가서 변경 너머 빈 땅의 개척 허가장을 청한다. 허가장이 있으면 그 땅에서 일군 것이 법으로 내 것이 된다.',
   available: (g) => free(g) && !FS(g).charter && grants(here(g)).some((id) => site(g, id).stage === 0) && !sceneQueued(g, 'frontier_charter'),
+  block: (g) => lacks(g, charterCost(g), '허가장 값'),
   run(g) { queueScene(g, 'frontier_charter', { place: here(g) }, { first: true }); return '문서고 서기 앞에 줄을 섰다. 앞사람은 땅 문서를, 그 앞사람은 빚 문서를 들고 있었다.'; },
 });
 const charterCost = (g) => ((L(g).renown ?? 0) >= 15 || g.domain ? 60 : 110);

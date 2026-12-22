@@ -17,6 +17,8 @@ import { originsState } from '../src/origins/index.js';
 import { remember } from '../src/relations.js';
 import { startDuel } from '../src/duel/duel.js';
 import { MEM } from '../src/echo/data.js';
+import { SET_OUT } from '../src/peers/data.js';
+import { crimeState } from '../src/crime.js';
 import { members } from '../src/party/core.js';
 
 SCENE_STRICT.on = true;
@@ -42,7 +44,7 @@ at(g, 5); const taken = () => L(g).queue.concat(L(g).scene ?? []).find((s) => s.
 endMonth(g, []); assert.ok(!taken() && !g.adopt?.guardian);
 kill(g, granny, '노환'); g.pendingEvent = null; L(g).scene = null; L(g).queue = []; endMonth(g, []);
 const tk = taken(); assert.ok(tk, '할멈이 떠나면 거둘 사람을 정한다');
-const pe = show(g, tk); assert.ok(pe.text.startsWith(`${granny.name} 할멈의 장례가 끝났다`), pe.text);
+const pe = show(g, tk); assert.ok(pe.text.startsWith(`나를 거둬 키운 ${granny.name} 할멈의 장례가 끝났다`), pe.text);
 // 떠난 뒤의 골목 장면은 할멈 없는 글로
 const slum = ORIGINS.find((o) => o.id === 'slum_orphan'), sc = (id) => slum.scenes.find((x) => x.id === id);
 assert.ok(!show(g, { kind: 'origin_child', sid: 'so_gang' }) && !show(g, { kind: 'origin_child', sid: 'so_way' }));
@@ -58,6 +60,19 @@ assert.deepEqual(fixChoices(g, ['어머니 성을 적는다', '아버지 성을 
 const c = { fa: fa.name, mo: mo.name, t: {}, flags: {} };
 assert.deepEqual(openChoices({ text: (x) => `${x.fa} 이야기`, choices: [{ out: () => '' }] }, c, (k) => k !== 'father'), []);
 assert.deepEqual(openChoices({ text: () => '장터', choices: [{ out: (x) => `${x.fa} 이야기` }, { out: () => '조용했다' }] }, c, (k) => k !== 'father'), [1]);
+
+// 여럿을 부르는 말은 내 부모가 아니다, 남은 또래는 고장에 맞는 말을 한다
+assert.equal(fixParents(g, '어머니들은 바늘을, 아버지들은 낫을 내민다.'), '어머니들은 바늘을, 아버지들은 낫을 내민다.');
+assert.ok(!/밭/.test(SET_OUT.stay({ n: '한스', at: 'city' })) && /밭/.test(SET_OUT.stay({ n: '한스', at: 'village' })));
+assert.ok(ev('broken_jar').once);
+// 손을 뗀 조직에 다시 들어가면 처음 만난 듯하지 않다
+{
+  const h = mk('farmer', 66); at(h, 20); const go = () => SCENES.gang_offer, sid = { id: 'glove' };
+  const t1 = go().text(h, sid); assert.equal(go().choices(h, sid).length, 3); go().resolve(h, rng, sid, 'join');
+  crimeState(h).gang = null;
+  assert.notEqual(go().text(h, sid), t1); assert.match(go().text(h, sid), /돌아올 자리/); assert.equal(go().choices(h, sid)[0].label, '다시 들어간다');
+  assert.match(go().resolve(h, rng, sid, 'join'), /오래 있어라/); assert.ok(crimeState(h).gang);
+}
 
 // 3. 한 죽음에 장례 → 유품 → 유산, 한 번씩
 for (const both of [false, true]) {

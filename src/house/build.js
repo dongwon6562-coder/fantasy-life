@@ -72,7 +72,7 @@ defineScene('house_build', {
       chron(g, `${g.player.name}, ${x.year}년에 잃은 집안의 ${J(x.name, '을/를')} 되찾다.`, 60);
       logHouse(g, `${placeName(pl)}의 ${J(x.name, '을/를')} 되샀다.`);
       stress(g, -8);
-      return `문틀에 ${x.by} 때 새긴 칼자국이 아직 남아 있었다. 남의 손을 탄 세월만큼 낡았지만, 내 집안의 ${x.name}이다. 문을 닫고 오래 서 있었다.`;
+      return `문틀에 ${x.by} 때 새긴 칼자국이 아직 남아 있었다. 남의 손을 탄 세월만큼 낡았지만, 내 집안의 ${J(x.name, '이다/다')}. 문을 닫고 오래 서 있었다.`;
     }
     const kind = key.slice(2);
     if (!BUILDS[kind] || !options(g).includes(kind)) return '지을 수 있는 형편이 아니었다.';

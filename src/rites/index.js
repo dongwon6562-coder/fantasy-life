@@ -21,6 +21,8 @@ import { seenRecently, markSeen } from '../rumor/seldom.js';
 import { deed } from '../repute/index.js';
 import { makeRng } from '../rng.js';
 import * as T from './data.js';
+import { feastSeen, feastMark } from '../fit.js';
+import { isTown } from '../narrative/setting.js';
 
 T.setJosa(J);
 const { CUSTOMS, LOCAL, FEAST_KIND, GAMES } = T;
@@ -121,7 +123,7 @@ function gamePool(g, pl) {
 const tag = (s) => `${s.feast}${s.local ? '' : ''}`;
 defineScene('rt_game', {
   title: (g, s) => `${s.feast}: ${s.game}`,
-  text: (g, s) => `${s.ftext} 광장 한쪽에서 ${s.game}가 한창이다. 구경꾼들이 둘러섰고, 누가 내 이름을 불렀다.`,
+  text: (g, s) => `${s.ftext} 광장 한쪽에서 ${J(s.game, '이/가')} 한창이다. 구경꾼들이 둘러섰고, 누가 내 이름을 불렀다.`,
   choices: (g, s) => [{ label: '나선다', key: 'go' }, ...(canSpend(g, 5) && playerAge(g) >= 15 ? [{ label: '구경하며 은화 다섯 닢을 건다', key: 'bet' }] : []), { label: '빠진다', key: 'no' }],
   resolve(g, rng, s, key) {
     const gm = Object.values(GAMES).flat().find((x) => x.id === s.gid);
@@ -133,7 +135,7 @@ defineScene('rt_game', {
     }
     if (key === 'bet') {
       spend(g, 5);
-      if (rng.chance(0.45)) { g.player.money += 11; return `내가 건 쪽이 이겼다. 은화 열한 닢이 되어 돌아왔다. ${s.game}는 보는 맛도 있다.`; }
+      if (rng.chance(0.45)) { g.player.money += 11; return `내가 건 쪽이 이겼다. 은화 열한 닢이 되어 돌아왔다. ${J(s.game, '은/는')} 보는 맛도 있다.`; }
       return `내가 건 쪽이 졌다. 은화 다섯 닢이 남의 주머니로 갔다. 이긴 사람이 술을 한 잔 샀으니 반은 돌려받은 셈이다.`;
     }
     stress(g, -2); return '사람들 어깨 너머로 구경만 했다. 고함과 웃음이 해 질 때까지 이어졌다.';
@@ -227,6 +229,7 @@ function feastScene(g, rng, f) {
   const opts = [];
   const k = f.kind;
   if (k === 'grim') return null;
+  if (feastSeen(g, f.name)) return null; // 마을 사건이나 신앙의 축일로 이미 지낸 밤
   if (['contest', 'market', 'harvest', 'drink', 'parade', 'fire'].includes(k)) opts.push('game');
   if (['harvest', 'fire', 'drink', 'market'].includes(k) && age >= 15) opts.push('dance');
   if (['drink', 'market', 'contest'].includes(k) && age >= 15) opts.push('brawl');
@@ -252,7 +255,7 @@ function feastScene(g, rng, f) {
   }
   if (pick === 'brawl') return ['rt_brawl', { ...base, why: BRAWL_WHY[pickFresh(g, rng, 'b', BRAWL_WHY)] }];
   if (pick === 'pick') return ['rt_pick', { ...base, mine: (g.player.money ?? 0) >= 6 && rng.chance(0.5) }];
-  if (pick === 'fire') return ['rt_fire', { ...base, what: FIRE_WHAT[pickFresh(g, rng, 'w', FIRE_WHAT)] }];
+  if (pick === 'fire') return ['rt_fire', { ...base, what: ((w) => (w === '짚단 더미' && isTown(g) ? '빈 술통 더미' : w))(FIRE_WHAT[pickFresh(g, rng, 'w', FIRE_WHAT)]) }];
   if (pick === 'hunt') return ['rt_hunt', base];
   // 기림: 죽은 식구가 있으면 그 이름
   const dead = [me(g).fatherId, me(g).motherId, me(g).spouseId, ...(me(g).childIds ?? [])].map((id) => (id != null ? byId(g, id) : null)).filter((p) => p && !p.alive);
@@ -272,7 +275,7 @@ const MADE_GAMES = [
 ];
 defineScene('rt_sponsor', {
   title: (g, s) => `${s.feast} 준비`,
-  text: (g, s) => `다음 달이 ${s.feast}다. ${placeName(s.place)} 사람들이 장막과 술통 값을 걷으러 다닌다. 고장 어른 하나가 내 집 문을 두드렸다. "올해는 좀 넉넉히 보태 주시면…"`,
+  text: (g, s) => `다음 달이 ${J(s.feast, '이다/다')}. ${placeName(s.place)} 사람들이 장막과 술통 값을 걷으러 다닌다. 고장 어른 하나가 내 집 문을 두드렸다. "올해는 좀 넉넉히 보태 주시면…"`,
   choices: (g, s) => [...(canSpend(g, s.big) ? [{ label: `크게 보탠다 (은화 ${s.big})`, key: 'big' }] : []), ...(canSpend(g, s.small) ? [{ label: `조금 보탠다 (은화 ${s.small})`, key: 'small' }] : []), { label: '형편이 어렵다고 한다', key: 'no' }],
   resolve(g, rng, s, key) {
     const st = S(g); st.done.sponsor = mi(g);
@@ -283,11 +286,11 @@ defineScene('rt_sponsor', {
 });
 defineScene('rt_host', {
   title: (g, s) => `내가 여는 ${s.feast}`,
-  text: (g, s) => `다음 달 ${s.feast}는 올해 내가 연다. 고장을 맡은 사람의 몫이다. 무엇을 얼마나 차릴지 정해야 한다.`,
+  text: (g, s) => `다음 달 ${J(s.feast, '은/는')} 올해 내가 연다. 고장을 맡은 사람의 몫이다. 무엇을 얼마나 차릴지 정해야 한다.`,
   choices: (g, s) => [...(canSpend(g, s.big) ? [{ label: `성대하게 연다 (은화 ${s.big})`, key: 'grand' }] : []), ...(canSpend(g, s.big) && s.newOk ? [{ label: `새 놀이를 하나 만든다 (은화 ${s.big})`, key: 'new' }] : []), { label: `소박하게 치른다 (은화 ${s.small})`, key: 'plain' }],
   resolve(g, rng, s, key) {
     const st = S(g); st.done.host = mi(g); st.tally.hosted += 1;
-    if (key === 'grand') { spend(g, s.big); deed(g, 'generous', 8, `${s.feast}를 성대하게 열었다.`); st.mine.push({ y: g.date.year, m: g.date.month, place: s.place, name: s.feast, how: '성대하게 엶' }); chron(g, `${placeName(s.place)}의 ${s.feast}를 성대하게 열었다.`, 25); return '소를 두 마리 잡고 술통을 스무 개 열었다. 이웃 고장에서까지 사람들이 왔다. 늙은이들은 이런 축제는 처음 본다고 했고, 그 말은 몇 해를 두고 되풀이되었다.'; }
+    if (key === 'grand') { spend(g, s.big); deed(g, 'generous', 8, `${J(s.feast, '을/를')} 성대하게 열었다.`); st.mine.push({ y: g.date.year, m: g.date.month, place: s.place, name: s.feast, how: '성대하게 엶' }); chron(g, `${placeName(s.place)}의 ${J(s.feast, '을/를')} 성대하게 열었다.`, 25); return '소를 두 마리 잡고 술통을 스무 개 열었다. 이웃 고장에서까지 사람들이 왔다. 늙은이들은 이런 축제는 처음 본다고 했고, 그 말은 몇 해를 두고 되풀이되었다.'; }
     if (key === 'new') {
       spend(g, s.big);
       const mg = MADE_GAMES[pickFresh(g, rng, 'mg', MADE_GAMES)];
@@ -373,7 +376,7 @@ defineScene('rt_wedmix', {
     const sp = byId(g, s.pid);
     if (key === 'mine') { if (sp) sp.affection = clamp((sp.affection ?? 0) - 3, -100, 100); rite(g, 'wed', s.who, `${T.CULTURE_NAME[s.a]} 풍습으로 혼례를 치렀다.`); return `내 고장 풍습대로 했다. ${s.who}의 친척들은 끝까지 어색하게 웃었다. ${J(s.who, '은/는')} 괜찮다고 했지만, 그날 밤 조금 말이 없었다.`; }
     if (key === 'theirs') { if (sp) sp.affection = clamp((sp.affection ?? 0) + 6, -100, 100); rite(g, 'wed', s.who, `${T.CULTURE_NAME[s.b]} 풍습으로 혼례를 치렀다.`); return `${s.who}의 풍습대로 했다. 낯선 의식마다 한 박자씩 늦었다. 그때마다 ${J(s.who, '이/가')} 소매를 당겨 알려 주었다. 그게 좋았다.`; }
-    tired(g, 12); if (sp) sp.affection = clamp((sp.affection ?? 0) + 4, -100, 100); rite(g, 'wed', s.who, `${T.CULTURE_NAME[s.a]}와 ${T.CULTURE_NAME[s.b]} 두 풍습으로 혼례를 두 번 치렀다.`); st.tally.wed += 1; return '혼례를 두 번 치렀다. 하객들은 잔치를 두 번 먹었고, 신랑 신부만 녹초가 되었다. 두 집안 늙은이들이 서로의 풍습을 흉보다가 결국 같은 술통 앞에 앉았다.';
+    tired(g, 12); if (sp) sp.affection = clamp((sp.affection ?? 0) + 4, -100, 100); rite(g, 'wed', s.who, `${J(T.CULTURE_NAME[s.a], '과/와')} ${T.CULTURE_NAME[s.b]} 두 풍습으로 혼례를 두 번 치렀다.`); st.tally.wed += 1; return '혼례를 두 번 치렀다. 하객들은 잔치를 두 번 먹었고, 신랑 신부만 녹초가 되었다. 두 집안 늙은이들이 서로의 풍습을 흉보다가 결국 같은 술통 앞에 앉았다.';
   },
 });
 defineScene('rt_mourn', {
@@ -480,7 +483,7 @@ function monthTick(g) {
     for (const x of fs.filter((y) => y.local)) line(g, 'feast', x.mine ? `${x.name}: 올해도 열렸다. 아이들이 벌써 규칙을 다 외운다.` : seenRecently(g, `축제:${x.name}`, 120) ? `${x.name}: ${feastYear(g, x.name)}` : (markSeen(g, `축제:${x.name}`), `${x.name}: ${x.text.split('. ')[0]}.`)); // 54단계 도우미3: 풀이는 처음 한 번, 그 뒤 해마다 그해 한 줄
     if (settled && age >= 8 && now - s.feastAt >= 20 && now - s.sceneAt >= 3 && L(g).queue.length === 0 && !L(g).scene && !g.pendingEvent && rng.chance(0.35)) {
       const sc = feastScene(g, rng, f);
-      if (sc) { s.feastAt = now; q(sc[0], sc[1], false); }
+      if (sc) { feastMark(g, f.name); s.feastAt = now; q(sc[0], sc[1], false); }
     }
   }
   // 성년식

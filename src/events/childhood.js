@@ -6,6 +6,7 @@ import {
   stat, skill, money, spend, spendFamily, stress, tire, like, note, injure, check, nm, josa, living, byId, ageYears, isFamily,
 } from './core.js';
 import { makePerson, kill } from '../npc.js';
+import { nth } from '../fit.js';
 const homeSibs = (g) => siblings(g).filter((s) => ageYears(s) >= 4 && ageYears(s) <= 17 && (s.place ?? 'ern') === (g.life?.place ?? 'ern'));
 
 import { raiserOf } from '../narrative/parents.js';
@@ -113,7 +114,7 @@ EVENTS.push(
     ],
   },
   {
-    id: 'broken_jar',
+    id: 'broken_jar', once: true, // 하나뿐인 항아리가 두 번 깨지던 것 (62단계)
     cond: (g) => age(g) >= 5 && age(g) <= 11,
     chance: () => 0.025, weight: 35,
     title: '깨진 항아리',
@@ -141,10 +142,14 @@ EVENTS.push(
     id: 'old_soldier', cond: (g) => age(g) >= 6 && age(g) <= 14,
     chance: () => 0.025, weight: 40,
     title: '늙은 병사의 이야기',
-    text: () => '여관 구석에서 한쪽 다리가 없는 노인이 맥주를 마시고 있다. 오십 년 전 북부 전쟁에서 붉은 마왕의 군대와 싸웠다고 한다. 아이들이 모여들었다.',
+    text: (g) => [
+      '여관 구석에서 한쪽 다리가 없는 노인이 맥주를 마시고 있다. 오십 년 전 북부 전쟁에서 붉은 마왕의 군대와 싸웠다고 한다. 아이들이 모여들었다.',
+      '외다리 노인이 또 여관 구석 자리에 앉아 있다. 이제 나를 알아보고 의족으로 옆 의자를 밀어 준다. 아이들이 어디까지 들었는지 다투고 있다.',
+      '노인의 이야기에서 마왕의 군대가 지난번보다 천 명쯤 늘었다. 나는 알아챘지만 말하지 않았다. 노인도 내가 알아챈 걸 아는 눈치다.',
+    ][nth(g, 'old_soldier', 3)],
     choices: [
-      { label: '마족 이야기를 조른다', run: (g) => { gainStat(g, 'int', 0.5); gainStat(g, 'wil', 0.3); setFlag(g, 'heard_demons'); return '"마족은 사람 말을 한다. 웃으면서. 그래서 더 무서운 거다." 노인은 의족을 두드렸다. "그놈들은 우리가 왜 싸우는지 궁금해했어. 진심으로."'; } },
-      { label: '전투 이야기를 조른다', run: (g) => { gainSkill(g, 'sword', 0.6, 'str'); return '노인은 지팡이로 바닥에 진형을 그렸다. 방패벽, 창, 그리고 그 위로 떨어지던 불덩이. "검은 마지막이다. 살아남는 게 먼저야."'; } },
+      { label: '마족 이야기를 조른다', run: (g) => { gainStat(g, 'int', 0.5); gainStat(g, 'wil', 0.3); setFlag(g, 'heard_demons'); if (nth(g, 'old_soldier', 3)) return ['', '"그놈들도 죽을 때 이름을 부르더라. 누구 이름인지는 모르지." 노인은 거기서 말을 끊고 잔을 비웠다. 오늘은 더 해 주지 않았다.', '"사실은 하나밖에 못 봤다." 아이들이 다 간 뒤에 노인이 말했다. "딱 하나. 그 하나가 내 다리를 가져갔어."'][nth(g, 'old_soldier', 3)]; return '"마족은 사람 말을 한다. 웃으면서. 그래서 더 무서운 거다." 노인은 의족을 두드렸다. "그놈들은 우리가 왜 싸우는지 궁금해했어. 진심으로."'; } },
+      { label: '전투 이야기를 조른다', run: (g) => { gainSkill(g, 'sword', 0.6, 'str'); if (nth(g, 'old_soldier', 3)) return ['', '지난번에 그린 진형을 이번에는 내가 그렸다. 노인이 창 자리를 두 칸 뒤로 옮겼다. "여기가 비면 다 죽는다."', '노인이 지팡이를 내게 쥐여 주고 방패벽 서는 법을 시켰다. 어깨를 한 번 툭 밀자 나는 그대로 넘어졌다. "발부터."'][nth(g, 'old_soldier', 3)]; return '노인은 지팡이로 바닥에 진형을 그렸다. 방패벽, 창, 그리고 그 위로 떨어지던 불덩이. "검은 마지막이다. 살아남는 게 먼저야."'; } },
       { label: '맥주 한 잔을 사 드린다', show: (g) => money(g) >= 1, run: (g) => { spend(g, 1); gainStat(g, 'cha', 0.5); setFlag(g, 'veteran_friend'); return '노인이 눈을 가늘게 떴다. "넌 쓸 만한 놈이 되겠구나." 그날 그는 다른 아이들에게는 하지 않은 이야기를 했다. 북부 변경은 중앙이 자기들을 버렸다고 생각한다는 것.'; } },
     ],
   },
@@ -248,7 +253,7 @@ EVENTS.push(
     choices: [
       { label: '집에 내놓는다', run: (g) => { const n = Math.min(money(g), 3); spend(g, n); g.player.familyMoney += n; like(father(g), 6); like(mother(g), 6); return '부모는 받지 않으려 했지만, 결국 받았다. 아버지가 처음으로 어른 대하듯 고개를 끄덕였다.'; } },
       { label: '모아 둔다', run: (g) => { gainStat(g, 'wil', 0.4); return '침대 밑 나무 상자에 넣었다. 언젠가 쓸 데가 있을 것이다.'; } },
-      { label: '꿀과자를 산다', run: (g) => { spend(g, 1); stress(g, -15); return '하르펜에서 온 꿀과자는 혀가 녹을 만큼 달았다. 후회는 없었다.'; } },
+      { label: '꿀과자를 산다', run: (g) => { spend(g, 1); stress(g, -15); return `${(g.life?.place ?? 'ern') === 'ern' ? '하르펜에서 온 ' : '남쪽에서 온 '}꿀과자는 혀가 녹을 만큼 달았다. 후회는 없었다.`; } },
     ],
   },
   {
@@ -314,7 +319,7 @@ EVENTS.push(
     chance: () => 0.015, weight: 50, cooldown: 60,
     prepare: (g, rng) => ({ kind: rng.pick(['knight', 'thief', 'mage']) }),
     title: '길가의 부상자',
-    text: () => '마을 밖 길가 도랑에 사람이 쓰러져 있다. 망토는 피에 젖었고, 손에는 칼자루를 쥔 채다. 아직 숨이 붙어 있다.',
+    text: (g) => (nth(g, 'wounded_traveler', 2) ? '또 사람이 쓰러져 있다. 이번에는 다리 밑이다. 옷은 찢기고 신발 한 짝이 없다. 가까이 가니 눈꺼풀이 떨린다. 아직 살아 있다.' : '마을 밖 길가 도랑에 사람이 쓰러져 있다. 망토는 피에 젖었고, 손에는 칼자루를 쥔 채다. 아직 숨이 붙어 있다.'),
     choices: [
       { label: '집으로 데려가 돌본다', run: (g, rng, c) => { tire(g, 8); spendFamily(g, 3); if (c.kind === 'knight') { setFlag(g, 'knight_debt_owed'); gainStat(g, 'cha', 0.6); return '사흘 뒤 깨어난 남자는 레오니아 기사단의 전령이었다. 길에서 습격을 당했다고 했다. 떠나며 문장이 새겨진 단추 하나를 건넸다. "왕도에 오면 이걸 보여라."'; } if (c.kind === 'thief') { spendFamily(g, 6); stress(g, 10); return '남자는 이틀 만에 일어났다. 그리고 그날 밤, 집안 돈 일부와 함께 사라졌다. 아버지는 아무 말도 하지 않았다.'; } setFlag(g, 'mage_met'); gainStat(g, 'int', 0.6); if (g.player.manaAwakened) gainSkill(g, 'magic', 1.5, 'int'); return '여자는 마법사였다. 상처에 손을 얹자 살이 천천히 붙었다. "빚을 졌구나." 떠나기 전, 그녀는 마력을 고르게 흘리는 호흡법 하나를 가르쳐 주었다.'; } },
       { label: '어른들에게 알린다', run: (g) => { gainStat(g, 'wil', 0.2); return '경비대가 남자를 하르펜으로 실어 갔다. 무슨 일이었는지는 끝내 알 수 없었다.'; } },
@@ -329,7 +334,7 @@ EVENTS.push(
     text: (g) => `저녁 식탁에서 ${J(nm(parent(g)), '이/가')} 숟가락을 내려놓았다. "곧 성인이다. 무얼 하며 살 생각이냐?"`,
     choices: [
       { label: '"기사가 되고 싶어요."', run: (g) => { setFlag(g, 'dream', 'knight'); gainStat(g, 'wil', 0.4); return '"기사는 피를 보는 일이다." 그래도 반대하지는 않았다.'; } },
-      { label: '"마법사가 될래요."', show: (g) => g.player.manaAwakened, run: (g) => { setFlag(g, 'dream', 'mage'); gainStat(g, 'int', 0.4); return '"세레니아까지 가려면 돈이 많이 든다." 걱정 섞인 대답이었지만, 눈은 자랑스러워 보였다.'; } },
+      { label: '"마법사가 될래요."', show: (g) => g.player.manaAwakened, run: (g) => { setFlag(g, 'dream', 'mage'); gainStat(g, 'int', 0.4); return (g.life?.place ?? 'ern') === 'serenia' ? '"저 학교 문은 돈이 많이 든다." 걱정 섞인 대답이었지만, 눈은 자랑스러워 보였다.' : '"세레니아까지 가려면 돈이 많이 든다." 걱정 섞인 대답이었지만, 눈은 자랑스러워 보였다.'; } },
       { label: '"모험가가 될래요."', run: (g) => { setFlag(g, 'dream', 'adventurer'); like(parent(g), -3); return '식탁이 조용해졌다. 모험가는 출세가 빠른 만큼 많이 죽는다. 다들 알고 있다.'; } },
       { label: '"집안 일을 이을게요."', run: (g) => { setFlag(g, 'dream', 'family'); like(father(g), 6); like(mother(g), 6); return '부모의 얼굴이 풀렸다. 그날 저녁은 유난히 조용하고 따뜻했다.'; } },
     ],

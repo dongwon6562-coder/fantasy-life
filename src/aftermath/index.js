@@ -173,7 +173,7 @@ function warEnds(g, r, key) {
     g.people.push(p); rel(p);
     v.foreign.push({ pid: p.id, from: w.enemy, place: pl, y: g.date.year });
   }
-  log(g, `${w.name}이 끝났다. 돌아온 사람 ${rec.back.length + rec.maimed.length}, 돌아오지 못한 사람 ${rec.dead.length + rec.missing.length}.`);
+  log(g, `${J(w.name, '이/가')} 끝났다. 돌아온 사람 ${rec.back.length + rec.maimed.length}, 돌아오지 못한 사람 ${rec.dead.length + rec.missing.length}.`);
   const touched = rec.back.length + rec.dead.length + rec.maimed.length + rec.missing.length;
   if (touched && realmOfPlace(here(g)) === 'leonia' && playerAge(g) >= 6 && !sceneQueued(g, 'aftermath_return')) queueScene(g, 'aftermath_return', { war: w.name, outcome, back: rec.back, dead: rec.dead, maimed: rec.maimed, missing: rec.missing });
 }
@@ -181,7 +181,7 @@ const OUTCOME = { win: '이겼다고들 한다', lose: '졌다', truce: '아무�
 defineScene('aftermath_return', {
   title: () => '돌아온 사람들',
   text: (g, s) => {
-    const parts = [`${s.war}이 끝났다. ${OUTCOME[s.outcome]}. 마을 어귀에 사람들이 모여 길 끝을 보았다.`];
+    const parts = [`${J(s.war, '이/가')} 끝났다. ${OUTCOME[s.outcome]}. 마을 어귀에 사람들이 모여 길 끝을 보았다.`];
     if (s.back.length) parts.push(`${s.back.join(', ')}. 살아서 돌아왔다. 말수가 줄었다.`);
     if (s.maimed.length) parts.push(`${s.maimed.join(', ')}. 돌아오긴 했다.`);
     if (s.dead.length) parts.push(`${s.dead.join(', ')}. 이름만 돌아왔다.`);
@@ -443,7 +443,7 @@ HOOKS.afterMonth.push((g) => {
   // 1) 전쟁이 시작되고 끝난다
   for (const [key, w] of Object.entries(WARS)) {
     const on = w.on(g);
-    if (on && !v.seen[key]) log(g, `${w.name}이 시작되었다.`);
+    if (on && !v.seen[key]) log(g, `${J(w.name, '이/가')} 시작되었다.`);
     if (on && r.chance(key === 'civil' ? 0.08 : 0.14)) draft(g, r, key);
     if (!on && v.seen[key]) warEnds(g, r, key);
     v.seen[key] = on;

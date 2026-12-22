@@ -285,7 +285,7 @@ defineScene('spy_job', {
     if (s.mission === 'extract') return `"${t}. ${short(s.foe)} 쪽 사람들이 먼저 닿기 전에 데려와야 하오." ${J(h, '은/는')} 마차 한 대와 다른 사람 이름의 통행증 두 장을 마련해 두었다.`;
     if (s.mission === 'rumor') return `"${t}. 주막 세 곳, 빨래터 하나, 대장간 하나. 내가 했다는 흔적 없이, 석 달 뒤 사람들이 저마다 자기가 처음 들었다고 믿게." ${J(h, '은/는')} 그렇게만 말했다.`;
     if (s.mission === 'watch') return `"${t}. 누구를 만나는지, 무엇을 들고 나가는지, 몇 시에 불을 끄는지. 한 달." 간단해 보이는 일이 제일 오래 걸린다.`;
-    return `${J(h, '은/는')} 오래 말이 없었다. "${t}가 있소. 우리 쪽 사람 다섯의 이름이 이미 저쪽에 넘어갔소. 여섯째가 되기 전에 입을 닫게 해야 하오. 방법은 당신이 고르시오." 나는 그 동료의 얼굴을 안다.`;
+    return `${J(h, '은/는')} 오래 말이 없었다. "${J(t, '이/가')} 있소. 우리 쪽 사람 다섯의 이름이 이미 저쪽에 넘어갔소. 여섯째가 되기 전에 입을 닫게 해야 하오. 방법은 당신이 고르시오." 나는 그 동료의 얼굴을 안다.`;
   },
   choices: (g, s) => {
     const v = V(g);
@@ -577,7 +577,7 @@ defineScene('spy_double', {
       deed(g, 'loyal', -12, '제 편을 팔고 남의 나라로 넘어갔다는 말이 돈다');
       chron(g, `${g.player.name}, ${oldName}의 명단을 들고 ${short(d.realm)} 쪽으로 넘어가다.`, 60);
       log(g, `${oldName}의 명단을 넘기고 ${d.name}${jo(d.name, '이/가')} 되었다.`);
-      past(g, `${oldName}을 배신함`);
+      past(g, `${J(oldName, '을/를')} 배신함`);
       return `명단은 얇았다. 이름 스물셋. 그중 넷은 내가 얼굴을 안다. 은화 마흔 닢을 받았다. 그 주에 ${oldName}의 연락 장소 셋이 털렸다는 소문이 돌았다. 이제 그들은 누가 팔았는지 안다.`;
     }
     heat(g, 18); stress(g, 10);
@@ -619,7 +619,7 @@ defineScene('spy_leave', {
   resolve(g, rng, s, i) {
     const v = V(g), o = v.org;
     if (!ready(g) || !o) return '나가는 문 이야기는 흐지부지되었다.';
-    const free = (text) => { v.tally.quit += 1; v.legacy = o.name; log(g, `${o.name}을 떠났다.`); past(g, `${o.name}을 떠남`); v.org = null; v.dbl = null; return text; };
+    const free = (text) => { v.tally.quit += 1; v.legacy = o.name; log(g, `${J(o.name, '을/를')} 떠났다.`); past(g, `${J(o.name, '을/를')} 떠남`); v.org = null; v.dbl = null; return text; };
     if (o.known < 25) {
       if (i === 0) return free('그는 장갑을 끼고 일어났다. 문 앞에서 돌아보더니 말했다. "운이 좋은 겁니다." 무슨 뜻인지는 묻지 않았다.');
       return '"그럼 다음 달에 봅시다." 아무 일도 없었던 듯 그는 다음 일을 설명하기 시작했다.';
@@ -728,7 +728,7 @@ HOOKS.afterMonth.push((g) => {
     if (v.hunt.level < 5 || gone) { log(g, gone ? `${v.hunt.name}의 가문이 무너졌다. 쫓던 손도 사라졌다.` : `${v.hunt.name}${jo(v.hunt.name, '이/가')} 더는 나를 찾지 않는 것 같다.`); v.hunt = null; }
   }
   const o = v.org;
-  if (o && !orgAlive(g, o)) { log(g, `${o.name}의 주인 가문이 무너졌다. 조직도 흩어졌다.`); past(g, `${o.name}이 흩어짐`); v.legacy = o.name; v.org = null; v.dbl = null; }
+  if (o && !orgAlive(g, o)) { log(g, `${o.name}의 주인 가문이 무너졌다. 조직도 흩어졌다.`); past(g, `${J(o.name, '이/가')} 흩어짐`); v.legacy = o.name; v.org = null; v.dbl = null; }
   if (v.org && v.org.rank >= 1 && g.date.month % 3 === 0 && !g.bondage?.slave) g.player.money += v.org.rank;
   if (v.dbl) v.dbl.trust = clamp(v.dbl.trust - 0.3, 0, 100);
   if (!ready(g) || now - v.sceneAt < 3) return;

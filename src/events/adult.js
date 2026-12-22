@@ -40,6 +40,7 @@ EVENTS.push(
   {
     id: 'adult_leave_home', once: true,
     cond: (g) => age(g) >= 15 && age(g) <= 18 && flag(g, 'adult'),
+    fit: { place: ['ern'] },
     chance: () => 0.06, weight: 50,
     title: '마을 밖의 길',
     text: () => '마을 어귀 이정표 앞에 섰다. 북쪽은 하르펜, 그 너머는 왕도 레오카스트. 남쪽은 바다와 자유도시들. 여기서 늙어 죽을 수도 있고, 저 길 중 하나를 걸을 수도 있다.',
@@ -91,7 +92,7 @@ EVENTS.push(
     cond: (g) => age(g) >= 16 && money(g) < 10,
     chance: () => 0.025, weight: 45,
     title: '쉬운 돈',
-    text: () => '하르펜에서 온 남자가 친절하게 웃는다. "은화 서른 닢, 지금 바로. 갚는 건 여섯 달 뒤에 마흔 닢. 서류도 필요 없소." 소매 끝으로 검은 장갑이 보인다.',
+    text: (g) => `${(g.life?.place ?? 'ern') === 'harfen' ? '왕도 말씨를 쓰는' : '하르펜에서 온'} 남자가 친절하게 웃는다. "은화 서른 닢, 지금 바로. 갚는 건 여섯 달 뒤에 마흔 닢. 서류도 필요 없소." 소매 끝으로 검은 장갑이 보인다.`,
     choices: [
       { label: '빌린다', run: (g) => { g.player.money += 30; startChain(g, 'loan', 1, 6, { owe: 40 }); setFlag(g, 'black_glove_debtor'); return '은화 서른이 손에 떨어졌다. 남자가 장부에 내 이름을 적으며 말했다. "여섯 달 뒤에 봅시다. 꼭."'; } },
       { label: '거절한다', run: () => '"마음 바뀌면 여관에 말 남기시오." 남자는 웃음을 거두지 않았다.' },

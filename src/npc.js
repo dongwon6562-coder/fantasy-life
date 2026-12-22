@@ -56,7 +56,7 @@ export function freshName(name, sex, taken) {
   for (let k = 1; k < pool.length; k++) { const c = pool[(i0 + k * 7) % pool.length]; if (!taken.has(c)) return c; }
   return name;
 }
-const namesAt = (people, place) => new Set(people.filter((x) => x.alive && !x.away && (x.place ?? 'ern') === place).map((x) => x.name));
+export const namesAt = (people, place) => new Set(people.filter((x) => x.alive && !x.away && (x.place ?? 'ern') === place).map((x) => x.name));
 
 export const ageYears = (p) => Math.floor(p.ageMonths / 12);
 // 몸 나이: 오래 사는 종족은 천천히 늙는다 (src/races/가 바꾼다). 늙음·죽음·출산은 이 값을 쓴다.

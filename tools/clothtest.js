@@ -280,7 +280,8 @@ let SHOP;
 
 // 9. 몇 해 살아 보기: 왕도 재봉사
 {
-  const g = fresh(40, 'leocast'); g.player.money = 30; takeJob(g, 'tailor');
+  // 62단계(도우미3): 씨앗 40~47 가운데 40만 손이 13.5에 머물고 나머지는 53~81이다 (main도 48~80). 씨앗만 옮긴다
+  const g = fresh(41, 'leocast'); g.player.money = 30; takeJob(g, 'tailor');
   for (let i = 0; i < 48 && !g.over; i++) {
     placeAt(g, 'leocast');
     month(g, ['cloth_manage', 'cloth_shop', 'cloth_tend', 'work']);

@@ -83,7 +83,7 @@ function buy(g, kind) {
     return kind;
   }
   if (kind === 'up') { recOf(g, pl).kind = 'house'; homeOf(g, pl).cond = Math.max(homeOf(g, pl).cond, 75); logHouse(g, `${placeName(pl)}의 작은 집을 늘려 제대로 된 집으로 만들었다.`); return kind; }
-  if (kind === 'grow') { const e = homeOf(g, pl); e.level += 1; logHouse(g, `${placeName(pl)}의 집을 ${HOME_LEVELS[e.level]}으로 넓혔다.`); if (e.level === 2) chron(g, `${g.player.name}, ${placeName(pl)}에 저택을 짓다.`, 40); return kind; }
+  if (kind === 'grow') { const e = homeOf(g, pl); e.level += 1; logHouse(g, `${placeName(pl)}의 집을 ${J(HOME_LEVELS[e.level], '으로/로')} 넓혔다.`); if (e.level === 2) chron(g, `${g.player.name}, ${placeName(pl)}에 저택을 짓다.`, 40); return kind; }
   return null;
 }
 
@@ -162,7 +162,7 @@ defineScene('hs_offer', {
       if (!o.can) continue;
       if (o.kind === 'rent') out.push({ label: `셋방이라도 얻는다 (보증금 ${o.price}닢, 달마다 ${o.monthly}닢)`, key: 'rent' });
       else if (o.kind === 'up') out.push({ label: `작은 집을 늘려 집으로 만든다 (은화 ${o.price}닢)`, key: 'up' });
-      else if (o.kind === 'grow') out.push({ label: `${o.word}으로 넓힌다 (은화 ${o.price}닢)`, key: 'grow' });
+      else if (o.kind === 'grow') out.push({ label: `${J(o.word, '으로/로')} 넓힌다 (은화 ${o.price}닢)`, key: 'grow' });
       else out.push({ label: `${J(o.word, '을/를')} 산다 (은화 ${o.price}닢)`, key: o.kind });
     }
     // 사는 쪽을 먼저 (셋방은 맨 뒤 앞)
@@ -179,7 +179,7 @@ defineScene('hs_offer', {
     stress(g, -10);
     if (done === 'rent') return '여관 짐을 싸서 골목 안쪽 셋방으로 옮겼다. 내 문고리가 생겼다. 작은 것이 이렇게 다르다.';
     if (done === 'up') { note(g, `${placeName(pl)}의 작은 집을 늘렸다.`); return '목수들이 석 달을 드나들었다. 방이 둘 늘고 지붕이 높아졌다. 이제 손님이 와도 재울 데가 있다.'; }
-    if (done === 'grow') { note(g, `${placeName(pl)}의 집을 넓혔다.`); return `담을 트고 마당을 넓혔다. ${kindWord(g, pl)}이 되었다. 지나가는 사람들이 한 번씩 대문을 올려다본다.`; }
+    if (done === 'grow') { note(g, `${placeName(pl)}의 집을 넓혔다.`); return `담을 트고 마당을 넓혔다. ${J(kindWord(g, pl), '이/가')} 되었다. 지나가는 사람들이 한 번씩 대문을 올려다본다.`; }
     note(g, `${placeName(pl)}에 내 ${done === 'small' ? '작은 집' : '집'}을 마련했다. 방값이 나가지 않는다.`);
     const paid = s.paid >= 60 ? ` ${s.paid}닢을 방값으로 흘려보낸 세월이 끝났다.` : '';
     return `${done === 'small' ? '방 둘에 부엌 하나. 작지만 내 것이다.' : '대문 열쇠가 손바닥에 묵직했다.'} 첫날 밤은 잠이 오지 않아 빈방을 몇 번이나 서성였다.${paid} 이 집은 자식에게 물려줄 수 있다.`;

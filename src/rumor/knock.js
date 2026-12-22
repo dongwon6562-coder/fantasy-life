@@ -118,7 +118,7 @@ HOOKS.afterActions.push((g, rng, results) => {
   for (const r of results ?? []) if (r?.id && !r.skip) k.done[prefixOf(r.id)] = 1;
 });
 
-const can = (g, a) => { try { return !!a?.available?.(g); } catch { return false; } };
+const can = (g, a) => { try { return !!a?.available?.(g) && !a.block?.(g); } catch { return false; } };
 /** 지금 두드릴 만한 문: 손대지 않은 갈래의, 지금 할 수 있는 할 일 (갈래마다 하나: 글이 붙은 할 일이 되면 그것) */
 export function doorsFor(g) {
   const k = K(g), by = new Map();

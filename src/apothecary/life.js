@@ -48,7 +48,7 @@ ACTIONS.push({
     if (rng.chance(0.05)) { g.player.injuries.push({ name: '벌레 물린 팔', months: 1 }); extra = ' 덤불 속에서 무언가에 팔을 물렸다. 퉁퉁 부었다.'; }
     const k = learn(g, 1.3);
     const id0 = kinds[0];
-    return `${HERBS[id0].line} ${got.join(', ')}을 캐서 그늘에 매달았다.${first ? ' 늙은 약초꾼들에게 어깨너머로 배운 처방 둘(열내림 달임, 상처 고약)을 이제 내 손으로 지을 수 있다.' : ''}${extra}${k}`;
+    return `${HERBS[id0].line} ${J(got.join(', '), '을/를')} 캐서 그늘에 매달았다.${first ? ' 늙은 약초꾼들에게 어깨너머로 배운 처방 둘(열내림 달임, 상처 고약)을 이제 내 손으로 지을 수 있다.' : ''}${extra}${k}`;
   },
 });
 

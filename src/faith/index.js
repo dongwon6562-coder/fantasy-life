@@ -18,6 +18,7 @@ import { isJailed, jail, addNotoriety, notoriety } from '../crime.js';
 import { realmOf, realmState, REALMS, setBorderExtra } from '../realms/index.js';
 import { raceOf, playerRace } from '../races/index.js';
 import { GODS, GOD_IDS, OPEN_GODS, HIGH_RANKS, SECTS, PILGRIM, FEASTS, HERESY, DAWN_RANKS, DAWN_CITIES } from './data.js';
+import { feastSeen, feastMark } from '../fit.js';
 
 export { GODS, FEASTS, SECTS };
 const mi = (g) => g.date.year * 12 + g.date.month;
@@ -211,7 +212,7 @@ const PRAY = {
   },
   earth: {
     young: ['할머니를 따라 밭고랑에 우유를 조금 부었다. 사제님한테는 비밀이라고 했다.'],
-    low: ['밭에 나가기 전에 흙을 한 줌 쥐었다가 놓았다.'],
+    low: ['일을 나서기 전에 흙을 한 줌 쥐었다가 놓았다.'],
     mid: ['돌 제단에 보리 한 줌을 올리고 올해의 비를 빌었다.', '맨발로 밭을 걸었다. 발바닥으로 땅의 기분을 듣는다고 할머니는 말했었다.'],
     high: ['땅에 이마를 대고 오래 엎드려 있었다. 어머니의 심장 소리가 들렸다.'],
   },
@@ -310,6 +311,8 @@ ACTIONS.push({
     const fe = feastNow(g);
     if (!fe || f.feasts[fe.id] === g.date.year) return '축일은 이미 지냈다.';
     f.feasts[fe.id] = g.date.year;
+    const again = feastSeen(g, fe.name); // 광장에서 이미 지낸 날이면 처음부터 다시 풀지 않는다
+    feastMark(g, fe.name);
     stress(g, -12); believe(g, 5);
     f.prayedAt = mi(g);
     for (const id of g.player.familyIds) { const p = byId(g, id); if (p?.alive && !p.isPlayer) p.affection = Math.min(100, p.affection + 2); }
@@ -321,7 +324,7 @@ ACTIONS.push({
       extra = gone.length ? ` 문간에 등불을 걸고 ${gone.map((p) => p.name).join(', ')}의 이름을 불렀다.` : ' 문간에 등불을 걸었다. 아직 부를 이름이 많지 않다는 것이 다행이었다.';
       if (f.dawn) extra += ' 등불 하나는 다른 쪽을 향해 걸었다. 새벽의 형제들만 아는 표시다.';
     }
-    return `${fe.name}. ${fe.text}${extra}`;
+    return `${fe.name}. ${again ? '광장의 일이 끝난 뒤, 집에서 우리끼리 조용히 한 번 더 지냈다.' : fe.text}${extra}`;
   },
 });
 
@@ -744,7 +747,7 @@ ACTIONS.push({
     if (g.player.manaAwakened) g.player.mana = (g.player.mana ?? 0) + 1.5 + g.player.manaPotential * 2;
     const w = gainStat(g, 'wil', 0.4);
     let rank = '';
-    if (d.rank < 2 && d.rites >= [6, 18][d.rank]) { d.rank += 1; rank = ` 오늘부터 나는 ${DAWN_RANKS[d.rank]}다.`; note(g, `검은 새벽의 ${J(DAWN_RANKS[d.rank], '이/가')} 되었다.`); }
+    if (d.rank < 2 && d.rites >= [6, 18][d.rank]) { d.rank += 1; rank = ` 오늘부터 나는 ${J(DAWN_RANKS[d.rank], '이다/다')}.`; note(g, `검은 새벽의 ${J(DAWN_RANKS[d.rank], '이/가')} 되었다.`); }
     return `${rng.pick(['촛불 아홉 개 사이에서 검은 해의 기도문을 외웠다. 땅 밑에서 무언가가 대답하는 것 같았다.', '두건 쓴 사람들이 손목을 그어 피를 한 그릇에 모았다. 내 피도 섞였다. 따뜻했다.', '사도가 마신이 깨어나는 날의 이야기를 했다. 왕들이 무릎을 꿇고, 교황의 금관이 진창에 구른다.'])}${rank}${gains([up('의지', w), g.player.manaAwakened ? '마력 +' : null])}`;
   },
 });

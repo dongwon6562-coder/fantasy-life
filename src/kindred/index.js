@@ -22,6 +22,7 @@ import { setRace, raceOf, raceName } from '../races/index.js';
 import { bestie } from '../childhood/index.js';
 import { isJailed } from '../crime.js';
 import { KINDRED, NEW_JOBS, SLOW, HORN } from './data.js';
+import { seasonOf } from '../fit.js';
 
 /* ---------- 집안 고르기에 이어 붙인다 ---------- */
 for (const [k, v] of Object.entries(NEW_JOBS)) JOBS[k] ??= v;
@@ -255,7 +256,7 @@ defineScene('kd_horns', {
       const here = L(g).place; const away = Object.keys(PLACES[here]?.links ?? {}).filter((k) => PLACES[k] && !PLACES[k].hidden);
       if (away.length && !traveling(g)) { L(g).place = rng.pick(away); L(g).home = 'inn'; }
       st.horn = clamp(st.horn - 10, 0, 100); stress(g, 8);
-      note(g, `뿔을 들킬 뻔해 ${placeName(here)}을 떠났다.`);
+      note(g, `뿔을 들킬 뻔해 ${J(placeName(here), '을/를')} 떠났다.`);
       return `짐도 다 챙기지 못하고 나왔다. ${placeName(L(g).place)}에 닿아서야 두건 끈을 다시 맸다. 손이 아직 떨렸다.`;
     }
     st.revealed = true; st.horn = 100; stress(g, 12);
@@ -298,7 +299,7 @@ function monthTick(g) {
   }
   const o = O(g); if (!o) return;
   if (!busy && mi(g) - s.sceneAt >= 6) {
-    const sc = o.scenes.find((x) => !s.seen.includes(x.id) && age >= x.age[0] && age <= x.age[1] && openOf(g, x).length);
+    const sc = o.scenes.find((x) => !s.seen.includes(x.id) && (!x.season || x.season.includes(seasonOf(g.date.month))) && age >= x.age[0] && age <= x.age[1] && openOf(g, x).length);
     const late = sc && age >= sc.age[1];
     if (sc && (late || rng.chance(0.3))) { s.seen.push(sc.id); s.sceneAt = mi(g); queueScene(g, 'kd_child', { sid: sc.id }); return; }
     if (!s.want && age >= 18) { s.sceneAt = mi(g); queueScene(g, 'kd_want', { met: !!o.check(g, s) }); return; }

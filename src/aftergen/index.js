@@ -68,7 +68,7 @@ export function changedLines(g, s, who) {
   if (!s) return [];
   const out = [];
   const era = g.realm?.era ?? 0, here = L(g).place;
-  if (era > s.era) out.push(`${who} 때는 ${ERAS[s.era]?.name ?? '옛 시대'}였다. 이제는 ${ERAS[era]?.name ?? '새 시대'}다. ${eraTail(era)}.`);
+  if (era > s.era) out.push(`${who} 때는 ${ERAS[s.era]?.name ?? '옛 시대'}였다. 이제는 ${J(ERAS[era]?.name ?? '새 시대', '이다/다')}. ${eraTail(era)}.`);
   const fresh = inv(g).filter((id) => TECH[id] && !s.inv.includes(id));
   if (fresh.length) {
     const fld = fieldOfJob(g);
@@ -78,7 +78,7 @@ export function changedLines(g, s, who) {
     for (const id of pick) out.push(`${TECH[id].look}${TECH[id].field === fld ? ` ${FIELD_TAIL[fld]}` : ''}`);
   }
   if (s.ruler && rulerName(g) !== s.ruler) out.push(`왕좌의 주인도 바뀌었다. ${s.ruler} 대신 이제 ${rulerName(g)}의 이름으로 세금을 걷는다.`);
-  else if (s.lord && lordName(g) !== s.lord) out.push(`이 땅의 영주는 ${s.lord}에서 ${lordName(g)}로 바뀌었다.`);
+  else if (s.lord && lordName(g) !== s.lord) out.push(`이 땅의 영주는 ${s.lord}에서 ${J(lordName(g), '으로/로')} 바뀌었다.`);
   const war = atWar(g);
   if (war !== s.war) out.push(war ? `${who} 때는 칼 소리가 멀었는데, 지금은 전쟁 중이다.` : `${who} 때 이어지던 전쟁은 끝났다.`);
   const br = priceIndex(g) / Math.max(0.3, s.bread);

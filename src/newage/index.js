@@ -147,7 +147,7 @@ function richTick(g, rng) {
     if (s.old.length > 14) s.old.shift();
     if (fate === 'ruined') chron(g, `${on} 가문, 빚에 몰려 땅과 작위를 잃다.`, 50);
   }
-  chron(g, `${placeName(pl)}에서 ${T.RICH_TRADES[r.trade]}로 돈을 번 ${J(r.name, '이/가')} 옛 귀족만큼 부유해지다.`, 50);
+  chron(g, `${placeName(pl)}에서 ${J(T.RICH_TRADES[r.trade], '으로/로')} 돈을 번 ${J(r.name, '이/가')} 옛 귀족만큼 부유해지다.`, 50);
   // 오래된 부자는 기운다
   for (const x of activeRich(s)) if (g.date.year - x.y > 30 && rng.chance(0.15)) x.gone = true;
   if (rng.chance(0.5)) line(g, 'rich', pickFresh(g, rng, 'rich', T.RICH_LINE)(ctxW(g, rng, pl)));
@@ -343,11 +343,11 @@ defineScene('na_rich_offer', {
 });
 defineScene('na_noble_debt', {
   title: () => '돈으로 산 이름',
-  text: (g, s) => `${s.rich}의 대리인이 우리 집 빚 문서를 사들였다고 했다. 저택과 문장을 넘기면 빚을 지워 주겠다고. 아니면 그 집안 ${s.sex === 'f' ? '딸' : '아들'}과의 혼인으로 갚아도 된다고. 마석 방아 하나로 우리 가문 삼백 년보다 더 번 집안이다.`,
-  choices: () => [{ label: '저택과 문장을 넘긴다', key: 'sell' }, { label: '혼인으로 집안을 잇는다', key: 'wed' }, { label: '버틴다. 빚은 내가 갚는다', key: 'hold' }],
+  text: (g, s) => `${s.rich}의 대리인이 우리 집 빚 문서를 사들였다고 했다. 저택과 문장을 넘기면 빚을 지우고, 집값에서 남는 은화 250닢을 얹어 주겠다고. 아니면 그 집안 ${s.sex === 'f' ? '딸' : '아들'}과의 혼인으로 갚아도 된다고. 마석 방아 하나로 우리 가문 삼백 년보다 더 번 집안이다.`,
+  choices: () => [{ label: '저택과 문장을 넘긴다 (남는 집값 은화 250닢)', key: 'sell' }, { label: '혼인으로 집안을 잇는다', key: 'wed' }, { label: '버틴다. 빚은 내가 갚는다', key: 'hold' }],
   resolve(g, rng, s, key) {
     const st = S(g); st.me.done.noble = mi(g);
-    if (key === 'sell') { g.player.money += 250; L(g).renown = Math.max(0, (L(g).renown ?? 0) - 4); stress(g, 10); log(g, '집안 저택과 문장을 신흥 부자에게 넘겼다.'); chron(g, `${g.player.name}의 집안, 옛 저택과 문장을 ${s.rich}에 넘기다.`, 60); return '문장을 떼는 날 장인이 와서 망치질을 했다. 대문 위에 하얗게 남은 자국을 오래 보았다. 빚은 사라졌다. 이름도 반쯤 사라졌다.'; }
+    if (key === 'sell') { g.player.money += 250; L(g).renown = Math.max(0, (L(g).renown ?? 0) - 4); stress(g, 10); log(g, '집안 저택과 문장을 신흥 부자에게 넘기고 남는 집값 은화 250닢을 받았다.'); chron(g, `${g.player.name}의 집안, 옛 저택과 문장을 ${s.rich}에 넘기다.`, 60); return '문장을 떼는 날 장인이 와서 망치질을 했다. 대문 위에 하얗게 남은 자국을 오래 보았다. 빚은 사라졌다. 이름도 반쯤 사라졌다. 대리인이 집값에서 빚을 뺀 나머지라며 자루를 내려놓았다. 은화 250닢. 삼백 년이 한 손에 들렸다.'; }
     if (key === 'wed') { st.me.done.nobleWed = g.date.year; stress(g, 6); g.player.familyMoney = (g.player.familyMoney ?? 0) + 60; log(g, `${J(s.rich, '과/와')} 혼인 이야기를 받아들였다.`); return '혼약서에 이름을 적었다. 그쪽 아버지는 내 집안 족보를 액자에 넣어 걸겠다고 했다. 돈은 이름을 사고, 이름은 돈에 팔렸다. 둘 다 그걸 안다.'; }
     stress(g, 14); g.player.familyMoney = Math.max(0, (g.player.familyMoney ?? 0) - 20); deed(g, 'brave', 2, '빚에 눌려도 집안 이름을 팔지 않았다'); return '대리인을 돌려보냈다. 그날 밤 장부를 펴 놓고 새벽까지 셈을 했다. 몇 번을 해도 답은 같았다. 그래도 문장은 대문 위에 있다.';
   },
@@ -472,7 +472,7 @@ defineScene('na_hands', {
   title: () => '남는 손',
   text: (g, s) => (s.boss
     ? `${J(T.VTOOL[s.tool], '을/를')} 들이고 나니 올해는 일꾼 둘이 남는다. 둘 다 몇 해째 우리 밭에서 일한 사람이다. 장터 어귀에는 벌써 일거리 없는 사람들이 서 있다. 장부를 펴 보면 답은 하나다.`
-    : `올해 추수 품팔이 자리가 없다. ${J(T.VTOOL[s.tool], '을/를')} 들인 집들은 사람을 덜 부른다. 장터 어귀에 같은 처지의 사람이 열둘. 하르펜에 가면 일이 있다는 말이 돈다.`),
+    : `${g.date.month >= 8 && g.date.month <= 10 ? '올해 추수 품팔이' : '올해는 밭일 품팔이'} 자리가 없다. ${J(T.VTOOL[s.tool], '을/를')} 들인 집들은 사람을 덜 부른다. 장터 어귀에 같은 처지의 사람이 열둘. ${(g.life?.place ?? 'ern') === 'harfen' ? '왕도' : '하르펜'}에 가면 일이 있다는 말이 돈다.`),
   choices: (g, s) => (s.boss
     ? [{ label: '둘을 내보낸다', key: 'cut' }, { label: '그대로 둔다. 품삯은 내가 진다', key: 'keep' }, { label: '다른 집 일을 알아봐 준다', key: 'find' }]
     : [{ label: '하르펜으로 가서 일을 찾는다', key: 'go' }, { label: '새 연장 들인 집에 머리를 숙인다', key: 'bow' }, { label: '마을 회의에 따진다', key: 'speak' }]),
@@ -539,7 +539,7 @@ function playerTick(g, rng, o) {
     if (x && rng.chance(0.1)) return q('na_society', { sid: x.id, name: x.name, idea: x.idea });
   }
   if (o.hands && VILLAGES.includes(pl) && (s.holdout[pl] ?? 0) >= 20 && nextTool(g, pl) && (!done.village || mi(g) - done.village >= 48) && rng.chance(0.08)) return q('na_village', { pl, tool: nextTool(g, pl) });
-  if (o.hands && VILLAGES.includes(pl) && (s.hands[pl] ?? 0) >= 20 && age >= 18 && (!done.hands || mi(g) - done.hands >= 60) && rng.chance(0.07)) {
+  if (o.hands && VILLAGES.includes(pl) && (s.hands[pl] ?? 0) >= 20 && age >= 18 && g.date.month >= 3 && g.date.month <= 10 && (!done.hands || mi(g) - done.hands >= 60) && rng.chance(0.07)) {
     const boss = (g.player.skills.farming ?? 0) >= 25 && g.player.money >= 80 || !!g.farm?.fields;
     return q('na_hands', { pl, tool: toolIdOf(g, pl), boss });
   }

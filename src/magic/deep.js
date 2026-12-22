@@ -149,7 +149,7 @@ defineScene('sp_circle', {
   ],
   resolve(g, rng, s, key) {
     const m = magicState(g);
-    if (s.c >= 3) chron(g, `${g.player.name}, ${s.c}서클에 오르다.`, 25 + s.c * 6);
+    // 연대기에는 moments.js가 서클이 오른 달에 bigMoment로 적는다 (62단계)
     if (key === 'quiet') { gainStat(g, 'wil', 0.5); m.strain = Math.max(0, m.strain - 10); return '아무에게도 말하지 않았다. 밤새 새 원이 도는 소리를 들었다. 나만 아는 일이 하나 늘었다.'; }
     if (key === 'tell') { renown(g, s.c * 2); return s.c >= 3 ? '소문은 사흘 만에 고장 끝까지 갔다. 부탁하러 오는 사람과 시험해 보려는 사람이 함께 늘었다.' : '어머니가 부엌에서 나와 내 손을 오래 잡았다. 아버지는 아무 말 없이 술을 한 잔 따랐다.'; }
     gainSkill(g, 'magic', 1.2, 'int'); strainUp(g, 20);

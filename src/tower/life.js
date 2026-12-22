@@ -26,6 +26,7 @@ ACTIONS.push({
   id: 'tower_join', name: '마탑 문 두드리기', icon: 'magic',
   desc: '세레니아의 탑 가운데 하나에 견습 마도사로 들어가기를 청한다. 마력이 깨어 있고 술식을 조금은 다룰 줄 알아야 한다.',
   available: (g) => playerAge(g) >= 14 && free(g) && atTower(g) && !TS(g).member && g.player.manaAwakened && ((g.player.skills.magic ?? 0) >= 15 || cert(g) >= 1) && !banned(g),
+  block: (g) => ((TS(g).rejectAt ?? -99) > mi(g) ? `지난번 시험에 떨어져 ${TS(g).rejectAt - mi(g)}달 더 기다려야 한다` : null),
   run(g) {
     const T = TS(g);
     if (T.member) return '이미 탑의 사람이다.';
@@ -52,7 +53,7 @@ defineScene('tower_pick', {
     }
     const m = newMaster(g, rng, key);
     T.member = { tower: key, rank: cert(g) >= 2 ? 1 : 0, merit: 0, joined: mi(g), master: m, dutyAt: -1, away: 0 };
-    note(g, `세레니아 ${TOWERS[key].name}에 ${RANKS[T.member.rank]}로 들어갔다. 스승은 ${m.name}.`);
+    note(g, `세레니아 ${TOWERS[key].name}에 ${J(RANKS[T.member.rank], '으로/로')} 들어갔다. 스승은 ${m.name}.`);
     chron(g, `${g.player.name}, 세레니아 ${TOWERS[key].name}에 들다.`, 70);
     tlog(g, `${TOWERS[key].name}에 들어갔다.`);
     return `시험관이 고개를 끄덕였다. 그날 저녁 회색 로브 한 벌과 좁은 방 하나를 받았다. 스승은 ${m.circle}서클 마도사 ${m.name}. ${m.sex === 'f' ? '그녀' : '그'}는 내 손을 한참 보더니 말했다. "손은 쓸 만하군. 머리는 두고 보자."`;
@@ -108,7 +109,7 @@ export function promote(g) {
   L(g).renown = (L(g).renown ?? 0) + 3 + M.rank * 2;
   chron(g, `${g.player.name}, ${TOWERS[M.tower].name}의 ${RANKS[M.rank]}에 오르다.`, M.rank >= 3 ? 100 : 70);
   tlog(g, `${RANKS[M.rank]}에 올랐다.`);
-  return M.rank === 4 ? `탑의 원로들이 모여 나를 ${TOWERS[M.tower].name}의 탑주로 세웠다. 오백 년 동안 이 자리에 앉은 사람은 마흔 명이 되지 않는다.` : `탑의 원로들이 내 이름을 불렀다. 오늘부터 ${RANKS[M.rank]}다. 로브의 띠 색이 바뀌었다.`;
+  return M.rank === 4 ? `탑의 원로들이 모여 나를 ${TOWERS[M.tower].name}의 탑주로 세웠다. 오백 년 동안 이 자리에 앉은 사람은 마흔 명이 되지 않는다.` : `탑의 원로들이 내 이름을 불렀다. 오늘부터 ${J(RANKS[M.rank], '이다/다')}. 로브의 띠 색이 바뀌었다.`;
 }
 
 // ---------- 세레니아의 서클 공인 (5~6서클) ----------
@@ -142,6 +143,7 @@ ACTIONS.push({
   id: 'tower_craft', name: '마도구 만들기', icon: 'scroll',
   desc: '마석에 술식을 새겨 마도구를 만든다. 세레니아의 탑 공방이나 큰 도시의 마석 공방에서. 서클이 높을수록 만들 수 있는 것이 는다.',
   available: (g) => free(g) && CRAFT_PLACES.includes(here(g)) && g.player.manaAwakened && circleOf(g) >= 1 && ((g.player.skills.magic ?? 0) >= 20 || !!TS(g).member) && (here(g) !== 'serenia' || !!TS(g).member),
+  block: (g) => { const c = TS(g).craft; if (!c) return craftable(g).length ? null : '지금 서클로 만들 수 있는 마도구가 없다'; const n = Math.ceil(ITEMS[c.id].cost / ITEMS[c.id].work); return g.player.money < n ? `마석값 은화 ${n}닢이 없다` : null; },
   run(g, rng) {
     const T = TS(g);
     if (!T.craft) {

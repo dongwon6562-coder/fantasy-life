@@ -3,7 +3,7 @@ import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { rested, mark, seen } from '../fresh/index.js';
 import { gainSkill, gainStat, circleOf, playerAge } from '../game.js';
-import { L, defineScene, queueScene, sceneQueued, traveling, isAdult, note, chron, stress, tired, check } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, traveling, isAdult, note, chron, stress, tired, check, onlyLeave } from '../adventure/core.js';
 import { PLACES } from '../places.js';
 import { reportCrime, isJailed } from '../crime.js';
 import { J } from '../narrative/text.js';
@@ -52,6 +52,7 @@ ACTIONS.push({
   desc: '장터에서 개나 말, 매를 산다. 큰 고장에서는 군마를, 밀매 시장에서는 마수 새끼를 판다. 먹이 값이 달마다 든다.',
   // 48단계: 아이(10~14살)는 개 한 마리까지만. 예전엔 해마다 서너 번 장터에 가서 개를 몇 마리씩 들였다
   available: (g) => ownAge(g) && free(g) && !!SHOPS[here(g)] && alive(g).length < (isAdult(g) ? MAX_ANIMALS : 1) && !sceneQueued(g, 'beast_buy'),
+  block: (g) => (onlyLeave(g, 'beast_buy') ? (isAdult(g) ? '가장 싼 짐승을 살 돈도 없다' : SHOPS[here(g)].includes('dog') ? '강아지 살 돈이 없다' : '아이가 살 만한 짐승은 팔지 않는다') : null),
   run(g, rng) { queueScene(g, 'beast_buy'); return opener(g, 'beast_buy', rng); },
 });
 defineScene('beast_buy', {

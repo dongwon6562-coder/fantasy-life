@@ -17,7 +17,7 @@ import { HOOKS } from '../hooks.js';
 import { me, playerAge } from '../game.js';
 import { byId, fullName, has, ageYears, makePerson, living } from '../npc.js';
 import { PLACES } from '../places.js';
-import { L, defineScene, queueScene, sceneQueued, traveling, note, chron, tired, stress, spend, canSpend, check } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, traveling, note, chron, tired, stress, spend, canSpend, check, onlyLeave } from '../adventure/core.js';
 import { rel, remember, addAffinity } from '../relations.js';
 import { isJailed } from '../crime.js';
 import { deed, opinionAt } from '../repute/index.js';
@@ -181,6 +181,7 @@ ACTIONS.push({
   id: 'village_duty', name: '마을 일 맡기', icon: 'home',
   desc: '축제 주관, 다리 놓기, 우물 파기, 자경단, 곳간 채우기. 마을 사람들이 나를 얼굴은 아는 이웃쯤으로 여겨야 맡길 수 있다. 다 이룬 일은 고장에 오래 남는다.',
   available: (g) => ready(g) && playerAge(g) >= 18 && belongAt(g) >= 30 && !sceneQueued(g, 'village_task'),
+  block: (g) => (!activeProject(g) && onlyLeave(g, 'village_task') ? '마을 일을 맡아 댈 돈이 없다' : null),
   run(g, rng) {
     const pr = activeProject(g);
     if (pr) return workProject(g, rng, pr);
@@ -397,7 +398,7 @@ defineScene('village_election', {
         note(g, `${placeName(pl)}의 ${J(HEAD(pl), '이/가')} 되었다.`);
         log(g, `${J(HEAD(pl), '으로/로')} 뽑혔다.`);
         for (const p of cs) if (has(p, 'ambitious') || has(p, 'cruel')) addGrudge(g, p, 20, `${HEAD(pl)} 자리를 빼앗겼다`);
-        return `손이 하나둘 올라갔다. 세어 보니 내 쪽이 많았다. 이제 내가 ${placeName(pl)}의 ${HEAD(pl)}이다. 송사도, 세금도, 다리도, 다 내 일이다.`;
+        return `손이 하나둘 올라갔다. 세어 보니 내 쪽이 많았다. 이제 내가 ${placeName(pl)}의 ${J(HEAD(pl), '이다/다')}. 송사도, 세금도, 다리도, 다 내 일이다.`;
       }
       addBelong(g, -2);
       const w = cs[0];

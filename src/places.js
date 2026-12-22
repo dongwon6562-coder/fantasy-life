@@ -8,9 +8,10 @@ import { me, playerAge, gainStat, gainSkill, circleOf } from './game.js';
 import { makePerson, byId, fullName, ageYears } from './npc.js';
 import {
   L, defineScene, queueScene, sceneQueued, isAdult, traveling, note, chron, newsNow,
-  tired, stress, up, gains, spend, canSpend, check,
+  tired, stress, up, gains, spend, canSpend, check, lacks,
 } from './adventure/core.js';
 import { opener } from './narrative/openers.js';
+import { bindPlaces } from './narrative/setting.js';
 
 export const PLACES = {
   ern: {
@@ -52,6 +53,7 @@ export const PLACES = {
     hidden: true, // 개척단(src/domain/nation.js)으로만 갈 수 있다
   },
 };
+bindPlaces(PLACES);
 PLACES.harfen.links.gruental = 1;
 PLACES.verden.links.gruental = 1;
 PLACES.verden.links.estella = 4;
@@ -167,7 +169,7 @@ export function meetPlacePerson(g, place, role, affection = 10) {
 }
 
 /* ---------- 행동 제한: 마을 행동은 에른에서만, 길 위에서는 할 수 있는 게 적다 ---------- */
-const ERN_ONLY = new Set(['play', 'help_home', 'study', 'sword_father', 'sword_guard', 'magic_lesson', 'inn_kitchen', 'day_labor', 'wander']);
+const ERN_ONLY = new Set(['sword_father', 'sword_guard', 'magic_lesson', 'inn_kitchen', 'day_labor']); // 뛰어놀기·돌아다니기·글 배우기·집안일은 62단계부터 어디서나 (childhood/away.js)
 const ON_ROAD = new Set(['rest', 'meditate', 'train_body', 'on_road', 'at_sea', 'sea_deck']); // 바다 위의 행동은 src/sea/
 HOOKS.actionFilter.push((g, a) => {
   const life = L(g);
@@ -293,7 +295,8 @@ function arrive(g, rng, results) {
   if (to === 'ern' && g.player.familyIds.some((id) => byId(g, id)?.alive)) life.home = 'family';
   else if (life.houses.includes(to)) life.home = 'own';
   else life.home = 'inn';
-  const lines = [`${P.name}에 닿았다. ${P.desc}`];
+  // '에른에서 북쪽으로 사흘 길' 같은 말은 에른을 아는 사람에게만
+  const lines = [`${P.name}에 닿았다. ${bornIn(g) === 'ern' || L(g).gen > 1 ? P.desc : P.desc.replace(/^에른에서 [^.]*\. /, '')}`];
   // 재회: 에른을 떠났던 아는 사람을 낯선 도시에서 만난다
   const left = g.people.filter((p) => p.alive && p.away && p.known && !p.isPlayer && !p.place);
   if (to !== 'ern' && left.length && rng.chance(0.6)) {
@@ -430,6 +433,7 @@ ACTIONS.push(
     id: 'harfen_dojo', place: ['harfen'], name: '하르펜 검술 도장',
     desc: '성벽 아래 도장에서 강검류를 배운다. 한 달에 은화 3닢. 사범은 엄하다.',
     available: (g) => playerAge(g) >= 12,
+    block: (g) => lacks(g, 3, '수업료'),
     run(g, rng) {
       const f = fee(g, 3, '수업료가 없어 도장 문턱에서 돌아섰다.'); if (f) return f;
       tired(g, 18); stress(g, 6);
@@ -449,6 +453,7 @@ ACTIONS.push(
     id: 'harfen_library', place: ['harfen'], name: '성당 서고에서 공부',
     desc: '하르펜 성당 서고에서 책을 읽는다. 은화 1닢을 헌금하면 들여보내 준다.',
     available: (g) => playerAge(g) >= 10,
+    block: (g) => lacks(g, 1, '헌금할'),
     run(g, rng) {
       const f = fee(g, 1, '헌금할 동전이 없었다.'); if (f) return f;
       tired(g, 8);
@@ -481,6 +486,7 @@ ACTIONS.push(
     id: 'leocast_library', place: ['leocast'], name: '왕립 도서관',
     desc: '왕도의 왕립 도서관. 출입료 은화 3닢. 대륙의 역사와 마법 이론서가 있다.',
     available: (g) => playerAge(g) >= 12,
+    block: (g) => lacks(g, 3, '출입료'),
     run(g, rng) {
       const f = fee(g, 3, '출입료가 모자랐다. 문지기가 비켜 주지 않았다.'); if (f) return f;
       tired(g, 8);
@@ -499,6 +505,7 @@ ACTIONS.push(
     id: 'leocast_tower', place: ['leocast'], name: '마탑 강의 청강',
     desc: '왕도 마탑의 공개 강의를 듣는다. 은화 8닢. 서클을 이룬 사람만 들어갈 수 있다.',
     available: (g) => g.player.manaAwakened && circleOf(g) >= 1,
+    block: (g) => lacks(g, 8, '청강료'),
     run(g, rng) {
       const f = fee(g, 8, '청강료가 모자랐다.'); if (f) return f;
       tired(g, 14); stress(g, 8);
@@ -512,6 +519,7 @@ ACTIONS.push(
     id: 'leocast_dojo', place: ['leocast'], name: '유수류 도장',
     desc: '왕도의 유수류 도장. 흐르는 물처럼 받아 흘리는 검. 한 달에 은화 6닢.',
     available: (g) => playerAge(g) >= 13,
+    block: (g) => lacks(g, 6, '수업료'),
     run(g, rng) {
       const f = fee(g, 6, '수업료가 없었다. 왕도의 도장은 싸지 않다.'); if (f) return f;
       tired(g, 18); stress(g, 6);
@@ -550,6 +558,11 @@ ACTIONS.push(
     },
   },
 );
+
+// 태어난 고장. 글에서 '여기서 나고 자랐다'·'에른에서 북쪽으로'를 가를 때 본다 (옛 저장이면 모름 null)
+export const bornIn = (g) => L(g).born ?? null;
+HOOKS.afterMonth.push((g) => { if (L(g).born === undefined) L(g).born = playerAge(g) < 2 ? L(g).place : null; });
+HOOKS.heir.push((g) => { delete L(g).born; });
 
 // 15살이 되면 할 수 있는 일이 늘었다는 것을 알려 준다
 HOOKS.afterMonth.push((g) => {

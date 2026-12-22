@@ -3,6 +3,7 @@ import '../src/content.js';
 import { INVENTIONS } from '../src/history/powers.js';
 // 연구 점검: 연구실이 있는 곳에서만, 고르고, 한 달씩 품을 들여, 발명은 세상에 나오고(시대가 당겨짐) 새 물건은 손에 남는다.
 // 도용·노트 사기·늙은 손, 대 잇기와 예전 저장, 30년 흐름.
+import { ACTIONS } from '../src/actions.js';
 import { newGame, endMonth, availableActions, slotsFor, rngOf } from '../src/game.js';
 import { resolveEvent, EVENTS } from '../src/events.js';
 import { run as runHooks } from '../src/hooks.js';
@@ -110,8 +111,8 @@ const pickScene = (g, word) => {
   check(RS(g).project.prog < before && madeThings(g).length >= 1, '대 잇기 뒤 연구·물건이 맞지 않다');
   // 마탑은 공인 없이는 닫혀 있다
   L(g).place = 'serenia'; g.player.skills.magic = 5; g.magic.certified = 0;
-  endMonth(g, [{ id: 'research' }]);
-  check(g.lastResults.some((r) => /문지기/.test(r.text)), '공인 없이 마탑에 들어갔다');
+  // 62단계: 칸을 쓰고 문 앞에서 돌아서는 대신, 고르기 전에 까닭을 보여 준다
+  check(!availableActions(g).some((a) => a.id === 'research') && /공인/.test(ACTIONS.find((a) => a.id === 'research').block(g) ?? ''), '공인 없이 마탑에 들어갔다');
 }
 // 7) 예전 저장
 {

@@ -254,7 +254,7 @@ defineScene('court_patron', {
     for (const o of houses(g)) if (o.id !== h.id && o.side && h.side && o.side !== h.side) addFoe(g, o.id, 8);
     if (h.side && sideOpen(g) && !c.side) c.side = h.side;
     note(g, `${houseName(h)}의 사람이 되었다.`);
-    return `${h.head} ${h.title}이 내 손을 잡고 흔들었다. "${h.name}의 사람은 ${J(h.name, '이/가')} 지킨다." 그 말은 반대로도 읽힌다. ${h.name}가 무너지면 나도 함께 무너진다.`;
+    return `${h.head} ${J(h.title, '이/가')} 내 손을 잡고 흔들었다. "${h.name}의 사람은 ${J(h.name, '이/가')} 지킨다." 그 말은 반대로도 읽힌다. ${h.name}가 무너지면 나도 함께 무너진다.`;
   },
 });
 function pickSide(g, k) {
@@ -293,7 +293,7 @@ defineScene('court_marriage', {
     const out = [];
     const hs = houses(g).filter((h) => !c.marriages.some((m) => m.house === h.id) && h.power <= 30 + c.standing * 1.1).slice(0, 3);
     for (const h of hs) {
-      if (!me(g).spouseId && playerAge(g) <= 50) out.push({ label: `내가 ${houseName(h)}와 혼인한다 (지참금 은화 ${dowry(g, h)}닢)`, key: `me:${h.id}` });
+      if (!me(g).spouseId && playerAge(g) <= 50) out.push({ label: `내가 ${J(houseName(h), '과/와')} 혼인한다 (지참금 은화 ${dowry(g, h)}닢)`, key: `me:${h.id}` });
       const kid = matchableKids(g)[0];
       if (kid) out.push({ label: `${J(kid.name, '을/를')} ${houseName(h)}에 보낸다 (지참금 은화 ${Math.round(dowry(g, h) / 2)}닢)`, key: `kid:${h.id}` });
     }
@@ -360,7 +360,7 @@ defineScene('court_plot', {
     const c = C(g);
     if (!atCourt(g) || courtAccess(g)) return [];
     if (s.step === 'pick') {
-      const out = houses(g).filter((h) => !c.marriages.some((m) => m.house === h.id)).slice(0, 5).map((h) => ({ label: `${houseName(h)}를 노린다`, key: `h:${h.id}` }));
+      const out = houses(g).filter((h) => !c.marriages.some((m) => m.house === h.id)).slice(0, 5).map((h) => ({ label: `${J(houseName(h), '을/를')} 노린다`, key: `h:${h.id}` }));
       if (!out.length) return [];
       out.push({ label: '촛불을 끈다', key: 'no' });
       return out;
@@ -402,7 +402,7 @@ function runPlot(g, rng, id, kind) {
       return `${h.name}가의 마부를 은화로 샀다. 석 달 뒤 그가 쪽지를 가져왔다. ${what}. 이 종이 한 장이 칼보다 무겁다.`;
     }
     c.heat = clamp(c.heat + 15, 0, 100); addFoe(g, id, 20);
-    return `매수하려던 하인이 그날 밤 주인에게 모든 것을 털어놓았다. ${h.head} ${h.title}은 이제 내 이름을 안다.`;
+    return `매수하려던 하인이 그날 밤 주인에게 모든 것을 털어놓았다. ${h.head} ${J(h.title, '은/는')} 이제 내 이름을 안다.`;
   }
   if (kind === 'rumor') {
     if (check(rng, plotPower(g) + 5, guard - 10)) {
@@ -482,7 +482,7 @@ defineScene('court_strike', {
   title: (g, s) => `${houseById(g, s.house)?.name ?? '원수'}가의 반격`,
   text: (g, s) => {
     const h = houseById(g, s.house);
-    return h ? `${houseName(h)}가 움직였다. ${C(g).office >= 0 ? `어전 회의에서 ${J(h.head, '이/가')} 내 장부에 구멍이 있다고 고발했다.` : `${J(h.head, '이/가')} 연회에서 내 출신을 들먹이며 비웃었다. 웃음소리가 오래 이어졌다.`}` : '원수가 움직였다.';
+    return h ? `${J(houseName(h), '이/가')} 움직였다. ${C(g).office >= 0 ? `어전 회의에서 ${J(h.head, '이/가')} 내 장부에 구멍이 있다고 고발했다.` : `${J(h.head, '이/가')} 연회에서 내 출신을 들먹이며 비웃었다. 웃음소리가 오래 이어졌다.`}` : '원수가 움직였다.';
   },
   choices: (g, s) => {
     if (!houseById(g, s.house) || !atCourt(g)) return [];
@@ -537,7 +537,7 @@ defineScene('court_fall', {
     }
     if (key === 'blame') {
       const h = rng.pick(houses(g).filter((x) => x.id !== c.patron && x.id !== s.house));
-      if (h && check(rng, plotPower(g), 50)) { h.power = Math.max(5, h.power - 10); addFoe(g, h.id, 60); c.heat = Math.max(0, c.heat - 40); chron(g, `${houseName(h)}가 음모의 배후로 몰려 궁정에서 쫓겨나다.`, 70); return `서류 묶음 속 날짜 몇 개를 ${houseName(h)}의 행적과 맞추어 보였다. 회의실의 눈길이 그쪽으로 옮겨 갔다. ${J(h.head, '은/는')} 끌려 나가며 나를 노려보았다.`; }
+      if (h && check(rng, plotPower(g), 50)) { h.power = Math.max(5, h.power - 10); addFoe(g, h.id, 60); c.heat = Math.max(0, c.heat - 40); chron(g, `${J(houseName(h), '이/가')} 음모의 배후로 몰려 궁정에서 쫓겨나다.`, 70); return `서류 묶음 속 날짜 몇 개를 ${houseName(h)}의 행적과 맞추어 보였다. 회의실의 눈길이 그쪽으로 옮겨 갔다. ${J(h.head, '은/는')} 끌려 나가며 나를 노려보았다.`; }
     }
     if (key === 'deny' && check(rng, g.player.stats.wil * 0.5 + g.player.stats.cha * 0.4, s.why === 'poison' ? 60 : 45)) { c.heat = Math.max(0, c.heat - 25); addStanding(g, -10); return '하나도 인정하지 않았다. 증거는 정황뿐이었다. 왕은 오래 나를 보다가 손을 저었다. 무죄. 하지만 궁정은 무죄를 믿지 않는다.'; }
     if (key === 'mercy') addFavor(g, 5);

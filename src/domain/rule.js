@@ -4,7 +4,7 @@ import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { J } from '../narrative/text.js';
 import { playerAge, gainStat, gainSkill } from '../game.js';
-import { L, defineScene, queueScene, sceneQueued, note, chron, tired, stress, check, spend, canSpend, isAdult, traveling, gains, up } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, note, chron, tired, stress, check, spend, canSpend, isAdult, traveling, gains, up, lacks } from '../adventure/core.js';
 import { PLACES } from '../places.js';
 import { eraOf, atWar } from '../world.js';
 import {
@@ -61,6 +61,7 @@ ACTIONS.push({
   desc: '왕도의 문장원에는 대가 끊긴 기사령이 매물로 나온다. 돈과 이름이 함께 있어야 한다.',
   place: 'leocast',
   available: (g) => isAdult(g) && !traveling(g) && L(g).place === 'leocast' && !D(g) && L(g).renown >= 30 && !sceneQueued(g, 'buy_title'),
+  block: (g) => lacks(g, TITLE_PRICE, '왕실에 바칠'),
   run(g) { queueScene(g, 'buy_title'); return '문장원 서기관에게 은밀히 말을 넣었다.'; },
 });
 
@@ -115,8 +116,8 @@ defineScene('domain_rule', {
     const d = D(g);
     if (!d) return '';
     tired(g, 5);
-    if (key === 'tax_down') { d.tax -= 1; d.morale = clamp(d.morale + 3, 0, 100); return `${TAX_NAMES[d.tax]}으로 내린다고 포고했다. 장터에서 누군가 내 이름을 부르며 잔을 들었다.`; }
-    if (key === 'tax_up') { d.tax += 1; d.morale = clamp(d.morale - 4, 0, 100); return `${TAX_NAMES[d.tax]}으로 올렸다. 세리가 돌기 시작하자 집집마다 문이 닫혔다.`; }
+    if (key === 'tax_down') { d.tax -= 1; d.morale = clamp(d.morale + 3, 0, 100); return `${J(TAX_NAMES[d.tax], '으로/로')} 내린다고 포고했다. 장터에서 누군가 내 이름을 부르며 잔을 들었다.`; }
+    if (key === 'tax_up') { d.tax += 1; d.morale = clamp(d.morale - 4, 0, 100); return `${J(TAX_NAMES[d.tax], '으로/로')} 올렸다. 세리가 돌기 시작하자 집집마다 문이 닫혔다.`; }
     if (key === 'tour') {
       tired(g, 10);
       const c = gainStat(g, 'cha', 0.6), w = gainSkill(g, 'letters', 0.4, 'int');
@@ -431,7 +432,7 @@ defineScene('domain_rank', {
     note(g, `${J(domainTitle(g), '이/가')} 되었다.`);
     return d.nation
       ? `광장에 깃발을 올리고 ${J(NATION_TITLES[s.to], '을/를')} 칭했다. 이웃의 왕들이 사신을 보낼지, 군대를 보낼지는 이제부터다.`
-      : `무릎을 꿇자 주군의 칼끝이 어깨에 닿았다. 이제 나는 ${d.name}의 ${TITLES[s.to]}이다. 문장에 새 관이 하나 얹혔다.`;
+      : `무릎을 꿇자 주군의 칼끝이 어깨에 닿았다. 이제 나는 ${d.name}의 ${J(TITLES[s.to], '이다/다')}. 문장에 새 관이 하나 얹혔다.`;
   },
 });
 

@@ -171,7 +171,7 @@ defineScene('sc_plan', {
   need: (g) => !SS(g).draft && topics(g).length > 0,
   title: () => '무엇을 쓸까',
   text: (g) => `책상 위에 모은 자료를 늘어놓았다. ${topics(g).map((t) => `${subjName(t.kind, t.subj)}(${KIND[t.kind].name}, 자료 ${t.n}/${t.need})`).join(', ')}. 자료가 모자란 것을 쓰면 빈 곳을 짐작으로 채우게 된다.`,
-  choices: (g) => [...topics(g).map((t, i) => ({ label: `${subjName(t.kind, t.subj)} ${KIND[t.kind].name}를 쓴다`, key: `t${i}` })), { label: '자료를 더 모은 뒤에 쓴다', key: 'later' }],
+  choices: (g) => [...topics(g).map((t, i) => ({ label: `${subjName(t.kind, t.subj)} ${J(KIND[t.kind].name, '을/를')} 쓴다`, key: `t${i}` })), { label: '자료를 더 모은 뒤에 쓴다', key: 'later' }],
   resolve(g, rng, s, key) {
     if (key === 'later') return '종이를 다시 묶어 두었다. 서두를 일이 아니다.';
     const t = topics(g)[+key.slice(1)];

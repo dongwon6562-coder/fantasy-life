@@ -8,7 +8,7 @@ import { HOOKS } from '../hooks.js';
 import { gainSkill } from '../game.js';
 import { PLACES } from '../places.js';
 import { registerJob, doWork } from '../jobs.js';
-import { L, defineScene, queueScene, sceneQueued, isAdult, traveling, note, chron, stress, gains, up } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, isAdult, traveling, note, chron, stress, gains, up, onlyLeave } from '../adventure/core.js';
 import { S, GOODS, PORTS, isPort, priceAt, sailing } from './core.js';
 
 /* ---------- 선원 일자리 ---------- */
@@ -64,7 +64,7 @@ defineScene('shipyard', {
   title: (g) => `${PLACES[L(g).place].name}의 조선소`,
   text: (g) => {
     const sh = S(g).ship;
-    if (sh) return `내 배 ${J(sh.name, '은/는')} ${SHIPS[sh.kind].name}이다. 선체는 ${sh.hull}/100. 달마다 선원 삯 은화 ${SHIPS[sh.kind].crew}닢이 나간다.${sh.unpaid ? ` 선원들에게 ${sh.unpaid}달 치 삯이 밀려 있다.` : ''}`;
+    if (sh) return `내 배 ${J(sh.name, '은/는')} ${J(SHIPS[sh.kind].name, '이다/다')}. 선체는 ${sh.hull}/100. 달마다 선원 삯 은화 ${SHIPS[sh.kind].crew}닢이 나간다.${sh.unpaid ? ` 선원들에게 ${sh.unpaid}달 치 삯이 밀려 있다.` : ''}`;
     return `목수들이 용골 위에 늑골을 세우고 있다. 조선소 주인이 내 손을 보며 물었다. "배를 몰 줄은 아시오?" (지금 뱃일 ${Math.floor(sailing(g))})`;
   },
   choices: (g) => {
@@ -154,6 +154,7 @@ ACTIONS.push({
   icon: 'coin',
   desc: '부두 시장에서 물건을 사서 배에 싣는다. 다른 항구에 닿으면 판다. 싸게 사서 비싸게 파는 것이 장사다.',
   available: (g) => isAdult(g) && !traveling(g) && isPort(L(g).place) && !sceneQueued(g, 'cargo'),
+  block: (g) => (!S(g).cargo && onlyLeave(g, 'cargo') ? '짐 하나 살 돈이 없다' : null),
   run(g) { queueScene(g, 'cargo'); return '부두 시장의 시세를 알아보았다.'; },
 });
 defineScene('cargo', {

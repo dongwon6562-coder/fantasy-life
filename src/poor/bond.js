@@ -151,7 +151,7 @@ HOOKS.afterMonth.push((g, rng) => {
       p.bond = null; p.fled += 1;
       reportCrime(g, 'fraud', b.place, { mult: 0.6 });
       deed(g, 'honest', -6, '빚 노역을 버리고 떠났다.');
-      logPoor(g, `${placeName(b.place)}의 ${BOND_KINDS[b.kind].name}을 버리고 떠났다.`);
+      logPoor(g, `${placeName(b.place)}의 ${J(BOND_KINDS[b.kind].name, '을/를')} 버리고 떠났다.`);
       note(g, `${placeName(b.place)}의 ${BOND_KINDS[b.kind].name}에 돌아가지 않았다. 도망친 빚 노예로 수배가 붙었다.`);
     }
     return;

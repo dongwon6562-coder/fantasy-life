@@ -123,7 +123,7 @@ const addBond = (g, id, n) => { const r = kinState(g).kids[id]; if (r) r.bond = 
 
 /* ---------- 장면: 내가 서자 ---------- */
 defineScene('bb_name', {
-  raw: true, // 아버지가 떠난 뒤에도 '아버지 성'은 아버지 성이다 (어머니 성이 둘 뜨던 것, 62단계)
+  ownParents: true, // 아버지가 떠난 뒤에도 '아버지 성'은 아버지 성이다 (어머니 성이 둘 뜨던 것, 62단계)
   title: () => '성 칸',
   text: (g, s) => `${s.where} 서기가 명부를 내밀었다. 이름 옆에 성 칸이 있다. "아버지 성을 적으시오." 뒤에 줄 선 사람들이 다 들린다. ${s.fa}의 성을 적으면 내일이면 ${s.rv ? `${s.rv}의 귀에` : '그 집 귀에'} 들어갈 것이다.`,
   choices: () => [{ label: '어머니 성을 적는다', key: 'mom' }, { label: '아버지 성을 적는다', key: 'dad' }, { label: '성 칸을 비우고 이름만 적는다', key: 'none' }],

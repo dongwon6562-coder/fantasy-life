@@ -52,6 +52,7 @@ const mi = (g) => g.date.year * 12 + g.date.month;
     r.king.diedAt = mi(g) - 1; const home = L(g).place; L(g).place = 'silverleaf';
     check(!ev('king_mourning').cond(g), '엘프 은잎 마을에서 레오니아 국상이 뜬다');
     L(g).place = home;
+    r.king.diedAt = mi(g) - 5; // 62단계(도우미3): 대관은 국상 달이 지난 뒤에 온다. 즉위보다 먼저 승하한 것으로 맞춘다
     r.succession = 'settled'; r.ruler = 'rudolf'; r.crownedAt = mi(g) - 2;
     check(ev('coronation').cond(g), '즉위 두 달 뒤 사면령이 안 뜬다');
     r.crownedAt = mi(g) - 30;

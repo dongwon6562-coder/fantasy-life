@@ -30,6 +30,7 @@ import { loveState } from '../love/index.js';
 import { courtState } from '../court/index.js';
 import { liveHouses, houseName } from '../history/nobles.js';
 import { M as mysteryOf, culpritOf } from '../mystery/index.js';
+import { seasonOf } from '../fit.js';
 
 const jo = (w, pair) => J(w, pair).slice(w.length);
 const mi = (g) => g.date.year * 12 + g.date.month;
@@ -247,7 +248,7 @@ function letterBody(g, l, p) {
   const where = pl ? placeName(pl) : '먼 데';
   const kids = p ? (p.childIds ?? []).filter((id) => byId(g, id)?.alive).length : 0;
   switch (l.lk) {
-    case 'need': return `"${greet(g, p)}. 부끄러운 말이지만, 올해 ${where} 살림이 많이 어렵네. 은화 ${l.need}닢만 있으면 겨울을 날 수 있겠어. 갚을 날은 꼭 오겠지." ${n}의 글씨가 흔들려 있다.`;
+    case 'need': return `"${greet(g, p)}. 부끄러운 말이지만, 올해 ${where} 살림이 많이 어렵네. 은화 ${l.need}닢만 있으면 ${['autumn', 'winter'].includes(seasonOf(wrote(l))) ? '겨울을' : '올해를'} 날 수 있겠어. 갚을 날은 꼭 오겠지." ${n}의 글씨가 흔들려 있다.`;
     case 'sick': return `"${greet(g, p)}. 요즘 기침이 멎지 않아. 의원은 걱정 말라는데, 얼굴은 그렇게 말하지 않더군. 혹시 모르니 쓴다. 잘 살아." ${n}의 편지는 평소보다 짧았다.`;
     case 'love': return `"${greet(g, p)}. 이런 편지를 써도 되는지 모르겠어. ${where}의 밤은 길고, 자꾸 그대 생각이 나." 종이에서 희미하게 향 냄새가 났다. ${J(n, '이/가')} 보낸 연서다.`;
     case 'wed': return `"${greet(g, p)}. 여기서 짝을 만나 살림을 차렸어.${kids === 1 ? ' 아이도 하나 생겼어.' : kids ? ` 아이가 ${['둘', '셋', '넷', '다섯', '여섯', '일곱'][Math.min(kids - 2, 5)]}이나 된다네.` : ''} 언젠가 한번 들러 줘." ${n}의 글씨가 웃고 있었다.`;
@@ -262,14 +263,17 @@ function letterBody(g, l, p) {
     }
   }
 }
+// 편지를 쓴 달. sent는 해*12+달이라 1을 빼고 센다 (전에는 한 달씩 밀렸다)
+const wrote = (l) => (((l.sent ?? 1) - 1) % 12) + 1;
+const LATE = { spring: '봄에 부친 편지가', summer: '여름에 부친 편지가', autumn: '가을에 부친 편지가', winter: '겨울에 부친 편지가' };
 // 편지 속 그쪽 형편: 보낸 달의 철과 세상 일을 안다 (30단계 헤드: 백 년 내내 '장터 물가가 또 올랐고, 지난달엔 큰비가 왔어'였다)
 function newsLine(g, l, n) {
-  const sent = l.sent ?? 0, m = (sent % 12) + 1, h = [...String(n) + sent].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+  const sent = l.sent ?? 0, m = wrote(l),  h = [...String(n) + sent].reduce((a, ch) => a + ch.charCodeAt(0), 0);
   const pick = (a) => a[h % a.length];
   if (g.world?.plague) return pick(['돌림병 소문에 장터가 한산해. 다들 문을 닫고 지내.', '이웃 마을에 병이 돈대. 우물물을 끓여 마시고 있어.']);
   if (g.world?.famine) return pick(['올해는 밀이 귀해서 다들 허리띠를 졸라매고 있어.', '빵값이 두 배가 됐어. 그래도 굶지는 않아.']);
-  const season = m <= 2 || m === 12 ? ['여긴 벌써 눈이 무릎까지 왔어. 장작 패느라 팔이 아파.', '겨울이 길어. 화롯가에서 이 편지를 쓴다.']
-    : m <= 5 ? ['밭에 씨를 다 뿌렸어. 올해는 비가 제때 와 주면 좋겠는데.', '들판에 꽃이 피었어. 그쪽도 봄이겠지.']
+  const season = m <= 2 || m === 12 ? ['여긴 눈이 무릎까지 왔어. 장작 패느라 팔이 아파.', '겨울이 길어. 화롯가에서 이 편지를 쓴다.']
+    : m <= 5 ? ['밭에 씨를 다 뿌렸어. 올해는 비가 제때 와 주면 좋겠는데.', '들판에 꽃이 피었어. 이 편지가 닿을 때도 봄이면 좋겠다.']
     : m <= 8 ? ['더위에 우물이 얕아졌어. 저녁마다 강가에 나가 앉아 있어.', '보리를 거둬들였어. 허리가 끊어질 것 같아.']
     : ['추수가 끝났어. 올해 곳간은 그럭저럭 찼어.', '잎이 지기 시작했어. 겨울 날 장작을 쌓아 두고 있어.'];
   return pick([...season, '일은 고되지만 밥은 먹고 산다.', '장터 물가가 또 올랐어. 소금값은 말도 마.']);
@@ -280,8 +284,10 @@ defineScene('letters_arrive', {
     const p = byId(g, s.from);
     const body = letterBody(g, s, p);
     if (s.dead) return `${body}\n봉투에 적힌 날짜는 ${s.months}달 전이다. 그 사이 ${J(s.name, '은/는')} 세상을 떠났다. 이 편지를 쓸 때는 살아 있었다.`;
+    // 몇 달 걸려 온 편지면 언제 쓴 것인지 먼저 말한다 (1월에 '추수가 끝났어'가 뜬금없지 않게)
+    const late = s.sent != null && seasonOf(wrote(s)) !== seasonOf(g.date.month) ? `${LATE[seasonOf(wrote(s))]} 이제야 닿았다.\n` : '';
     if (s.toOld) return `선대 앞으로 온 편지다. 부고를 듣지 못한 모양이다.\n${body}`;
-    return body;
+    return late + body;
   },
   choices: (g, s) => {
     const p = byId(g, s.from);

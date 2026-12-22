@@ -72,7 +72,7 @@ ACTIONS.push({
   available: (g) => { const pl = here(g); return grown(g) && free(g) && needsPermit(pl) && !hasPermit(g, pl) && !isKeeper(g, pl) && !woodOf(g, pl).ban && !barred(g, pl) && g.player.money >= fee(g, pl); },
   run(g) {
     const pl = here(g), n = fee(g, pl), me = M(g), a = WOODS[pl];
-    if (barred(g, pl)) return `${KEEPER_WORD[a.owner]}가 장부를 넘겨 보더니 내 이름에서 손가락을 멈추었다. "몰래 베다 걸린 사람한테는 허가를 안 내주오. ${Math.max(1, Math.ceil((me.barred[pl] - mi(g)) / 12))}해는 기다리시오."`;
+    if (barred(g, pl)) return `${J(KEEPER_WORD[a.owner], '이/가')} 장부를 넘겨 보더니 내 이름에서 손가락을 멈추었다. "몰래 베다 걸린 사람한테는 허가를 안 내주오. ${Math.max(1, Math.ceil((me.barred[pl] - mi(g)) / 12))}해는 기다리시오."`;
     if (g.player.money < n) return `${OWNER[a.owner]}의 장부 관리인이 값을 불렀다. 은화 ${n}닢. 주머니에 그만큼이 없었다.`;
     pay(g, n);
     me.permit[pl] = mi(g) + 12;
@@ -95,7 +95,7 @@ ACTIONS.push({
       sum += v; me.stock[k] = 0; parts.push(`${ITEM[k]} ${n}${ITEM_UNIT[k]}에 ${v}닢`);
     }
     g.player.money += sum; me.earned += sum;
-    flog(g, `${placeName(pl)} 장에서 ${parts.join(', ')}을 받았다.`);
+    flog(g, `${placeName(pl)} 장에서 ${J(parts.join(', '), '을/를')} 받았다.`);
     const m = g.date.month, st0 = parts.join(', ');
     const open = pick(rng, [
       `${placeName(pl)} 장터에 수레를 댔다.`,

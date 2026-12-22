@@ -11,6 +11,7 @@ import { playerAge, gainStat, gainSkill, circleOf } from '../game.js';
 import { L, defineScene, queueScene, sceneQueued, note, chron, stress, check, traveling, tired } from '../adventure/core.js';
 import { makeRng } from '../rng.js';
 import { isJailed } from '../crime.js';
+import { seasonOf } from '../fit.js';
 
 const mi = (g) => g.date.year * 12 + g.date.month;
 const here = (g) => L(g).place ?? 'ern';
@@ -76,14 +77,14 @@ export function noahInfo(g) {
 /* ---------- 조각 ---------- */
 defineScene('noah_sighting', {
   title: () => '얼음 해협 쪽의 사내',
-  text: () => '눈보라가 잠깐 걷힌 사이, 얼음 해협 쪽으로 혼자 걸어가는 사내를 보았다. 외투는 오래된 마탑식이었고 얼굴은 젊었다. 그런데 걸음걸이가 늙은이 같았다. 발자국이 눈에 거의 남지 않았다.',
+  text: (g) => `${seasonOf(g.date.month) === 'winter' ? '눈보라가 잠깐 걷힌 사이' : '해협의 안개가 잠깐 걷힌 사이'}, 얼음 해협 쪽으로 혼자 걸어가는 사내를 보았다. 외투는 오래된 마탑식이었고 얼굴은 젊었다. 그런데 걸음걸이가 늙은이 같았다. 발자국이 땅에 거의 남지 않았다.`,
   choices: (g) => (ready(g) && !V(g).clues.sighting ? [
     { key: 'follow', label: '뒤를 따라가 본다', hint: '추위가 매섭다' },
     { key: 'ask', label: '마을 늙은이들에게 묻는다', hint: '오래 산 사람들은 무언가 안다' },
     { key: 'no', label: '헛것이라 여긴다', hint: '' },
   ] : []),
   resolve(g, rng, s, k) {
-    if (!ready(g)) return '눈보라가 다시 몰아쳤다.';
+    if (!ready(g)) return '바람이 다시 몰아쳐 앞이 보이지 않았다.';
     if (k === 'no') return '눈을 비볐다. 아무도 없었다. 그날 밤 꿈에 그 걸음걸이가 나왔다.';
     addClue(g, 'sighting');
     if (k === 'follow') { tired(g, 15); stress(g, 4); return '반나절을 따라갔지만 발자국은 얼음 위에서 끊겼다. 끊긴 자리에 서리로 그린 일곱 개의 고리가 녹아 가고 있었다.'; }

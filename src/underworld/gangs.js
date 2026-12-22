@@ -92,16 +92,20 @@ ACTIONS.push({
   },
 });
 
+// 전에 이 조직에 몸담았나 (62단계: 손을 뗀 뒤 다시 들어가면서 처음 만난 듯하던 것)
+const wasIn = (g, id) => (me(g).history ?? []).some((h) => h.text === `${GANGS[id].name}에 들어갔다.` || h.text === `${GANGS[id].name}에 다시 들어갔다.`);
+
 defineScene('gang_offer', {
   title: (g, s) => GANGS[s.id].name,
   text: (g, s) => {
     const G = GANGS[s.id];
     const b = bossOf(g, s.id);
+    if (wasIn(g, s.id)) return `낯익은 연락책이었다. 술을 한 잔 따라 주고 한참 말이 없었다. "${b ? `${b.name} 형님도` : '위에서도'} 네가 나간 걸 안다. 돌아올 자리는 있다. 다만 맨 아래부터다. 예전 자리는 다른 놈이 앉았다."`;
     return `${G.desc} 연락책은 길게 말하지 않았다. "${b ? `${b.name} 형님이` : '위에서'} 너를 봤다. 쓸 만하면 쓰고, 아니면 잊는다. 첫 일은 간단하다. 시장 북쪽 창고에서 상자 하나를 옮기면 된다. 안을 열어 보지만 않으면."`;
   },
-  choices: () => [
-    { label: '받아들인다', key: 'join' },
-    { label: '조건을 묻는다', key: 'terms' },
+  choices: (g, s) => [
+    { label: wasIn(g, s.id) ? '다시 들어간다' : '받아들인다', key: 'join' },
+    ...(wasIn(g, s.id) ? [] : [{ label: '조건을 묻는다', key: 'terms' }]),
     { label: '거절한다', key: 'no' },
   ],
   resolve(g, rng, s, key) {
@@ -111,10 +115,12 @@ defineScene('gang_offer', {
     if (key === 'terms') {
       return '"벌이는 일한 만큼. 붙잡히면 우리가 빼낼 수도 있고, 아닐 수도 있다. 입을 열면 강에서 떠오른다. 그게 조건이다." 연락책은 다음에 다시 묻겠다며 일어섰다. (수소문하면 다시 만날 수 있다)';
     }
+    const back = wasIn(g, s.id);
     c.gang = { id: s.id, rank: 0, rep: 0, since: g.date.year };
     me(g).job = me(g).job === 'idle' || !me(g).job ? 'gang_member' : me(g).job;
-    note(g, `${G.name}에 들어갔다.`);
+    note(g, `${G.name}에 ${back ? '다시 ' : ''}들어갔다.`);
     addNotoriety(g, 2);
+    if (back) return `잔을 비우자 연락책이 ${s.id === 'glove' ? '서랍에서 검은 장갑 한 짝을 꺼내 탁자에 놓았다. 내가 벗어 두고 간 그 장갑이었다' : '내 손등의 낙인을 엄지로 한 번 눌러 보았다. 아직 그대로였다'}. "이번에는 오래 있어라."`;
     return `상자는 무거웠고, 안에서 쇳소리가 났다. 묻지 않았다. 일이 끝나자 연락책이 손등에 ${s.id === 'glove' ? '검은 가죽 장갑 한 짝' : '쥐 이빨 모양의 낙인'}을 쥐여 주었다. "이제 너도 ${G.name}의 식구다."`;
   },
 });
@@ -202,7 +208,7 @@ function checkPromotion(g) {
   if (next === 3) chron(g, `${g.player.name}, ${x.name}의 간부가 되다.`);
   return [
     '',
-    `연락책이 이제부터 너는 ${x.ranks[1]}이라고 했다. 몫이 커졌다.`,
+    `연락책이 이제부터 너는 ${J(x.ranks[1], '이라고/라고')} 했다. 몫이 커졌다.`,
     `${x.name}의 ${J(x.ranks[2], '이/가')} 되었다. 이제 손에 피를 묻히는 일도 맡는다.`,
     `${x.name}의 간부 자리에 앉았다. 구역 하나가 내 것이 되었다. 아래에서 올려다보는 눈들 중 몇은 내 자리를 노린다.`,
   ][next];
@@ -307,7 +313,7 @@ defineScene('gang_takeover', {
       if (b && g.player.skills.herbs >= 30 && rng.chance(0.55 + craftOf(g) / 300)) return becomeBoss(g, s.id, b, `${b.name}의 술잔에 독을 탔다. 다음 날 아침 그는 일어나지 못했다. 장례식에서 내가 관을 들었다.`);
       c.hostile[s.id] = true; c.gang = null;
       g.player.injuries.push({ name: '등에 꽂힌 칼자국', months: 4 });
-      return `${b ? b.name : '두목'}은 잔을 들지 않았다. 대신 내 뒤에 선 자들에게 고개를 끄덕였다. 피투성이로 수로를 기어 도망쳤다. 이제 ${J(G.name, '이/가')} 나를 쫓는다.`;
+      return `${J(b ? b.name : '두목', '은/는')} 잔을 들지 않았다. 대신 내 뒤에 선 자들에게 고개를 끄덕였다. 피투성이로 수로를 기어 도망쳤다. 이제 ${J(G.name, '이/가')} 나를 쫓는다.`;
     }
     const enc = { unit: 'thug', count: rng.int(2, 3), leader: 'bandit_chief', leaderName: b ? b.name : '두목', leaderPow: s.id === 'glove' ? 50 : 38 };
     const r = runFight(g, rng, { enc, reward: {} }, 'charge', { short: true });
@@ -409,7 +415,7 @@ HOOKS.afterNpc.push((g, rng, sim) => {
 
 defineScene('gang_rescue', {
   title: () => '창살 너머의 손',
-  text: (g, s) => `한밤중, 간수가 감방 문을 열어 놓고 등을 돌렸다. 복도 끝에서 ${s.id === 'glove' ? '검은 장갑을 낀' : '회색 두건을 쓴'} 손이 까딱였다. ${GANGS[s.id].name}이다. 따라 나가면 조직에 큰 빚을 지는 것이다.`,
+  text: (g, s) => `한밤중, 간수가 감방 문을 열어 놓고 등을 돌렸다. 복도 끝에서 ${s.id === 'glove' ? '검은 장갑을 낀' : '회색 두건을 쓴'} 손이 까딱였다. ${J(GANGS[s.id].name, '이다/다')}. 따라 나가면 조직에 큰 빚을 지는 것이다.`,
   choices: () => [{ label: '따라 나간다', key: 'go' }, { label: '남아서 형기를 채운다', key: 'stay' }],
   resolve(g, rng, s, key) {
     const c = C(g);

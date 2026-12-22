@@ -127,7 +127,7 @@ registerDuelEnd('noble', (g, rng, won, d) => {
   return '진검이 몸을 꿰뚫었다. 입회인들이 결투를 멈췄다. 목숨은 건졌지만, 오래 누워 있어야 할 것이다.';
 });
 registerDuelEnd('wanderer', (g, rng, won, d) => {
-  if (won) { setFlag(g, 'won_blade'); g.player.money += 8; return `떠돌이가 검을 풀어 내밀었다. "${d.ctx.school}를 이긴 촌뜨기라. 언젠가 십강 명단에서 네 이름을 보겠군." 검을 팔면 은화 여덟은 받을 것이다.`; }
+  if (won) { setFlag(g, 'won_blade'); g.player.money += 8; return `떠돌이가 검을 풀어 내밀었다. "${J(d.ctx.school, '을/를')} 이긴 촌뜨기라. 언젠가 십강 명단에서 네 이름을 보겠군." 검을 팔면 은화 여덟은 받을 것이다.`; }
   gainSkill(g, 'sword', 2.0, 'wil');
   return `떠돌이는 떠나지 않고 사흘을 머물며 ${d.ctx.school}의 기본을 보여 주었다. "지는 법을 아는 놈이 강해진다."`;
 });

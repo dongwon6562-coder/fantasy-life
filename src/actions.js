@@ -1,5 +1,6 @@
 // 한 달에 고르는 행동들. 나이, 집안, 마을 사람(스승)이 살아 있는지에 따라 할 수 있는 게 달라진다.
 // 결과는 짧은 장면 글로 돌려주고, 오른 수치는 끝의 괄호에 작게 붙인다.
+import { vacantWhy } from './townflow/vacant.js';
 import {
   playerAge, gainStat, gainSkill, family, me, circleOf,
 } from './game.js';
@@ -9,7 +10,9 @@ import { pickLine, moodLine, up, gains, join, J } from './narrative/text.js';
 import * as T from './narrative/actions-text.js';
 import { visitPerson, remember, meetMemory } from './relations.js';
 
-const findJob = (game, job) => living(game).find((p) => p.job === job && !p.isPlayer);
+// 62단계: 다른 고장으로 옮겨 간 사람이 이 마을에서 가르치거나 새로 알게 되지 않게, 같은 고장 사람만 본다
+const near = (game, p) => (p.place ?? 'ern') === (game.life?.place ?? 'ern');
+const findJob = (game, job) => living(game).find((p) => p.job === job && !p.isPlayer && near(game, p));
 const father = (game) => byId(game, game.player.familyIds[0]);
 const tired = (game, n) => { game.player.fatigue = Math.min(100, game.player.fatigue + n); };
 const stress = (game, n) => { game.player.stress = Math.max(0, Math.min(100, game.player.stress + n)); };
@@ -23,7 +26,7 @@ const pay = (game, n) => {
 const line = (g, rng, pool, extra) => pickLine(g, rng, pool, extra);
 
 function meetSomeone(game, rng, filter) {
-  const cands = living(game).filter((p) => !p.isPlayer && !p.known && filter(p));
+  const cands = living(game).filter((p) => !p.isPlayer && !p.known && near(game, p) && filter(p));
   if (!cands.length) return null;
   const p = rng.pick(cands);
   p.known = true;
@@ -36,7 +39,7 @@ export const ACTIONS = [
   {
     id: 'play',
     name: '뛰어놀기',
-    desc: '마을 아이들과 들판과 골목을 뛰어다닌다. 몸이 자라고 친구가 생긴다.',
+    desc: '동네 아이들과 어울려 뛰어다닌다. 몸이 자라고 친구가 생긴다.',
     available: (g) => playerAge(g) >= 3 && playerAge(g) < 13,
     run(g, rng) {
       tired(g, 8); stress(g, -12);
@@ -50,7 +53,7 @@ export const ACTIONS = [
         meetMemory(g, friend, '아이들 틈에서 처음 어울려 놀았다');
       } else {
         // 아는 또래와 놀면 정이 들거나, 경쟁심이 생긴다
-        const peers = living(g).filter((p) => p.known && !p.isPlayer && Math.abs(ageYears(p) - age) <= 2 && !g.player.familyIds.includes(p.id));
+        const peers = living(g).filter((p) => p.known && !p.isPlayer && near(g, p) && Math.abs(ageYears(p) - age) <= 2 && !g.player.familyIds.includes(p.id));
         const peer = peers.length && rng.chance(0.5) ? rng.pick(peers) : null;
         if (peer) extra = playWithPeer(g, rng, peer);
       }
@@ -83,10 +86,10 @@ export const ACTIONS = [
   },
   {
     id: 'study',
-    name: '예배당에서 글 배우기',
-    desc: '성광교 사제에게 글과 셈, 역사를 배운다. 한 달에 은화 1닢.',
-    available: (g) => playerAge(g) >= 6 && !!findJob(g, 'priest'),
-    block: (g) => (canPay(g, 1) ? null : '수업료 은화 1닢이 없다'),
+    name: '글 배우기',
+    desc: '예배당 사제나 그 고장에서 글을 아는 어른에게 글과 셈, 역사를 배운다. 한 달에 은화 1닢.',
+    available: (g) => playerAge(g) >= 6,
+    block: (g) => vacantWhy(g, 'priest') ?? (canPay(g, 1) ? null : '수업료 은화 1닢이 없다'),
     run(g, rng) {
       if (!pay(g, 1)) { stress(g, 4); return '수업료가 없어 예배당 문 앞에서 발길을 돌렸다. 안에서 아이들이 기도문 외는 소리가 들렸다.'; }
       tired(g, 8); stress(g, 5);
@@ -131,7 +134,8 @@ export const ACTIONS = [
     id: 'sword_guard',
     name: '경비대에게 검 배우기',
     desc: '마을 경비대원에게 실전 검술을 배운다. 한 달에 은화 2닢.',
-    available: (g) => playerAge(g) >= 9 && !!findJob(g, 'guard'),
+    available: (g) => playerAge(g) >= 9,
+    block: (g) => vacantWhy(g, 'guard') ?? (canPay(g, 2) ? null : '수업료 은화 2닢이 없다'),
     run(g, rng) {
       if (!pay(g, 2)) { stress(g, 4); return '돈이 모자랐다. 경비대원은 빈손을 보더니 말없이 고개를 저었다.'; }
       tired(g, 16); stress(g, 5);
@@ -162,6 +166,7 @@ export const ACTIONS = [
     name: '마법사에게 배우기',
     desc: '마을 변두리의 떠돌이 마법사에게 마법의 기초를 배운다. 한 달에 은화 3닢.',
     available: (g) => playerAge(g) >= 8 && g.player.manaAwakened && !!findJob(g, 'hedge_mage'),
+    block: (g) => (canPay(g, 3) ? null : '수업료 은화 3닢이 없다'),
     run(g, rng) {
       if (!pay(g, 3)) { stress(g, 4); return '수업료가 모자랐다. 오두막 문은 끝내 열리지 않았다.'; }
       tired(g, 12); stress(g, 6);
@@ -204,7 +209,8 @@ export const ACTIONS = [
     id: 'inn_kitchen',
     name: '여관 부엌 일',
     desc: '여관 부엌에서 감자를 깎고 냄비를 젓는다. 요리를 배우고 품삯을 받는다.',
-    available: (g) => playerAge(g) >= 10 && !!findJob(g, 'innkeeper'),
+    available: (g) => playerAge(g) >= 10,
+    block: (g) => vacantWhy(g, 'innkeeper'),
     run(g, rng) {
       tired(g, 14); stress(g, 4);
       const k = gainSkill(g, 'cooking', 1.8, 'sen'), sn = gainStat(g, 'sen', 0.3);
@@ -231,8 +237,8 @@ export const ACTIONS = [
   },
   {
     id: 'wander',
-    name: '마을 돌아다니기',
-    desc: '광장, 대장간, 방앗간을 기웃거리며 사람들을 만난다.',
+    name: '동네 돌아다니기',
+    desc: '골목과 일터를 기웃거리며 사람들을 만난다.',
     available: (g) => playerAge(g) >= 4,
     run(g, rng) {
       tired(g, 5); stress(g, -4);

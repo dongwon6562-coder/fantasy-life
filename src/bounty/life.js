@@ -2,7 +2,7 @@
 // 경쟁 사냥꾼, 내가 잡은 사람의 식구. 새 행동은 조합 지부가 있는 고장에서, 또는 쫓는 방이 있을 때만 보인다.
 import { ACTIONS } from '../actions.js';
 import { gainSkill, gainStat } from '../game.js';
-import { L, defineScene, queueScene, sceneQueued, note, tired, stress, check } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, note, tired, stress, check, lacksOwn } from '../adventure/core.js';
 import { playerPower } from '../adventure/combat.js';
 import { byId } from '../events/core.js';
 import { kill } from '../npc.js';
@@ -27,6 +27,7 @@ ACTIONS.push({
   id: 'bh_join', name: '현상금 사냥꾼 조합에 이름을 올린다', icon: 'chain',
   desc: '조합 지부에서 은화 다섯 닢을 내고 명부에 이름을 올린다. 게시판의 방을 떼어 사람을 쫓고 상금을 받는다. 쫓기는 몸이면 받아 주지 않는다.',
   available: (g) => grown(g) && free(g) && !isMember(g) && !!hallAt(here(g)) && !wanted(g) && playerPower(g) >= 12 && (M(g).quitAt == null || mi(g) - M(g).quitAt >= 24),
+  block: (g) => lacksOwn(g, 5, '명부에 올릴'),
   run(g) {
     const me = M(g);
     if (g.player.money < 5) return '창구 서기가 손을 내밀었다. 은화 다섯 닢이 없었다. "돈이 생기면 다시 오시오."';

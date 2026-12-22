@@ -171,7 +171,7 @@ const SPOUSE_LINES = [
 ACTIONS.push({
   id: 'love_spouse', name: '배우자와 시간 보내기', icon: 'home',
   desc: '배우자와 함께 지낸다. 기분이 풀리고 정이 깊어진다. 오래 소홀하면 서운함이 쌓인다.',
-  available: (g) => ready(g) && !!spouseP(g),
+  available: (g) => ready(g) && !!spouseP(g) && !!V(g).spouse,
   run(g, rng) {
     const p = spouseP(g);
     const s = V(g).spouse;

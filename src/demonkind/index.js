@@ -325,7 +325,7 @@ defineScene('dk_rank', {
     const up = () => { st.rank = Math.min(st.rank, to); st.favor = clamp(st.favor + 8, 0, 100); L(g).renown = (L(g).renown ?? 0) + (to <= 1 ? 8 : 4); chron(g, `${g.player.name}, ${J(title, '이/가')} 되다.`, to <= 1 ? 12 : 6); log(g, `${title}에 올랐다`); };
     if (key === 'duel') {
       const dc = to <= 1 ? 95 : 72;
-      if (check(rng, (sk.sword ?? 0) + (sk.magic ?? 0) / 2 + P.stats.str + P.stats.wil / 2, dc)) { up(); return `뿔과 뿔이 부딪는 소리가 골짜기에 울렸다. 상대가 먼저 뿔을 숙였다. 피는 많이 흘리지 않았다. 마족의 겨룸은 누가 먼저 고개가 아니라 뿔을 숙이느냐로 끝난다. 오늘부터 나는 ${title}이다.`; }
+      if (check(rng, (sk.sword ?? 0) + (sk.magic ?? 0) / 2 + P.stats.str + P.stats.wil / 2, dc)) { up(); return `뿔과 뿔이 부딪는 소리가 골짜기에 울렸다. 상대가 먼저 뿔을 숙였다. 피는 많이 흘리지 않았다. 마족의 겨룸은 누가 먼저 고개가 아니라 뿔을 숙이느냐로 끝난다. 오늘부터 나는 ${J(title, '이다/다')}.`; }
       P.injuries.push({ name: '서열 다툼의 상처', months: 2 }); stress(g, 10); st.favor = clamp(st.favor - 3, 0, 100);
       return '상대의 칼이 내 뿔 끝을 깎았다. 내가 먼저 숙였다. 지켜보던 이들이 조용히 흩어졌다. 진 것은 부끄러운 일이 아니다. 다만 다음 기회는 몇 해 뒤다.';
     }
@@ -362,7 +362,7 @@ defineScene('dk_war', {
     if (key === 'turn') {
       const old = st.lord; st.lord = otherLord(old, s); st.favor = 15; st.rank = Math.max(st.rank, 3);
       aff(father(g), -15); stress(g, 10); L(g).notoriety = (L(g).notoriety ?? 0) + 2;
-      note(g, `${lordName(old)}을 떠나 ${J(lordName(st.lord), '을/를')} 섬기기로 했다.`); chron(g, `${g.player.name}, ${lordName(old)}에게서 ${lordName(st.lord)}에게로 넘어가다.`, 8); log(g, `${lordName(st.lord)} 쪽으로 넘어갔다`);
+      note(g, `${J(lordName(old), '을/를')} 떠나 ${J(lordName(st.lord), '을/를')} 섬기기로 했다.`); chron(g, `${g.player.name}, ${lordName(old)}에게서 ${lordName(st.lord)}에게로 넘어가다.`, 8); log(g, `${lordName(st.lord)} 쪽으로 넘어갔다`);
       return '밤에 골짜기를 건넜다. 저쪽 백인장이 소금을 내밀었다. 받았다. 서열은 다시 바닥부터다. 아버지에게서 온 편지는 열어 보지 않았다.';
     }
     st.favor = clamp(st.favor - 8, 0, 100); stress(g, 4); log(g, '마왕 사이 다툼: 빠졌다');
@@ -434,7 +434,7 @@ defineScene('dk_banned', {
       const at = here(g);
       const away = Object.keys(PLACES[at]?.links ?? {}).filter((p) => PLACES[p] && (!PLACES[p].hidden || PLACES[p].open?.(g)));
       if (away.length && !traveling(g)) { away.sort((a, b) => (inDemonLand(b) ? 1 : 0) - (inDemonLand(a) ? 1 : 0)); L(g).place = away[0]; L(g).home = 'inn'; }
-      stress(g, 8); note(g, `마족이라 쫓겨 ${placeName(at)}을 떠났다.`);
+      stress(g, 8); note(g, `마족이라 쫓겨 ${J(placeName(at), '을/를')} 떠났다.`);
       return `짐 반은 두고 나왔다. ${placeName(L(g).place)}에 닿아서야 숨을 골랐다. 뒤를 돌아보면 아직도 종소리가 들리는 것 같다.`;
     }
     if (key === 'stand') {

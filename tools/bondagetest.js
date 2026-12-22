@@ -295,8 +295,8 @@ function slave(seed, place = 'saltmare', opts = {}) {
 
 // 10) 노예 시장: 사서 부리기, 사서 풀어 주기, 부려 먹기, 풀어 주기, 데리고 있는 사람의 일
 {
-  // 62단계: 씨앗 120은 같은 달 다른 일로 은화를 크게 잃는 판이 되어 씨앗을 옮김
-  const g = adult(124, { place: 'saltmare' });
+  // 62단계(도우미3): 부려 먹은 달에 다른 일로 큰돈이 나가 씨앗만 옮긴다 (전: 120)
+  const g = adult(122, { place: 'saltmare' });
   g.player.money = 2000;
   ok(has(g, 'bondage_market') && !has(adult(121), 'bondage_market'), 'market only at markets');
   for (let k = 0; k < 3; k++) act(g, 'bondage_market', { bondage_market: idxOf(/사서 부린다/) });

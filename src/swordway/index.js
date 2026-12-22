@@ -7,11 +7,12 @@
 //  - 길드 연락소(guild_post·guild_errand·guild_review): 지부가 없는 고장에도 주점 한구석에 연락소가 있다. 등록하고, 등급에 맞는 작은 의뢰를 받고, 공적이 차면 등급 심사를 받는다.
 //    첫 의뢰는 장면(gd_first)으로.
 // 상태 g.swordway { t:{place:{name,skill,age}}, gd:{reviewAt, errands, first}, n:{} }. 화면 연결점 swordwayInfo(g). 주사위는 ownRng.
+import { firstQuest } from '../firsts.js';
 import { J } from '../narrative/text.js';
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { playerAge, gainSkill, gainStat } from '../game.js';
-import { L, defineScene, queueScene, sceneQueued, traveling, stress, spend, tired, note, chron } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, traveling, stress, spend, tired, note, chron, lacks } from '../adventure/core.js';
 import { isJailed } from '../crime.js';
 import { makeRng } from '../rng.js';
 import { PLACES, travelMonths, leaveJob } from '../places.js';
@@ -121,7 +122,7 @@ function lesson(g, rng, kind) {
   const st = gainStat(g, sc?.stat ?? 'agi', 0.4);
   const ctx = { ...t, pl: here(g) };
   const line = capped ? turn(g, `sw:${kind}:capped`, kind === 'hall' ? HALL_CAPPED : VET_CAPPED)(ctx) : turn(g, `sw:${kind}`, kind === 'hall' ? HALL_LINES : VET_LINES)(ctx);
-  const head = first ? (kind === 'hall' ? `${pname(here(g))} 도장 문을 처음 두드렸다. ${t.name}이라는 사범이 내 손바닥을 보고 들어오라고 했다. ` : `${pname(here(g))}에는 칼을 쓸 줄 아는 노인이 하나 있다. 젊어서 국경 전쟁에 나갔던 ${t.name}. 술 한 병을 들고 찾아갔다. `) : '';
+  const head = first ? (kind === 'hall' ? `${pname(here(g))} 도장 문을 처음 두드렸다. ${J(t.name, '이라는/라는')} 사범이 내 손바닥을 보고 들어오라고 했다. ` : `${pname(here(g))}에는 칼을 쓸 줄 아는 노인이 하나 있다. 젊어서 국경 전쟁에 나갔던 ${t.name}. 술 한 병을 들고 찾아갔다. `) : '';
   return `${head}${line}${first ? enroll(g, t) : ''} (검술 +${k.toFixed(1)}${st > 0.04 ? `, 몸 +${st.toFixed(1)}` : ''})`;
 }
 ACTIONS.push(
@@ -129,12 +130,14 @@ ACTIONS.push(
     id: 'sword_veteran', name: '마을 퇴역병에게 검 배우기', icon: 'sword',
     desc: '전쟁에 나갔던 노인에게 검의 기본을 배운다. 은화 1닢. 기본 너머는 가르치지 못한다.',
     available: (g) => playerAge(g) >= 12 && free(g) && teacher(g)?.kind === 'vet',
+    block: (g) => lacks(g, 1, '술 한 병 값'),
     run: (g, rng) => lesson(g, rng, 'vet'),
   },
   {
     id: 'sword_hall', name: '도시 도장 다니기', icon: 'sword',
     desc: '도시 도장에서 문하생들과 함께 배운다. 한 달 은화 3닢. 퇴역병보다 훨씬 높이 끌어올린다.',
     available: (g) => playerAge(g) >= 12 && free(g) && teacher(g)?.kind === 'hall',
+    block: (g) => lacks(g, 3, '한 달 수련비'),
     run: (g, rng) => lesson(g, rng, 'hall'),
   },
   {
@@ -232,6 +235,7 @@ ACTIONS.push(
     id: 'guild_post', name: '길드 연락소에 등록하기', icon: 'shield',
     desc: '지부가 없는 고장에도 모험가 길드 연락소가 있다. 은화 2닢을 내고 F급 패를 받는다.',
     available: (g) => playerAge(g) >= 15 && free(g) && !member(g) && !FACTIONS.guild.seats[here(g)],
+    block: (g) => lacks(g, 2, '등록비'),
     run(g) {
       if (!spend(g, 2)) return '등록비 은화 2닢이 없었다. 연락관이 장부를 덮었다.';
       const prev = fac(g, 'guild');
@@ -248,7 +252,7 @@ ACTIONS.push(
       const S = W(g), f = fac(g, 'guild');
       tired(g, 18); stress(g, 3);
       S.n.errand++;
-      if (!S.gd.first) { S.gd.first = true; queueScene(g, 'gd_first', {}); return '연락소 게시판에서 첫 의뢰서를 떼어 왔다.'; }
+      if (!S.gd.first) { S.gd.first = true; firstQuest(g, '밭을 뒤집는 멧돼지'); queueScene(g, 'gd_first', {}); return '연락소 게시판에서 첫 의뢰서를 떼어 왔다.'; }
       const r = Math.min(6, f.rank);
       const pow = playerPower(g);
       const ok = pow + rng.int(0, 20) >= NEED[r] + 6;

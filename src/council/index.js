@@ -13,7 +13,7 @@ import { HOOKS } from '../hooks.js';
 import { me, playerAge } from '../game.js';
 import { byId, living } from '../npc.js';
 import { PLACES } from '../places.js';
-import { L, defineScene, queueScene, traveling, stress, tired, check, canSpend, spend } from '../adventure/core.js';
+import { L, defineScene, queueScene, traveling, stress, tired, check, canSpend, spend, lacks } from '../adventure/core.js';
 import { isJailed } from '../crime.js';
 import { realmOf, realmName, realmState } from '../realms/index.js';
 import { NAMES as REALM_NAMES } from '../realms/data.js';
@@ -266,7 +266,7 @@ function fall(g, why, exile) {
     leave(g, why);
     const to = banish(g, city, 8);
     news(g, `${CITIES[city].name} 의회가 ${word} ${J(g.player.name, '을/를')} 도시 밖으로 쫓아냈다.`, city);
-    return to ? ` 사흘 안에 성문을 나서라는 명이 내려왔다. 짐 몇 개를 싸서 ${placeName(to)}로 향했다. 여덟 해 동안 ${CITIES[city].name} 성문은 나에게 닫힌다.` : '';
+    return to ? ` 사흘 안에 성문을 나서라는 명이 내려왔다. 짐 몇 개를 싸서 ${J(placeName(to), '으로/로')} 향했다. 여덟 해 동안 ${CITIES[city].name} 성문은 나에게 닫힌다.` : '';
   }
   m.rank = 1; m.rankAt = mi(g); m.standing = 10; m.graft = 0;
   log(g, `${why} 자리를 잃고 조합원으로 돌아갔다.`);
@@ -353,7 +353,7 @@ defineScene('cn_vote', {
     const m = S(g).me, cs = S(g).cities[m.city], is = ISSUES[cs.issue.id];
     const st = is.stance[m.fac] ?? 0;
     const lean = st >= 1 ? '찬성하기로' : st <= -1 ? '반대하기로' : '저마다 알아서 하기로';
-    return `${is.ask(cityText(m.city, cs))} ${FACTIONS[m.fac].name}은 ${lean} 했다.${s.bribe ? ` 표결 전날 밤, ${s.briber} 사람이 은화 ${s.bribe}닢이 든 주머니를 들고 찾아왔다. ${s.bside === 'aye' ? '찬성' : '반대'} 한 표면 된다고 했다.` : ''}${m.rank === 4 ? ` ${headWord(m.city)}의 말 한마디에 서너 표가 움직인다.` : ''}`;
+    return `${is.ask(cityText(m.city, cs))} ${J(FACTIONS[m.fac].name, '은/는')} ${lean} 했다.${s.bribe ? ` 표결 전날 밤, ${s.briber} 사람이 은화 ${s.bribe}닢이 든 주머니를 들고 찾아왔다. ${s.bside === 'aye' ? '찬성' : '반대'} 한 표면 된다고 했다.` : ''}${m.rank === 4 ? ` ${headWord(m.city)}의 말 한마디에 서너 표가 움직인다.` : ''}`;
   },
   choices: (g, s) => [
     { label: '찬성한다', key: 'aye' },
@@ -418,13 +418,13 @@ defineScene('cn_headvote', {
   title: (g) => `${headWord(S(g).me.city)} 자리`,
   text: (g, s) => {
     const m = S(g).me, cs = S(g).cities[m.city];
-    return `${CITIES[m.city].name} ${headWord(m.city)} ${cs.head.name}의 임기가 끝나 간다. ${FACTIONS[m.fac].name}은 ${cs.seats[m.fac]}석. 스물넷 가운데 열셋을 모아야 한다. 회관 복도에서 다른 파벌 의원들이 나를 보는 눈이 달라졌다.`;
+    return `${CITIES[m.city].name} ${headWord(m.city)} ${cs.head.name}의 임기가 끝나 간다. ${J(FACTIONS[m.fac].name, '은/는')} ${cs.seats[m.fac]}석. 스물넷 가운데 열셋을 모아야 한다. 회관 복도에서 다른 파벌 의원들이 나를 보는 눈이 달라졌다.`;
   },
   choices: (g) => {
     const m = S(g).me, cs = S(g).cities[m.city];
     const other = FACTION_IDS.filter((f) => f !== m.fac).sort((a, b) => cs.seats[b] - cs.seats[a])[0];
     return [
-      { label: `${FACTIONS[other].name}과 손잡는다 (그쪽 의안을 밀어 주기로)`, key: `pact:${other}` },
+      { label: `${J(FACTIONS[other].name, '과/와')} 손잡는다 (그쪽 의안을 밀어 주기로)`, key: `pact:${other}` },
       ...(canSpend(g, 150) ? [{ label: '흔들리는 의원들에게 은화를 돌린다 (은화 150닢)', key: 'coin' }] : []),
       { label: '연설로 승부한다', key: 'speech' },
       { label: '이번엔 나서지 않는다', key: 'back' },
@@ -443,7 +443,7 @@ defineScene('cn_headvote', {
       m.rank = 4; m.rankAt = mi(g); m.standing = clamp(m.standing + 10, 0, 100);
       newHead(g, m.city, m.fac, { name: `${g.player.name} ${g.player.lastName ?? ''}`.trim(), sex: me(g).sex, fac: m.fac, age: playerAge(g), graft: 0, since: g.date.year, mine: true });
       st.houses[m.city] ??= []; if (g.player.lastName && !st.houses[m.city].includes(g.player.lastName)) st.houses[m.city].push(g.player.lastName);
-      log(g, `${CITIES[m.city].name} ${headWord(m.city)}이 되었다.`); deed(g, 'ambitious', 2, null);
+      log(g, `${CITIES[m.city].name} ${J(headWord(m.city), '이/가')} 되었다.`); deed(g, 'ambitious', 2, null);
       return `${out}표결 날, 서기가 이름을 부를 때마다 손이 올라갔다. 열셋째 손이 올라가자 회관이 술렁였다. ${CITIES[m.city].name}의 ${headWord(m.city)} 반지가 내 손가락에 끼워졌다. 생각보다 헐거웠다.`;
     }
     m.standing = clamp(m.standing - 6, 0, 100);
@@ -487,6 +487,7 @@ ACTIONS.push({
   id: 'council_join', name: '조합 회관 찾아가기', icon: 'scale',
   desc: '이 도시에서 내 솜씨로 들 수 있는 조합의 회관 문을 두드린다.',
   available: (g) => !S(g).me && free(g) && playerAge(g) >= 16 && cityFree(here(g)) && !((S(g).banned[here(g)] ?? 0) > mi(g)) && !!guildFor(g) && mi(g) - (S(g).seen.cn_invite ?? -99) >= 12,
+  block: (g) => lacks(g, FEE[guildFor(g)], '조합 회비'),
   run(g) { const s = S(g); s.seen.cn_invite = mi(g); queueScene(g, 'cn_invite', { city: here(g), fac: guildFor(g) }, { first: true }); return `${CITIES[here(g)].name} ${FACTIONS[guildFor(g)].guild} 회관 문을 두드렸다.`; },
 });
 ACTIONS.push({
@@ -641,7 +642,7 @@ function needText(g, m) {
   if (m.rank === 1) return playerAge(g) < 25 ? '스물다섯은 넘어야 조합장 자리를 넘볼 수 있다.' : mi(g) - m.rankAt < 24 ? '조합에서 두 해는 지나야 조합장에 나설 수 있다.' : m.standing < 40 ? '조합 일을 더 보아 말에 무게가 붙어야 한다.' : '조합장 자리에 나설 수 있다.';
   if (m.rank === 2) return playerAge(g) < 28 ? '의원은 스물여덟이 넘어야 될 수 있다.' : !citizen(g) ? '의원이 되려면 자유도시 시민권이 있어야 한다.' : cs.elect === g.date.year ? '올해 의회 선거가 있다.' : `다음 의회 선거는 ${cs.elect}년이다.`;
   if (m.rank === 3) return playerAge(g) < 35 ? '집정관은 서른다섯이 넘어야 노릴 수 있다.' : mi(g) - m.rankAt < 24 ? '의원으로 두 해는 지나야 집정관 자리를 노릴 수 있다.' : m.standing < 55 ? '파벌 안에서 더 믿음을 얻어야 한다.' : `${headWord(m.city)} 자리를 노릴 만하다.`;
-  return `${headWord(m.city)}로 도시를 다스린다. 해마다 표결에서 내 뜻을 밀어붙일 수 있다.`;
+  return `${J(headWord(m.city), '으로/로')} 도시를 다스린다. 해마다 표결에서 내 뜻을 밀어붙일 수 있다.`;
 }
 
 /* ---------- 훅 ---------- */

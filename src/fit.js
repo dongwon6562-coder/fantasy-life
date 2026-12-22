@@ -12,6 +12,8 @@ import { HOOKS } from './hooks.js';
 const person = (g, id) => g.people.find((p) => p.id === id);
 export const ageOf = (g) => Math.floor((person(g, g.player.id)?.ageMonths ?? 0) / 12);
 export const seasonOf = (m) => (m <= 2 || m === 12 ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn');
+/** 이 사건을 몇 번째 보나 (0이 처음). 글을 n갈래 적어 두고 [글들][nth(g, id, n)]로 고른다: 처음은 첫 글, 그 뒤는 나머지를 돌린다. 사건의 text·run에서 부른다(evSeen은 뜰 때 하나 는다) */
+export const nth = (g, id, n) => { const k = Math.max(0, (g.evSeen?.[id] ?? 1) - 1); return k === 0 ? 0 : 1 + ((k - 1) % (n - 1)); };
 const monthNo = (g) => g.date.year * 12 + g.date.month;
 
 /** 안 맞으면 까닭('age'|'season'|'place'|'dead'|'met'), 맞으면 null */
@@ -40,6 +42,12 @@ export function rest(g, id, what = 'funeral') { ((g.fit ??= {}).rest ??= {})[id]
 
 /** 그 사람이 떠난 지 몇 달 (살아 있으면 -1) */
 export function goneAgo(g, p) { if (!p || p.alive) return -1; const h = p.history?.[p.history.length - 1]; return h ? Math.max(0, monthNo(g) - (h.y * 12 + h.m)) : 999; }
+/* ---------- 같은 축제는 한 해에 한 장면 ---------- */
+// 봉인제·망자의 밤·수확제를 마을 사건(events)·축제 장면(rites)·신앙의 축일(faith)이 따로 띄워 같은 밤이 두 번 오던 것 (62단계)
+const FEAST = [[/봉인/, 'seal'], [/망자/, 'dead'], [/수확|추수/, 'harvest']];
+const feastKey = (name) => FEAST.find(([re]) => re.test(name))?.[1] ?? name;
+export const feastSeen = (g, name) => g.fit?.feast?.[feastKey(name)] === g.date.year;
+export function feastMark(g, name) { ((g.fit ??= {}).feast ??= {})[feastKey(name)] = g.date.year; }
 
 /* ---------- 내 삶의 큰일 ---------- */
 /** kind: 'jail'|'sick'|'death'|'teacher'|'fight'|'wed'|'birth'|… · title 짧은 제목 · text 한두 문장 · who 사람 id · tone: 'good'|'bad'|'grave' · todo: 이어서 할 일 id */

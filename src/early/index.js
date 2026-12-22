@@ -4,6 +4,8 @@ import { J } from '../narrative/text.js';
 import { raiserOf } from '../narrative/parents.js';
 import './toddler.js';
 import { gainStat, gainSkill } from '../game.js';
+import { feastSeen, feastMark } from '../fit.js';
+import { isTown } from '../narrative/setting.js';
 import { EVENTS, flag, setFlag, stress, tire, like, check, nm, age, fam, father, mother, alive, siblings, peers, findJob, season, inVillage, onRoad, byId, spendFamily } from '../events/core.js';
 
 const free = (g) => !onRoad(g) && !g.crime?.jailed;
@@ -50,8 +52,8 @@ EVENTS.push(
   },
   {
     id: 'early_first_snow', cooldown: 24,
-    cond: (g) => kid(3, 7)(g) && season(g) === 'winter' && inVillage(g),
-    chance: () => 0.12, weight: W,
+    cond: (g) => kid(3, 7)(g) && (g.date.month === 11 || g.date.month === 12) && inVillage(g),
+    chance: () => 0.18, weight: W,
     title: '첫눈',
     text: () => '아침에 문을 여니 마을이 하얗다. 지붕도, 우물도, 밭도. 발을 디디자 뽀드득 소리가 났다.',
     choices: [
@@ -79,6 +81,7 @@ EVENTS.push(
     title: '첫 심부름',
     text: (g) => (fam(g) === 'merchant' ? '"이 소금 자루를 대장간 아저씨한테 갖다 드리고 오너라. 돈은 받지 말고." 처음 혼자 하는 심부름이다.'
       : fam(g) === 'fallen_knight' ? '"마구간에 가서 말에게 귀리 한 바가지를 주고 오너라." 아버지 말씀이다. 집에 남은 말은 늙은 회색말 한 마리뿐이다.'
+      : isTown(g) ? '"골목 끝 빵집에 가서 묵은 빵 한 덩이를 받아 오너라. 거스름돈 잊지 말고." 처음 혼자 하는 심부름이다.'
       : '"닭장에 가서 알을 걷어 오너라. 깨뜨리지 말고." 처음 혼자 하는 심부름이다.'),
     choices: [
       { label: '조심조심 해낸다', run: (g) => { gainStat(g, 'wil', 0.4); like(parent(g), 4); setFlag(g, 'early_errand'); return '해냈다. 별것 아니라는 듯이 말했지만, 그날 저녁 밥을 두 그릇 먹었다.'; } },
@@ -91,7 +94,7 @@ EVENTS.push(
     chance: () => 0.08, weight: W,
     prepare: (g) => ({ id: youngSib(g).id }),
     title: '동생 보기',
-    text: (g, c) => { const s = byId(g, c.id); return `"잠깐만 ${J(nm(s, '동생'), '을/를')} 보고 있어라." 어른들이 밭에 나갔다. 동생은 기어다니며 무엇이든 입에 넣으려 한다.`; },
+    text: (g, c) => { const s = byId(g, c.id); return `"잠깐만 ${J(nm(s, '동생'), '을/를')} 보고 있어라." 어른들이 일하러 나갔다. 동생은 기어다니며 무엇이든 입에 넣으려 한다.`; },
     choices: [
       { label: '눈을 떼지 않는다', run: (g, rng, c) => { const s = byId(g, c.id); like(s, 8); gainStat(g, 'wil', 0.3); tire(g, 8); return '반나절 내내 따라다녔다. 돌멩이 셋, 지푸라기 한 줌, 벌레 한 마리를 입에서 빼냈다. 어른들이 돌아왔을 때 둘 다 잠들어 있었다.'; } },
       { label: '놀러 나가고 싶어 몸이 들썩인다', run: (g, rng, c) => { const s = byId(g, c.id); if (rng.chance(0.4)) { stress(g, 6); return '잠깐 문밖을 내다본 사이 동생이 문지방에서 굴렀다. 우는 소리에 이웃이 달려왔다. 그날 일은 오래 기억에 남았다.'; } like(s, 2); return '창밖에서 아이들 소리가 들렸다. 동생을 업고 나가 구경만 했다. 업은 등이 따뜻했다.'; } },
@@ -99,8 +102,8 @@ EVENTS.push(
   },
   {
     id: 'early_old_story', cooldown: 30,
-    cond: (g) => kid(4, 8)(g) && inVillage(g),
-    chance: () => 0.06, weight: W,
+    cond: (g) => kid(4, 8)(g) && inVillage(g) && season(g) === 'winter',
+    chance: () => 0.12, weight: W,
     title: '화롯가 이야기',
     text: () => '겨울밤, 이웃 노인이 화롯가에서 옛이야기를 한다. 마신이 봉인되기 전, 하늘이 붉던 시절의 이야기다. 아이들이 숨을 죽인다.',
     choices: [
@@ -139,9 +142,10 @@ EVENTS.push(
     title: '흉내',
     text: (g) => (fam(g) === 'fallen_knight' ? '아버지가 마당에서 녹슨 검을 휘두를 때, 나뭇가지를 들고 그 옆에 섰다.'
       : fam(g) === 'merchant' ? '가게 계산대 뒤에 앉아, 어른이 하듯 주판알을 튕겨 본다.'
+      : isTown(g) ? '어른들 뒤를 따라 작은 빗자루로 문 앞 돌길을 쓸어 본다.'
       : '어른들 뒤를 따라 밭고랑에 작은 손으로 씨를 넣어 본다.'),
     choices: [
-      { label: '똑같이 따라 한다', run: (g) => { const sk = fam(g) === 'fallen_knight' ? 'sword' : fam(g) === 'merchant' ? 'trade' : 'farming'; gainSkill(g, sk, 2); like(parent(g), 5); setFlag(g, 'early_imitate_' + sk); return '어른이 멈추고 나를 보았다. 웃지 않았다. 대신 손 모양을 고쳐 주었다. 그게 웃는 것보다 좋았다.'; } },
+      { label: '똑같이 따라 한다', run: (g) => { const sk = fam(g) === 'fallen_knight' ? 'sword' : fam(g) === 'merchant' ? 'trade' : isTown(g) ? null : 'farming'; if (sk) gainSkill(g, sk, 2); else gainStat(g, 'agi', 0.4); like(parent(g), 5); setFlag(g, 'early_imitate_' + sk); return '어른이 멈추고 나를 보았다. 웃지 않았다. 대신 손 모양을 고쳐 주었다. 그게 웃는 것보다 좋았다.'; } },
       { label: '내 방식대로 해 본다', run: (g) => { gainStat(g, 'int', 0.3); gainStat(g, 'cha', 0.2); return '"그렇게 하는 게 아니다." 몇 번을 들었다. 그래도 내 방식이 더 재미있었다.'; } },
     ],
   },
@@ -160,7 +164,7 @@ EVENTS.push(
   },
   {
     id: 'early_stars', cooldown: 36,
-    cond: (g) => kid(5, 9)(g) && (season(g) === 'summer' || season(g) === 'autumn'),
+    cond: (g) => kid(5, 9)(g) && season(g) === 'summer',
     chance: () => 0.05, weight: W,
     title: '별',
     text: () => '여름밤, 멍석 위에 누워 하늘을 본다. 별이 너무 많아 셀 수가 없다. 은하가 강처럼 하늘을 가로지른다.',
@@ -178,13 +182,14 @@ EVENTS.push(
     text: (g) => (raiserOf(g)?.word === '어머니' || raiserOf(g)?.word === '아버지' ? '선반 위를 뒤지다 할머니가 시집올 때 가져왔다는 그릇을 떨어뜨렸다.' : raiserOf(g)?.word === '할멈' ? '선반 위를 뒤지다 할멈이 끝내 팔지 않은 꽃무늬 그릇을 떨어뜨렸다.' : '선반 위를 뒤지다 이 집에서 제일 오래됐다는 그릇을 떨어뜨렸다.') + ' 두 동강이 났다. 아무도 보지 못했다.',
     choices: [
       { label: '바로 털어놓는다', run: (g) => { const p = parent(g); like(p, 5); gainStat(g, 'wil', 0.4); setFlag(g, 'early_honest'); return p ? `${J(p.name, '은/는')} 한참 말없이 조각을 쥐고 있었다. "다치진 않았느냐." 그 말이 혼나는 것보다 아팠다.` : '털어놓을 사람이 없었다. 조각을 천에 싸서 간직했다.'; } },
-      { label: '숨긴다', run: (g, rng) => { if (rng.chance(0.5)) { stress(g, 5); return '조각을 헛간 뒤에 묻었다. 아무도 묻지 않았다. 그게 몇 해 동안 마음에 걸렸다.'; } like(parent(g), -4); stress(g, 4); return '이틀 만에 들켰다. 깨뜨린 것보다 숨긴 것 때문에 더 혼났다.'; } },
+      { label: '숨긴다', run: (g, rng) => { if (rng.chance(0.5)) { stress(g, 5); return '조각을 집 뒤에 묻었다. 아무도 묻지 않았다. 그게 몇 해 동안 마음에 걸렸다.'; } like(parent(g), -4); stress(g, 4); return '이틀 만에 들켰다. 깨뜨린 것보다 숨긴 것 때문에 더 혼났다.'; } },
       { label: '동생 탓을 한다', run: (g) => { const s = siblings(g)[0]; if (!s) { stress(g, 3); return '탓할 사람이 없었다. 결국 고양이 탓을 했다. 아무도 믿지 않았다.'; } like(s, -8); setFlag(g, 'early_blamed_sib'); return `${J(s.name, '이/가')} 대신 혼났다. 우는 얼굴을 똑바로 볼 수 없었다.`; } },
     ],
   },
   {
     id: 'early_festival', cooldown: 24,
-    cond: (g) => kid(3, 8)(g) && inVillage(g) && g.date.month === 9,
+    cond: (g) => kid(3, 8)(g) && inVillage(g) && g.date.month === 9 && !feastSeen(g, '추수 잔치'),
+    prepare: (g) => { feastMark(g, '추수 잔치'); return {}; },
     chance: () => 0.25, weight: W,
     title: '추수 잔치',
     text: () => '추수가 끝난 밤, 광장에 모닥불이 오른다. 어른들은 맥주를 돌리고, 피리 소리에 맞춰 춤을 춘다. 아이들은 사이사이를 뛰어다닌다.',

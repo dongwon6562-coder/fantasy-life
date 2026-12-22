@@ -7,7 +7,7 @@ import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { playerAge, gainStat, gainSkill, circleOf } from '../game.js';
 import { makePerson, byId } from '../npc.js';
-import { L, defineScene, queueScene, sceneQueued, showScene, isAdult, traveling, note, chron, tired, stress, up, gains, spend, check } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, showScene, isAdult, traveling, note, chron, tired, stress, up, gains, spend, check, onlyLeave, lacks } from '../adventure/core.js';
 import { FOES } from '../adventure/combat.js';
 import { queueFight } from '../adventure/fight.js';
 import { PLACES, travelMonths, leaveJob } from '../places.js';
@@ -21,6 +21,7 @@ import { rulerLine } from '../politics/state.js';
 const rulerNow = (g, realm, r) => (realm === 'leonia' ? (g.realm ? (rulerName(g) === '섭정 회의' ? '섭정 회의' : `국왕 ${rulerName(g)}`) : r.ruler) : g.politics ? rulerLine(g, realm) || r.ruler : r.ruler);
 import { REALMS, NAMES, REALM_PLACES, LEONIA_LINKS, EXTRA_LINKS, REALM_PEOPLE, FOREIGN, REALM_IDS } from './data.js';
 import { opener } from '../narrative/openers.js';
+import { seasonOf } from '../fit.js';
 
 export { REALMS, REALM_IDS };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -180,7 +181,7 @@ function exile(g, rng, realm, months, kind) {
     }
     return `재판관은 잠시 장부를 내려다보다가 고개를 끄덕였다. "${r.short}의 땅을 떠나라. 다섯 해 안에 다시 발을 들이면 그때는 목을 매단다." 병사 둘이 국경까지 따라왔다. 등 뒤로 고향의 하늘이 멀어졌다. ${PLACES[to].name}까지 걸어서 가야 한다.`;
   }
-  return `${r.law.watch ?? '경비대'}는 감옥 자리를 외지인에게 내주지 않았다. 짐을 뒤져 쓸 만한 것을 챙긴 뒤, 국경까지 끌고 가 등을 떠밀었다. "세 해 안에 다시 보이면 그때는 다르다." ${PLACES[to].name} 쪽으로 걸음을 옮겼다.`;
+  return `${J(r.law.watch ?? '경비대', '은/는')} 감옥 자리를 외지인에게 내주지 않았다. 짐을 뒤져 쓸 만한 것을 챙긴 뒤, 국경까지 끌고 가 등을 떠밀었다. "세 해 안에 다시 보이면 그때는 다르다." ${PLACES[to].name} 쪽으로 걸음을 옮겼다.`;
 }
 
 /* ---------- 국경 ---------- */
@@ -258,7 +259,7 @@ defineScene('border', {
       const odds = clamp(0.7 + r.law.bribe - (banned ? 0.2 : 0), 0.1, 0.95);
       if (rng.chance(odds)) { if (banned) R.illegal[s.to] = true; return enter(`병사는 은화를 소매에 넣고 장부에서 눈을 돌렸다.${banned ? ' 쫓겨났던 나라에 몰래 다시 들어섰다. 들키면 감옥이다.' : ''}`); }
       addNotoriety(g, 1);
-      return turnBack(g, rng, s, `병사가 은화를 바닥에 내던졌다. "${r.law.watch ?? '경비대'}를 뭘로 보고." 은화 ${n}닢만 잃고 쫓겨났다.`);
+      return turnBack(g, rng, s, `병사가 은화를 바닥에 내던졌다. "${J(r.law.watch ?? '경비대', '을/를')} 뭘로 보고." 은화 ${n}닢만 잃고 쫓겨났다.`);
     }
     if (key === 'sneak') {
       tired(g, 15);
@@ -288,7 +289,7 @@ export function treatLine(g, realm) {
   const w = RACE_WORD[g.player.race ?? 'human'] ?? '인간';
   if (t === 'welcome') return ` 이곳 사람들은 ${J(w, '을/를')} 반긴다. 어깨에 들어간 힘이 조금 풀렸다.`;
   if (t === 'wary') return ` 지나가는 눈길이 오래 머문다. 이곳 사람들은 ${J(w, '을/를')} 꺼린다.`;
-  if (t === 'scorn') return ` 등 뒤에서 수군거림이 따라온다. 이곳에서 ${w}는 사람 대접을 받지 못한다.`;
+  if (t === 'scorn') return ` 등 뒤에서 수군거림이 따라온다. 이곳에서 ${J(w, '은/는')} 사람 대접을 받지 못한다.`;
   if (t === 'banned') return ' 이 나라는 나 같은 자를 들이지 않는다. 들키면 끝이다.';
   return '';
 }
@@ -403,6 +404,7 @@ ACTIONS.push({
   icon: 'scroll',
   desc: '이 나라의 관청에서 거주 신고, 귀화, 망명을 알아본다. 나라마다 받아 주는 조건이 다르다.',
   available: (g) => isAdult(g) && !traveling(g) && !isJailed(g) && isForeigner(g) && !sceneQueued(g, 'realm_office') && mi(g) >= (RS(g).officeRest ?? 0),
+  block: (g) => (onlyLeave(g, 'realm_office') ? `귀화는 아직 안 된다. ${naturalizeBlock(g, currentRealm(g)) ?? '이 땅에는 관청이 없다'}` : null),
   run(g, rng) { queueScene(g, 'realm_office'); return opener(g, 'realm_office', rng); },
 });
 
@@ -554,6 +556,7 @@ ACTIONS.push(
     id: 'eisen_academy', place: ['eisen'], name: '사관학교 공개 강의',
     desc: '제국 기사 사관학교가 평민에게 여는 강의. 병법과 검술 이론. 은화 4닢.',
     available: (g) => playerAge(g) >= 13,
+    block: (g) => lacks(g, 4, '청강료'),
     run(g, rng) {
       const f = fee(g, 4, '청강료가 모자랐다. 제국은 공짜가 없다.'); if (f) return f;
       tired(g, 12);
@@ -581,6 +584,7 @@ ACTIONS.push(
     id: 'serenia_lecture', place: ['serenia'], name: '탑의 공개 강의',
     desc: '일곱 탑이 돌아가며 여는 공개 강의. 마력이 있으면 마법을, 없으면 학문을 얻는다. 은화 6닢.',
     available: (g) => playerAge(g) >= 12,
+    block: (g) => lacks(g, 6, '강의료'),
     run(g, rng) {
       const f = fee(g, 6, '세레니아의 강의는 비싸다. 돈이 모자랐다.'); if (f) return f;
       tired(g, 12);
@@ -631,7 +635,7 @@ ACTIONS.push(
         });
         return `밤바람 속에서 무언가 움직였다.${gains([up('감각', sn), up('의지', w)])}`;
       }
-      return `${rng.pick(['북쪽 바다 위로 붉은 불빛이 깜박였다. 마왕령 쪽이다. 아무도 말하지 않았다.', '고참 병사가 50년 전 마왕군이 성벽까지 왔던 밤 이야기를 했다. 그의 아버지가 그날 죽었다.', '눈보라 속에서 밤새 횃불을 지켰다. 아침에 손가락이 굳어 펴지지 않았다.'])}${gains([up('감각', sn), up('의지', w)])}`;
+      return `${rng.pick(['북쪽 바다 위로 붉은 불빛이 깜박였다. 마왕령 쪽이다. 아무도 말하지 않았다.', '고참 병사가 50년 전 마왕군이 성벽까지 왔던 밤 이야기를 했다. 그의 아버지가 그날 죽었다.', { winter: '눈보라 속에서 밤새 횃불을 지켰다. 아침에 손가락이 굳어 펴지지 않았다.', spring: '녹은 눈이 성벽 틈으로 흘러 밤새 똑똑 떨어졌다. 그 소리를 발소리로 몇 번이나 잘못 들었다.', summer: '짧은 밤이 새도록 횃불에 벌레가 몰려들었다. 동이 트는 게 먼저 보였다.', autumn: '바닷바람에 횃불이 세 번 꺼졌다. 아침에 외투가 소금기로 뻣뻣했다.' }[seasonOf(g.date.month)]])}${gains([up('감각', sn), up('의지', w)])}`;
     },
   },
 );

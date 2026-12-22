@@ -18,6 +18,8 @@ import { living as livingAll, byId, ageYears, fullName } from '../npc.js';
 import { HOOKS } from '../hooks.js';
 import { misfit } from '../fit.js';
 import { fixParents, fixChoices } from '../narrative/parents.js';
+import { fixSetting } from '../narrative/setting.js';
+const fixText = (g, t) => fixSetting(g, fixParents(g, t));
 
 export const EVENTS = [];
 // 사건 하나를 고르고 난 뒤 창이 비었을 때 부르는 것들 (밀린 장면을 이어 띄우기 등)
@@ -129,8 +131,8 @@ export function pickEvent(game, rng) {
   last[e.id] = now;
   if (!e.once && e.weight < URGENT) seen[e.id] = (seen[e.id] ?? 0) + 1;
   return {
-    id: e.id, title: e.title, text: fixParents(game, e.text(game, ctx)),
-    choices: fixChoices(game, shown.map(({ c }) => (typeof c.label === 'function' ? c.label(game, ctx) : c.label))), choiceIdx: shown.map(({ i }) => i), ctx,
+    id: e.id, title: fixSetting(game, e.title), text: fixText(game, e.text(game, ctx)),
+    choices: fixChoices(game, shown.map(({ c }) => (typeof c.label === 'function' ? c.label(game, ctx) : c.label))).map((t) => fixSetting(game, t)), choiceIdx: shown.map(({ i }) => i), ctx,
   };
 }
 
@@ -143,7 +145,7 @@ export function resolveEvent(game, rng, index) {
   const c = e.choices[real] ?? e.choices[0];
   const label = pe.choices?.[index] ?? '';
   for (const f of CHOICE_HOOKS) { try { f(game, { pe, index, label, phase: 'pre' }); } catch (err) { console.error(err); } }
-  const out = fixParents(game, c.run(game, rng, pe.ctx ?? {}) ?? '');
+  const out = fixText(game, c.run(game, rng, pe.ctx ?? {}) ?? '');
   for (const f of CHOICE_HOOKS) { try { f(game, { pe, index, label, phase: 'post', out }); } catch (err) { console.error(err); } }
   if (e.once && !e.noFlag) setFlag(game, onceKey(e));
   // 선택지가 곧바로 다음 장면을 세웠으면(결투의 다음 합, 시험의 다음 관문) 그대로 둔다

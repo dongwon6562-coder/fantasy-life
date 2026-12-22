@@ -7,7 +7,7 @@ import { chron } from '../adventure/core.js';
 import { CR, CRISES } from '../crisis/core.js';
 import { SS, STAGES, stageOf, sealPower } from '../seal/state.js';
 import { NS, BREADBASKET } from '../nature/state.js';
-import { OS, SIGNS, SIGN_IDS, PROPHECIES, clamp, mi, olog, pending } from './state.js';
+import { OS, SIGNS, SIGN_IDS, inMonths, PROPHECIES, clamp, mi, olog, pending } from './state.js';
 
 // 큰일마다: 지금 다가오고 있나(cond), 그 일이 왔나(test), 언제까지 기다리나(due, 달)
 const avgCrop = (g) => { const N = NS(g); return BREADBASKET.reduce((a, r) => a + (N.crop?.[r] ?? 1), 0) / BREADBASKET.length; };
@@ -31,7 +31,7 @@ export const PRE = {
 export function addSign(g, kind, rng, pre, say = () => {}) {
   const O = OS(g), K = SIGNS[kind], P = PRE[kind];
   if (!K || O.signs.some((s) => s.kind === kind && !s.end)) return null;
-  const [short, text] = rng.pick(K.texts);
+  const [short, text] = rng.pick(K.texts.filter((t) => inMonths(t, g.date.month)));
   const now = mi(g);
   const s = { id: O.seq++, kind, short, text, pre: !!pre, start: now, due: now + rng.int(P.due[0], P.due[1]), snap: P.snap?.(g) ?? {}, read: false, judged: null, preached: false, end: null, endAt: 0 };
   O.signs.push(s);
