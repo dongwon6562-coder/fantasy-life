@@ -89,7 +89,7 @@ EVENTS.push(
   },
   {
     id: 'first_chores', once: true,
-    cond: (g) => age(g) >= 7,
+    cond: (g) => age(g) >= 7, fit: { age: [7, 7] },
     chance: () => 0.3, weight: 40,
     title: '일곱 살의 일',
     text: (g) => `"이제 너도 일곱이다." ${J(nm(parent(g), '어른'), '이/가')} 물동이를 내밀었다. 평민 아이는 일곱 살부터 집안일을 거든다.`,

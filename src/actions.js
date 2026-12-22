@@ -13,6 +13,7 @@ const findJob = (game, job) => living(game).find((p) => p.job === job && !p.isPl
 const father = (game) => byId(game, game.player.familyIds[0]);
 const tired = (game, n) => { game.player.fatigue = Math.min(100, game.player.fatigue + n); };
 const stress = (game, n) => { game.player.stress = Math.max(0, Math.min(100, game.player.stress + n)); };
+const canPay = (game, n) => Math.max(game.player.money, game.player.familyMoney) >= n; // 못 낼 값이면 block으로 흐리게 (src/fit.js)
 const pay = (game, n) => {
   const p = game.player;
   if (p.money >= n) { p.money -= n; return true; }
@@ -85,6 +86,7 @@ export const ACTIONS = [
     name: '예배당에서 글 배우기',
     desc: '성광교 사제에게 글과 셈, 역사를 배운다. 한 달에 은화 1닢.',
     available: (g) => playerAge(g) >= 6 && !!findJob(g, 'priest'),
+    block: (g) => (canPay(g, 1) ? null : '수업료 은화 1닢이 없다'),
     run(g, rng) {
       if (!pay(g, 1)) { stress(g, 4); return '수업료가 없어 예배당 문 앞에서 발길을 돌렸다. 안에서 아이들이 기도문 외는 소리가 들렸다.'; }
       tired(g, 8); stress(g, 5);
