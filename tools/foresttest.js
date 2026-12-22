@@ -31,7 +31,8 @@ function show(g, kind, data, idx) {
   g.pendingEvent = null; L(g).queue = []; L(g).scene = null;
   queueScene(g, kind, data, { first: true });
   month(g);
-  for (let k = 0; k < 8 && g.pendingEvent && L(g).scene?.kind !== kind; k++) resolveEvent(g, rngOf(g), 0);
+  // 같은 달에 결투가 끼면 합마다 창이 떠서 여덟 번으로는 모자란다 (62단계)
+  for (let k = 0; k < 30 && g.pendingEvent && L(g).scene?.kind !== kind; k++) resolveEvent(g, rngOf(g), 0);
   const pe = g.pendingEvent;
   if (!pe || L(g).scene?.kind !== kind) return null;
   seen[kind] = (seen[kind] ?? 0) + 1;

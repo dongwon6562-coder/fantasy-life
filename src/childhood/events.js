@@ -421,7 +421,7 @@ EVENTS.push({
   weight: 88,
   prepare: (g) => ({ id: CH(g).pendingDeath }),
   // 다른 장면이 이미 그 장례를 치렀으면(거둬 줄 사람을 정하던 날) 두 번 치르지 않는다
-  fit: (g) => { const c = CH(g); if (c.pendingDeath != null && rested(g, c.pendingDeath)) { c.firstDeath = { id: c.pendingDeath, name: byId(g, c.pendingDeath)?.name ?? '', skip: true }; c.pendingDeath = null; return { age: [999, 999] }; } return {}; },
+  fit: (g) => { const c = CH(g); if (c.pendingDeath != null && rested(g, c.pendingDeath)) { c.firstDeath = { id: c.pendingDeath, name: byId(g, c.pendingDeath)?.name ?? '', y: g.date.year, skip: true }; c.pendingDeath = null; return { age: [999, 999] }; } return {}; },
   title: '첫 장례',
   text: (g, c) => {
     const p = byId(g, c.id);
@@ -447,12 +447,12 @@ function firstDeath(g, c, grief, text, statId) {
 // 어른이 된 뒤: 첫 무덤
 EVENTS.push({
   id: 'ch_grave_visit', once: true, village: true,
-  cond: (g) => age(g) >= 22 && !!CH(g).firstDeath?.id && g.date.month === 11,
+  cond: (g) => age(g) >= 22 && CH(g).firstDeath?.id != null && CH(g).firstDeath.y != null && g.date.month === 11,
   chance: () => 0.25, weight: 40,
   title: '첫 무덤',
   text: (g) => { const f = CH(g).firstDeath; return `첫서리가 내린 늦가을, 예배당 뒤 묘지를 지나다 발이 멈췄다. ${J(f.name, '이/가')} 묻힌 자리. 처음으로 흙을 던졌던 그날로부터 ${g.date.year - f.y}년이 지났다.`; },
   choices: [
-    { label: '꽃을 놓는다', run: (g) => { stress(g, -10); const f = CH(g).firstDeath; return f.grief === 'stone' ? '그때 울지 못했던 몫을 이제야 조금 울었다. 늦었지만, 너무 늦지는 않았다.' : f.grief === 'question' ? '죽으면 어디로 가는지 아직도 모른다. 그래도 이 자리에 오면 무언가 남아 있는 것 같다.' : '이제는 울지 않는다. 대신 그날 등을 쓸어 주던 손이 누구였는지 떠올려 보았다.'; } },
+    { label: '꽃을 놓는다', run: (g) => { stress(g, -10); const f = CH(g).firstDeath; return f.grief === 'stone' ? '그때 울지 못했던 몫을 이제야 조금 울었다. 늦었지만, 너무 늦지는 않았다.' : f.grief === 'question' ? '죽으면 어디로 가는지 아직도 모른다. 그래도 이 자리에 오면 무언가 남아 있는 것 같다.' : f.grief == null ? '마른 풀을 걷어 내고 꽃을 내려놓았다. 그 이름을 속으로 한 번 불렀다.' : '이제는 울지 않는다. 대신 그날 등을 쓸어 주던 손이 누구였는지 떠올려 보았다.'; } },
     { label: '지나친다', run: (g) => { gainStat(g, 'wil', 0.3); return '살아 있는 사람의 일이 먼저다. 그래도 몇 걸음 가다 한 번 돌아보았다.'; } },
   ],
 });

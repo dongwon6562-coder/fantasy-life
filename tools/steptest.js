@@ -92,7 +92,7 @@ ok((scenes.sf_newparent ?? 0) >= 1, '새 부모 장면');
   for (let i = 0; i < 12 * 12 && !me(g).spouseId; i++) { g.player.money = Math.max(g.player.money, 200); rest(g, pick); }
   ok(me(g).spouseId && stepKids(g).length >= 1, `아이 딸린 사람과 혼인 못 함 ${JSON.stringify(scenes)}`);
   const before = { ...scenes };
-  for (let i = 0; i < 16 * 12 && !g.over; i++) { g.player.money = Math.max(g.player.money, 200); rest(g, pick); if (i % 48 === 0) checkInfo(g); }
+  for (let i = 0; i < 16 * 12 && !g.over; i++) { L(g).place = 'ern'; L(g).travel = null; /* 62단계: 다른 사건으로 고장을 떠나면 아이와 떨어지니 에른에 붙잡아 둔다 */ g.player.money = Math.max(g.player.money, 200); rest(g, pick); if (i % 48 === 0) checkInfo(g); }
   const got = Object.fromEntries(Object.keys(scenes).map((k) => [k, scenes[k] - (before[k] ?? 0)]));
   ok((scenes.sf_table ?? 0) >= 1, '새 식탁');
   ok((got.sf_open ?? 0) + (got.sf_cold ?? 0) >= 1, `세월 장면 없음 ${JSON.stringify(got)}`);

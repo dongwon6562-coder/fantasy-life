@@ -57,7 +57,8 @@ function play(seed, years, setup, stay = false) {
   }
   return g;
 }
-for (let s = 1; s <= 6; s++) play(700 + s, 45);
+// 62단계: 한 달 계산이 늘어 1분을 넘어 햇수를 줄임 (45→36해, 90→60해. 아래 꼭 나와야 하는 줄·장면은 그대로 본다)
+for (let s = 1; s <= 6; s++) play(700 + s, 36);
 // 늙은 부모와 가업, 부모의 죽음과 나눔
 play(801, 40, (g) => { const f = byId(g, me(g).fatherId); f.job = 'smith'; f.ageMonths = 40 * 12; f.wealth = 150; const mo = byId(g, me(g).motherId); mo.ageMonths = 44 * 12; });
 play(802, 40, (g) => { const f = byId(g, me(g).fatherId); f.job = 'baker'; f.ageMonths = 42 * 12; f.wealth = 120; });
@@ -67,7 +68,7 @@ play(803, 6, (g) => {
   for (const [i, id] of g.player.familyIds.slice(-2).entries()) { const p = byId(g, id); p.ageMonths = (17 + i * 5) * 12; p.job = 'farmer'; }
 }, true);
 // 대 잇기 뒤 삼촌·고모: 오래 산다
-for (let s = 0; s < 3; s++) play(900 + s, 90);
+for (let s = 0; s < 3; s++) play(900 + s, 60);
 
 // 어른이 된 뒤: 틀어진 형제의 배신, 부모 잃은 조카
 {
