@@ -85,7 +85,8 @@ const sceneRun = (g, kind, s, key, seed = 1) => {
   const aid = rr?.appr?.id;
   // 59단계: 흐름이 바뀌어 마지막 고르기가 '의절'인 장면이 걸려 아이가 자식 명단에서 빠지던 것. 의절·내쫓기는 고르지 않는다
   const safeLast = (ch) => { let i = ch.length - 1; while (i > 0 && /의절|내쫓|끊는다/.test(String(ch[i]?.label ?? ch[i]))) i--; return i; };
-  for (let m = 0; m < 50 && rr?.appr; m++) { endMonth(g, [{ id: 'rest' }]); let n = 0; while (g.pendingEvent && n++ < 8) resolveEvent(g, rngOf(g), safeLast(g.pendingEvent.choices)); }
+  // 62단계: 네 해 사이 아이가 병으로 죽은 판이 나왔다. 도제살이를 마치는 것만 보려고 앓지 않게 붙잡아 둔다
+  for (let m = 0; m < 50 && rr?.appr; m++) { k.alive = true; k.health = 100; k.sick = null; endMonth(g, [{ id: 'rest' }]); let n = 0; while (g.pendingEvent && n++ < 8) resolveEvent(g, rngOf(g), safeLast(g.pendingEvent.choices)); }
   if (rr?.appr) fail('appr never finished');
   if (aid && k.alive && k.job !== WORK[aid].npcJob) fail('appr job', k.job, aid);
   console.log(`도제: ${WORK[aid]?.name ?? '없음'} → ${k.job}, 기술 ${Math.round(k.skill)}`);

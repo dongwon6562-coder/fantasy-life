@@ -76,7 +76,7 @@ for (const [i, path] of PATH_IDS.entries()) {
   const rng = makeRng({ s: 6501 + i });
   const cnt = {}, dec = {};
   for (let m = 0; m < 30 * 12 && !g.over; m++) {
-    const acts = availableActions(g).filter((a) => !a.needsTarget && !/travel|move|migrat|emigr|sail|exile|frontier|pilgrim|journey|flee|realm_office/.test(a.id));
+    const acts = availableActions(g).filter((a) => !a.needsTarget && !/travel|move|migrat|emigr|sail|exile|frontier|pilgrim|journey|flee|realm_office/.test(a.id) && !(path === 'magic' && /crime|gang|army|dv_go|wilds/.test(a.id))); // 62단계: 전에는 마법의 길 칸 셋에 둘이 아무 일 없는 마나 샘(지금은 까닭과 함께 막힘)이었다. 빈자리를 도둑질·원정이 채워 옥살이와 죽음이 길을 끊지 않게 뺀다
     const fa = acts.filter((a) => ACT[path].test(a.id)), ch = [];
     for (let k = 0; k < slotsFor(g); k++) { let a = fa.length && rng.next() < 0.7 ? rng.pick(fa) : (acts.find((x) => x.id === 'work') ?? rng.pick(acts)); if (g.player.fatigue > 70) a = acts.find((x) => x.id === 'rest') ?? a; if (a) ch.push({ id: a.id }); }
     endMonth(g, ch);
