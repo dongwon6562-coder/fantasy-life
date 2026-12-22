@@ -161,7 +161,8 @@ const has = (g, id) => { resolveAll(g); settle(g); return availableActions(g).so
 
 // 4) 꼬이는 사람들
 {
-  const s = blooded(40, { proof: 50, exposure: 40 }); const m0 = s.player.money;
+  // 62단계: 씨앗 40은 같은 달 다른 일로 은화 120닢을 잃는 판이 되어 씨앗을 옮김
+  const s = blooded(44, { proof: 50, exposure: 40 }); const m0 = s.player.money;
   scene(s, 'claim_suitor', { who: 'noble', lord: '베르덴 백작가', price: 90 }, idxOf(/판다/));
   ok(V(s).blood.status === 'sold' && s.player.money >= m0 + 80, 'sold');
   ok(checkInfo(s).blood?.buyer, 'buyer in info');

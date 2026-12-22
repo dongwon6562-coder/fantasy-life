@@ -64,7 +64,7 @@ defineScene('ac_search', {
   resolve(g, rng, s, key) {
     const S = AS(g), fine = fineOf(g, s.goods);
     if (key === 'bribe') {
-      g.player.money -= fine;
+      g.player.money -= Math.min(fine, money(g)); // 장면이 뜬 뒤 짐이 늘어 값이 오르면 돈이 음수가 되던 것 (62단계)
       if (rng.chance(0.8)) return `병사는 동전을 세지도 않고 주머니에 넣었다. "이건 ${short(s.realm)} 소금이군." 짐마차가 관문을 지났다.`;
       const n = dropGoods(g, s.goods); L(g).notoriety = (L(g).notoriety ?? 0) + 2;
       return `하필 그날 관문엔 감찰관이 나와 있었다. 은화도 짐 ${n}짐도 다 빼앗겼다. 내 이름이 관문 장부에 적혔다.`;

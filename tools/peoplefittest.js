@@ -106,6 +106,9 @@ at(g, 16); const dad = byId(g, me(g).fatherId);
 assert.equal(nearFoe(g, dad.id), 'kin'); assert.equal(nearFoe(g, hedge.id), 'teacher');
 for (let i = 0; i < 12; i++) { startDuel(g, rng, { kind: 'spar', foe: { name: dad.name, skill: 20, id: dad.id, trait: 'proud' } }); assert.ok(!/이름을 기억|물러서는 법/.test(g.duel.say), g.duel.say); }
 startDuel(g, rng, { kind: 'x', lethal: true, foe: { name: '귀족 청년', skill: 20, trait: 'proud' } }); assert.match(g.duel.say, /이름을 기억|물러서는 법/);
+// 대련을 잡은 달에 상대가 죽으면 결투가 뜨지 않는다
+g.duelQueued = { kind: 'spar', foe: { name: dad.name, skill: 20, id: dad.id } }; assert.ok(ev('duel_start').cond(g));
+dad.alive = false; assert.ok(!ev('duel_start').cond(g) && !g.duelQueued);
 g.duel = null; g.pendingEvent = null;
 
 // 6. 하지 않은 일로 갚으러 오지 않는다

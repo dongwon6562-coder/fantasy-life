@@ -123,7 +123,8 @@ const checkInfo = (g) => {
 {
   let drafted = 0, dead = 0, widows = 0, orphans = 0, back = 0, ruins = 0, foreign = 0, returns = 0;
   for (let t = 0; t < 7; t++) { // 53단계 도우미4: 고비 철로 길이 바뀌어 적국 출신 이웃이 한 판에만 왔다. 여섯 판 → 일곱 판
-    const g = adult(10 + t);
+// 62단계: 씨앗 11은 돌아온 이웃이 그 뒤 세금을 못 내 옥에 갇히는 판이 되어 씨앗을 옮김
+    const g = adult(110 + t);
     for (let i = 0; i < 6; i++) family(g);
     const v = aftermathState(g);
     for (let m = 0; m < 30; m++) {

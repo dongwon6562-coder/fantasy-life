@@ -98,7 +98,8 @@ for (const wrong of [false, true]) for (const kind of ['killer', 'witch', 'debto
 }
 {
   // 잡으면 상금과 이름값, 식구가 남는다
-  const g = hunter(5070); join(g);
+  // 62단계: 바탕(f2e5310)에서도 5070은 두 번째 사냥 전에 다른 고장으로 떠나 씨앗을 옮긴다
+  const g = hunter(5073); join(g);
   const p = makeHuntPost(g, rngOf(g), 'harfen'); Object.assign(p, { kind: 'debtor', loc: 'harfen', need: 0, wrong: false, pow: -50, until: 999999, reward: 30 }); takePost(g, p);
   const m0 = g.player.money; bountyState(g).me.known = true;
   show(g, 'bh_corner', { post: p.id }, 0);

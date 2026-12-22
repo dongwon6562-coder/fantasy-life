@@ -104,7 +104,8 @@ const checkInfo = (g) => {
 
 // 2) 의형제가 먼저 가면, 대를 이으면 두 집안의 약속
 {
-  const g = adult(20, 45);
+  // 62단계: 씨앗 20은 순례길에 올라 문상 장면이 안 뜨는 판이 되어 씨앗을 옮김
+  const g = adult(24, 45);
   const f = person(g, { sex: g.player.sex, ageMonths: 50 * 12 }); f.affection = 90;
   const fk = person(g, { ageMonths: 20 * 12, lastName: f.lastName }); fk.fatherId = f.id; f.childIds.push(fk.id);
   play(g, 4, ['oath_blood'], { oath_blood: 0 }, 1);
