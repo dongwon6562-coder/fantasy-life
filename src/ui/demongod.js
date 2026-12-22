@@ -9,11 +9,12 @@ const bar = (v, cls = '') => `<span class="wd-bar ${cls}"><i style="width:${Math
 const art = (g, variant) => safe(() => vignetteImage({ plate: 'demongod', variant, year: g.date.year, month: g.date.month }), '');
 const ALT = { dream: '얼음 들판의 꿈', shard: '손바닥 위의 검은 파편', apostle: '옛 사도의 무덤', cult: '재로 그린 원', war: '봉인 전쟁의 옛 그림', choice: '봉인석 앞에 선 사람' };
 
-export function renderDemongodBlock(game) {
+export function renderDemongodBlock(game, { young = false } = {}) {
   const s = safe(() => demongodInfo(game));
   if (!s) return '';
   const mine = s.relics.filter((r) => r.mine);
   if (!s.loreCount && !s.relics.length && !s.apostles.length && s.voice.v <= 3 && !s.order && !s.watch && !s.side) return '';
+  if (young && !s.loreCount && !mine.length && s.voice.v <= 3 && !s.order && !s.watch && !s.side) return ''; // 62단계: 아이가 겪지 않은 유물 소문은 숨긴다
   const v = mine.length ? 'shard' : s.order ? 'cult' : s.side ? 'choice' : s.voice.v >= 40 ? 'dream' : s.apostles.length ? 'apostle' : 'war';
   const src = art(game, v);
   return `<div class="block dg-block">

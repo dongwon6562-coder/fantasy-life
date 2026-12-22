@@ -33,12 +33,13 @@ export function renderCreditNow(game, ui = {}) {
   </details>`;
 }
 
-export function renderCreditBlock(game) {
+export function renderCreditBlock(game, { young = false } = {}) {
   const s = safe(() => creditInfo(game));
   if (!s) return '';
   const m = s.me;
   const any = m.deposited || m.pawns.length || m.lent || m.earned || m.lost || m.bad.length || m.bank || m.crownLent || s.log.length;
   if (!any) return '';
+  if (young && !(m.deposited || m.pawns.length || m.lent || m.earned || m.lost || m.bad.length || m.bank || m.crownLent)) return ''; // 62단계: 아이와 상관없는 은행 소식은 숨긴다
   const chips = [];
   if (m.earned) chips.push(['돈놀이로 번 돈', `은화 ${m.earned}닢`, 'up']);
   if (m.lost) chips.push(['떼인 돈', `은화 ${m.lost}닢`, 'down']);

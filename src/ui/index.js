@@ -125,6 +125,8 @@ import { renderInheritNow, inheritBand, heirPreview, bindInherit } from './inher
 import { skipToAdult } from '../inherit/index.js';
 import { renderJobNow, stakeBand, loseTag, stakeSnap, lostOf, lostBand } from './workcard.js';
 import { renderArcBand } from './arc.js';
+import { renderBigNow, renderKinTrouble } from './bigmoment.js';
+import { bigNow } from '../fit.js';
 import { arcStop } from '../arc/index.js';
 import { renderBountyBoard, renderBountyBlock } from './bounty.js';
 import { renderRitesNow, renderRites } from './rites.js';
@@ -374,6 +376,10 @@ function renderSheet() {
   const months = meP.ageMonths % 12;
   const circle = circleOf(game);
   const skillsShown = SKILLS.filter((s) => p.skills[s.id] >= 1);
+  // 62단계: 네 살 아이 '나'에 마신·미궁·빚 같은 바깥세상 덩이가 열 남짓 섰다. 아직 겪지 않은 셋은 숨기고, 나머지 먼 이야기는 맨 아래 한 줄에 모은다
+  const young = age < 14, farList = [];
+  const far = (h) => { if (!young) return h; if (h && h.trim()) farList.push(h); return ''; };
+  const farFold = () => (farList.length ? `<details class="sheet-far"><summary>아직 먼 세상 이야기 <small>${farList.length}가지</small></summary>${farList.join('')}</details>` : '');
   return `
   <aside class="sheet">
     <div class="who">
@@ -398,19 +404,19 @@ function renderSheet() {
     </div>
     ${renderSpellbook(game, ui)}
     ${renderSwordbook(game)}
-    ${renderDemongodBlock(game)}
-    ${renderDelveBlock(game)}
+    ${renderDemongodBlock(game, { young })}
+    ${renderDelveBlock(game, { young })}
     ${renderArtificeBlock(game)}
-    ${renderScholarBlock(game)}
-    ${renderWatchBlock(game)}
-    ${renderPiratesBlock(game)}
-    ${renderSectBlock(game)}
-    ${renderWitchBlock(game)}
-    ${renderCouncilBlock(game)}
-    ${renderForestBlock(game)}
+    ${far(renderScholarBlock(game))}
+    ${far(renderWatchBlock(game))}
+    ${far(renderPiratesBlock(game))}
+    ${far(renderSectBlock(game))}
+    ${far(renderWitchBlock(game))}
+    ${far(renderCouncilBlock(game))}
+    ${far(renderForestBlock(game))}
     ${renderEchoBlock(game)}
-    ${renderBountyBlock(game)}
-    ${renderCrownsBlock(game)}
+    ${far(renderBountyBlock(game))}
+    ${far(renderCrownsBlock(game))}
     <div class="block">
       <h3>기술</h3>
       ${skillsShown.length
@@ -431,58 +437,58 @@ function renderSheet() {
     ${renderElderBlock(game)}
     ${renderFarewellBlock(game)}
     ${renderHealthBlock(game)}
-    ${renderReputeBlock(game)}
-    ${renderTowerBlock(game)}
-    ${renderRuinsBlock(game)}
+    ${far(renderReputeBlock(game))}
+    ${far(renderTowerBlock(game))}
+    ${far(renderRuinsBlock(game))}
     ${renderFaithBlock(game)}
-    ${renderFoundingBlock(game)}
-    ${renderCourtBlock(game)}
-    ${renderOrderBlock(game)}
-    ${renderEnvoyBlock(game)}
-    ${renderClaimBlock(game)}
-    ${renderRelicBlock(game)}
-    ${renderSpiritBlock(game)}
-    ${renderArmyBlock(game)}
-    ${renderMountBlock(game)}
-    ${renderCompanyBlock(game)}
-    ${renderAftermathBlock(game)}
-    ${renderWildsBlock(game)}
-    ${renderMineBlock(game)}
-    ${renderDragonBlock(game)}
-    ${renderHauntBlock(game)}
+    ${far(renderFoundingBlock(game))}
+    ${far(renderCourtBlock(game))}
+    ${far(renderOrderBlock(game))}
+    ${far(renderEnvoyBlock(game))}
+    ${far(renderClaimBlock(game))}
+    ${far(renderRelicBlock(game))}
+    ${far(renderSpiritBlock(game))}
+    ${far(renderArmyBlock(game))}
+    ${far(renderMountBlock(game))}
+    ${far(renderCompanyBlock(game))}
+    ${far(renderAftermathBlock(game))}
+    ${far(renderWildsBlock(game))}
+    ${far(renderMineBlock(game))}
+    ${far(renderDragonBlock(game))}
+    ${far(renderHauntBlock(game))}
     ${renderFarmBlock(game)}
     ${renderHerdBlock(game)}
     ${renderCuisineBlock(game)}
     ${renderApoBlock(game)}
     ${renderBrewBlock(game)}
     ${renderHarborBlock(game)}
-    ${renderClothBlock(game)}
-    ${renderBuilderBlock(game)}
-    ${renderCarrierBlock(game)}
-    ${renderHunterBlock(game)}
-    ${renderSocietyBlock(game)}
+    ${far(renderClothBlock(game))}
+    ${far(renderBuilderBlock(game))}
+    ${far(renderCarrierBlock(game))}
+    ${far(renderHunterBlock(game))}
+    ${far(renderSocietyBlock(game))}
     ${renderOccupiedBlock(game)}
     ${renderAdoptBlock(game)}
     ${renderBasebornBlock(game)}
-    ${renderCreditBlock(game)}
-    ${renderUndertakerBlock(game)}
+    ${renderCreditBlock(game, { young })}
+    ${far(renderUndertakerBlock(game))}
     ${renderPrisonBlock(game)}
-    ${renderSurveyBlock(game)}
-    ${renderStarsBlock(game)}
-    ${renderCloisterBlock(game)}
-    ${renderOutlawsBlock(game)}
-    ${renderDemonsBlock(game)}
-    ${renderLaterBlock(game)}
-    ${renderWorksBlock(game)}
-    ${renderFrontierBlock(game)}
-    ${renderRevoltBlock(game)}
+    ${far(renderSurveyBlock(game))}
+    ${far(renderStarsBlock(game))}
+    ${far(renderCloisterBlock(game))}
+    ${far(renderOutlawsBlock(game))}
+    ${far(renderDemonsBlock(game))}
+    ${far(renderLaterBlock(game))}
+    ${far(renderWorksBlock(game))}
+    ${far(renderFrontierBlock(game))}
+    ${far(renderRevoltBlock(game))}
     ${renderExileBlock(game)}
-    ${renderSpyBlock(game)}
-    ${renderManaBlock(game)}
+    ${far(renderSpyBlock(game))}
+    ${far(renderManaBlock(game))}
     ${renderVocBlock(game)}
     ${renderArtsBlock(game)}
-    ${renderTroupeBlock(game)}
-    ${renderContestBlock(game)}
+    ${far(renderTroupeBlock(game))}
+    ${far(renderContestBlock(game))}
     ${renderMysteryBlock(game)}
     ${renderLawBlock(game)}
     ${renderSecretBlock(game)}
@@ -499,6 +505,7 @@ function renderSheet() {
       ${bar('스트레스', p.stress, 100, p.stress > 70 ? 'warn' : '')}`}
       ${(p.injuries.length || p.scars?.length) ? `<p class="note">${p.injuries.map((i) => `<span class="chip hurt">${esc(i.name)} (${i.months}달)</span>`).join(' ')} ${scarChips(p.scars)}</p>` : ''}
     </div>
+    ${farFold()}
   </aside>`;
 }
 
@@ -549,7 +556,8 @@ function renderNews() {
   const key = `${game.player?.id}:${game.date.year * 12 + game.date.month}`;
   const reveal = revealOn() && ui.todaySeen !== key;
   ui.todaySeen = key;
-  const rows = sameResults(game.lastResults).map(([r, n]) => `<li><b>${esc(r.name)}${n > 1 ? ` <small>×${n}</small>` : ''}</b><span class="scene-text">${esc(r.scene ?? r.text)}</span>${r.gains ? `<small class="gains">${esc(r.gains)}</small>` : ''}</li>`);
+  // 62단계: 큰일이 있던 달에도 '쉬기'가 맨 앞에 펼쳐져 있었다. 쉬기는 뒤로
+  const rows = sameResults(game.lastResults).sort((a, b) => (a[0].id === 'rest') - (b[0].id === 'rest')).map(([r, n]) => `<li><b>${esc(r.name)}${n > 1 ? ` <small>×${n}</small>` : ''}</b><span class="scene-text">${esc(r.scene ?? r.text)}</span>${r.gains ? `<small class="gains">${esc(r.gains)}</small>` : ''}</li>`);
   // 넷 넘으면 셋만 펼쳐 두고 나머지는 접는다 (여러 달을 건너뛰면 수십 줄이라)
   // 55단계: 어른 이번 달이 폰에서 4천 픽셀이라, 둘 넘으면 하나만 펼친다 (장면 글은 두 줄, 누르면 다)
   const res = !rows.length ? '' : rows.length <= 2 ? `<ul class="results">${rows.join('')}</ul>`
@@ -590,7 +598,10 @@ function renderChronMe() {
   const items = all.filter(pick);
   const seg = `<div class="seg filters ch-filter" role="group" aria-label="보기">${CHRON_F.map(([id, name]) => `<button data-chronf="${id}" aria-pressed="${f === id}">${name}</button>`).join('')}</div>`;
   const mineN = (list) => { const n = list.filter((c) => c.rel >= 100).length; return f === 'all' && n ? ` · 내 일 ${n}` : ''; };
-  const body = yearFold(items, (c) => `<li class="${c.rel >= 100 ? 'mine' : ''}"><time>${c.m}월</time><span>${esc(c.text)}</span></li>`, { count: mineN });
+  // 62단계: 내 삶의 큰일(bigMoment가 적은 줄)은 제목을 굵게, 접힌 해에도 몇 가지인지 보인다
+  const bigText = (t) => { const i = String(t).indexOf('. '); return i > 0 ? `<b>${esc(t.slice(0, i))}</b> ${esc(t.slice(i + 2))}` : `<b>${esc(t)}</b>`; };
+  const bigN = (list) => { const n = list.filter((c) => c.big).length; return n ? ` · 큰일 ${n}` : ''; };
+  const body = yearFold(items, (c) => `<li class="${c.rel >= 100 ? 'mine' : ''}${c.big ? ' big' : ''}"><time>${c.m}월</time><span>${c.big ? bigText(c.text) : esc(c.text)}</span></li>`, { count: (l) => mineN(l) + bigN(l) });
   return `<section class="card chron-card"><h2>연대기 <small>${esc(yearSpan(all) || '마을과 나의 기록')}</small></h2>
     ${all.length > 12 ? seg : ''}
     ${body || '<p class="note">아직 이 칸에 적힌 일이 없다.</p>'}
@@ -862,11 +873,11 @@ function renderGame() {
     // 55단계: 지난달과 같은 카드는 '그대로인 일' 한 줄로 접는다 (src/ui/samefold.js)
     const jobsRest = [renderCompanyNow(game, ui), renderFarmNow(game, ui), renderHerdNow(game, ui), renderCuisineNow(game, ui), renderApoNow(game, ui), renderBrewNow(game, ui), renderHarborNow(game, ui), renderClothNow(game, ui), renderBuilderNow(game, ui), renderCarrierNow(game, ui), renderCreditNow(game, ui), renderUndertakerNow(game, ui), renderSurveyNow(game, ui), renderMagejobNow(game, ui), renderBountyBoard(game), renderHunterNow(game, ui), renderInnNow(game, ui), renderWorkshop(game, ui)];
     const jobs = [renderJobNow(game, ui, { others: jobsRest.some((h) => h && h.trim()) }), ...jobsRest];
-    const stParts = [renderPrisonNow(game), renderBondageNow(game), renderMigrateNow(game), renderExileNow(game), renderLawNow(game), renderSecretNow(game), renderEnvoyNow(game), renderSpyNow(game, ui), renderHeistNow(game, ui), renderClaimNow(game, ui), renderRevoltNow(game), renderPoorNow(game), renderArmyNow(game), renderAftermathNow(game), renderDragonNow(game), renderHauntNow(game), renderExploreNow(game), renderFrontierNow(game), renderWildsNow(game), renderMineNow(game), renderHerdLine(game), renderTradeNow(game), renderWorksNow(game), renderNatureNow(game), renderManaNow(game), renderRelicNow(game), renderAgelessNow(game), renderSpiritNow(game), renderHealthNow(game), renderMysteryNow(game), renderOmenNow(game), renderLineageNow(game), renderSchoolNow(game), renderTroupeNow(game), renderRitesNow(game), renderRealmNow(game), renderPathNow(game), renderNeighborNow(game)];
+    const stParts = [renderHealthNow(game), renderPrisonNow(game), renderBondageNow(game), renderMigrateNow(game), renderExileNow(game), renderLawNow(game), renderSecretNow(game), renderEnvoyNow(game), renderSpyNow(game, ui), renderHeistNow(game, ui), renderClaimNow(game, ui), renderRevoltNow(game), renderPoorNow(game), renderArmyNow(game), renderAftermathNow(game), renderDragonNow(game), renderHauntNow(game), renderExploreNow(game), renderFrontierNow(game), renderWildsNow(game), renderMineNow(game), renderHerdLine(game), renderTradeNow(game), renderWorksNow(game), renderNatureNow(game), renderManaNow(game), renderRelicNow(game), renderAgelessNow(game), renderSpiritNow(game), renderMysteryNow(game), renderOmenNow(game), renderLineageNow(game), renderSchoolNow(game), renderTroupeNow(game), renderRitesNow(game), renderRealmNow(game), renderPathNow(game), renderNeighborNow(game)];
     const { open, same } = sameFold(game, [...jobs, ...stParts]);
     const isOpen = new Set(open);
     const st = nowCards(stParts.filter((h) => isOpen.has(h))) + renderSame(same);
-    return renderInheritNow(game) + renderArcBand(game, ui) + renderCrisis(game) + renderNews() + renderSiegeNow(game) + renderYouthCard(game, ui) + jobs.filter((h) => isOpen.has(h)).join('') + renderPlan(game, ui) + (st.trim() ? `<h3 class="month-sub">지금 내 형편</h3>${st}` : '');
+    return renderBigNow(game) + renderKinTrouble(game) + renderInheritNow(game) + renderArcBand(game, ui) + renderCrisis(game) + renderNews() + renderSiegeNow(game) + renderYouthCard(game, ui) + jobs.filter((h) => isOpen.has(h)).join('') + renderPlan(game, ui) + (st.trim() ? `<h3 class="month-sub">지금 내 형편</h3>${st}` : '');
   })();
   else if (ui.view === 'me') main = renderSheet();
   else if (ui.view === 'people') main = withJump([['notebook', '인물 수첩', renderPeople(game, ui)], ['nbnews', '이웃 근황', renderNeighborNews(game)], ['tree', '족보', renderFamTree(game)], ['love', '사랑', renderLove(game)], ['kin', '자식', renderKin(game)], ['siblings', '형제', renderSiblings(game)], ['filial', '부모 모시기', renderFilial(game)], ['stepfamily', '새 식구', renderStepfamily(game)], ['adopt', '거둔 아이', renderAdopt(game)], ['baseborn', '서자', renderBaseborn(game)], ['friends', '벗', renderFriends(game)], ['peers', '같은 세대', renderPeers(game)], ['rites', '축제와 의례', renderRites(game)], ['society', '사교계', renderSociety(game)], ['oath', '맹세', renderOath(game)], ['household', '식솔', renderHousehold(game)], ['troupe', '극단', renderTroupe(game)], ['letters', '편지', renderLetters(game)], ['village', '이웃', renderVillage(game)], ['town', '요즘 마을', renderTownNow(game)], ['aftermath', '전쟁 뒤', renderAftermath(game)], ['mentor', '제자', renderMentor(game)], ['beasts', '짐승', renderBeasts(game)], ['mount', '하늘 짐승', renderMountCard(game)], ['feud', '원한', renderFeud(game)], ['peoples', '종족의 땅', renderPeoples(game)], ['party', '동료', renderParty(game)]]); // 54단계: 인물 수첩(가까운 사람 먼저)을 맨 위로
@@ -962,6 +973,7 @@ function advance(times = 1, untilEvent = false) {
     passed++;
     endMonth(game, slotsFor(game) ? ui.plan.map((c) => ({ ...c })) : []);
     if (game.pendingEvent || game.over || (() => { try { return arcStop(game); } catch (e) { console.error(e); return false; } })()) break; // 53단계: 고비가 막 시작한 달엔 석 달 보내기를 끊는다
+    if (bigNow(game).length) break; // 62단계: 여러 달을 보내다가도 큰일이 생긴 달에는 멈춘다 (큰 카드는 그 달에만 뜬다)
     if (untilEvent && slotsFor(game) > 0) break;
   }
   if (passed) noteActDone(game); // 54단계: 해 본 횟수·지난 결과 (설명 줄이기)
