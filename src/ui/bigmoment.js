@@ -12,8 +12,8 @@ import { icon } from '../art/icons.js';
 import { esc } from './util.js';
 
 const safe = (fn, d = null) => { try { return fn() ?? d; } catch (e) { console.error(e); return d; } };
-const EYE = { jail: '옥에 갇힘', sick: '병', death: '떠나보냄', teacher: '스승', fight: '싸움', wed: '혼인', birth: '태어남', job: '일', magic: '마법', circle: '마법', quest: '의뢰', home: '집', leave: '떠남' };
-const KIND_IC = { jail: 'bars', sick: 'flask', death: 'candle', teacher: 'book', fight: 'sword', wed: 'ring', birth: 'heart', job: 'labor', magic: 'meditate', circle: 'meditate', quest: 'flag', home: 'home', leave: 'cart' };
+const EYE = { jail: '옥에 갇힘', sick: '병', death: '떠나보냄', teacher: '스승', fight: '싸움', wed: '혼인', birth: '태어남', job: '일', magic: '마법', circle: '마법', awaken: '마법', plague: '역병', quest: '의뢰', home: '집', leave: '떠남' };
+const KIND_IC = { jail: 'bars', sick: 'flask', death: 'candle', teacher: 'book', fight: 'sword', wed: 'ring', birth: 'heart', job: 'labor', magic: 'meditate', circle: 'meditate', awaken: 'meditate', plague: 'skull', quest: 'flag', home: 'home', leave: 'cart' };
 const WEIGHT = { grave: 3, bad: 2, good: 1 };
 const KIN = /배우자|아들|딸|아버지|어머니|형|오빠|누나|언니|동생|연인/;
 const mo = (m) => (m >= 24 ? `${Math.floor(m / 12)}년${m % 12 ? ` ${m % 12}달` : ''}` : `${m}달`);

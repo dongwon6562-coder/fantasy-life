@@ -47,13 +47,13 @@ export const ACTIONS = [
       const age = playerAge(g);
       const scene = line(g, rng, T.PLAY);
       let extra = '';
-      const friend = rng.chance(0.45) && meetSomeone(g, rng, (p) => Math.abs(ageYears(p) - age) <= 3);
+      const friend = rng.chance(0.45) && meetSomeone(g, rng, (p) => ageYears(p) >= 3 && Math.abs(ageYears(p) - age) <= 3);
       if (friend) {
         extra = `그날 처음 어울린 ${J(`${friend.name}(${ageYears(friend)}살)`, '과/와')} 해 질 녘까지 붙어 다녔다.`;
         meetMemory(g, friend, '아이들 틈에서 처음 어울려 놀았다');
       } else {
         // 아는 또래와 놀면 정이 들거나, 경쟁심이 생긴다
-        const peers = living(g).filter((p) => p.known && !p.isPlayer && near(g, p) && Math.abs(ageYears(p) - age) <= 2 && !g.player.familyIds.includes(p.id));
+        const peers = living(g).filter((p) => p.known && !p.isPlayer && near(g, p) && ageYears(p) >= 3 && Math.abs(ageYears(p) - age) <= 2 && !g.player.familyIds.includes(p.id));
         const peer = peers.length && rng.chance(0.5) ? rng.pick(peers) : null;
         if (peer) extra = playWithPeer(g, rng, peer);
       }
