@@ -93,7 +93,8 @@ ok((scenes.pe_young ?? 0) + (scenes.pe_parting ?? 0) >= 1, `어린 시절 장면
 // 3. 장면마다 모든 고르기
 {
   // 53단계(도우미3): 문 두드리기가 들어와 주사위가 바뀌자 4510은 서른 전에 죽어 판이 끝난 채로 아래를 돌았다. 씨앗만 바꾼다
-  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 4511 });
+  // 62단계: 4511은 갚으러 오기 전에 주인공이 죽어 대가 바뀌는 판이 되어 씨앗을 옮김
+  const g = newGame({ name: '한스', sex: 'm', familyId: 'farmer', mode: 'free', seed: 4512 });
   for (let k = 0; k < 30 * 12; k++) quiet(g, [{ id: 'rest' }]);
   const s = peersState(g);
   g.player.money = 200;
@@ -134,8 +135,7 @@ ok((scenes.pe_young ?? 0) + (scenes.pe_parting ?? 0) >= 1, `어린 시절 장면
   const c2 = peersState(h2).list[0]; c2.alive = true; c2.path = 'merchant'; c2.fallen = true; c2.stage = 2; c2.place = L(h2).place; c2.lastMet = -999; c2.tie = 'none';
   for (const o of peersState(h2).list) if (o !== c2) o.place = 'solaris';
   let gave = false, repaid = false;
-  // 62단계: 갚으러 올 형편이 된 뒤에도 400달 안에 안 오는 판이 나와(달마다 5%, 다른 장면과 자리를 다툼) 더 오래 본다
-  for (let k = 0; k < 700 && !repaid; k++) {
+  for (let k = 0; k < 400 && !repaid; k++) {
     endMonth(h2, [{ id: 'rest' }]);
     if (!gave) { c2.lastMet = Math.min(c2.lastMet, -999); c2.place = L(h2).place; c2.alive = true; c2.fallen = true; /* 59단계: 흐름이 바뀌어 준 일 없이 다시 일어선 판(늘 up으로 마주침). 줄 때까지 몰락한 채로 잡아 둔다 */ if (h2.friends?.list) h2.friends.list = h2.friends.list.filter((f) => f.pid !== c2.pid); } // 53단계 도우미4: 이 동세대와 가까운 벗이 되어 버리면 '마주침' 장면에서 빠진다(흐름이 바뀌어 그런 판이 나옴). 벗 사이는 잠시 지운다 // 49단계: 내가 다른 고장으로 옮겨 가도 따라오게 (씨앗 하나에 매이지 않게)
     for (let j = 0; j < 8 && h2.pendingEvent; j++) {
