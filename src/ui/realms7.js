@@ -75,7 +75,7 @@ export function renderSea(game) {
   if (s.port && s.routes.length) parts.push(`<h3 class="sub">${esc(s.port.name)}에서 떠나는 배</h3><ul class="sea-routes">${s.routes.map((r) => `<li><strong>${esc(r.name)}</strong><span class="note">${r.months}달 · 뱃삯 은화 ${r.fare}닢</span></li>`).join('')}</ul><p class="note">할 일의 '배 타기'로 부두에 나가 고른다. 뱃일을 거들면 공짜로 탈 수 있다.</p>`);
   if (s.ship) parts.push(`<div class="sea-ship"><span class="lbl">내 배</span><strong>${esc(s.ship.name)}</strong><span class="note">${esc(s.ship.kindName)} · 짐칸 ${s.ship.hold} · 선원 품삯 달마다 은화 ${s.ship.crewWage}닢${s.ship.unpaid ? ` · <b class="warn">밀린 품삯 ${s.ship.unpaid}달</b>` : ''}</span>
     <div class="wd-row"><span>선체</span>${bar(s.ship.hull, s.ship.hull < 40 ? 'low' : '')}<span class="v">${Math.round(s.ship.hull)}</span></div></div>`);
-  if (s.cargo) parts.push(`<p class="sea-cargo">실은 짐: <b>${esc(s.cargo.name)} ${s.cargo.qty}</b> (산 값 은화 ${s.cargo.cost}닢${s.cargo.from ? `, ${esc(s.cargo.from)}에서` : ''})</p>`);
+  if (s.cargo) parts.push(`<p class="sea-cargo">실은 짐: <b>${esc(s.cargo.name)} ${s.cargo.qty}</b> (산 값 은화 ${s.cargo.cost}닢${s.cargo.from ? `, ${esc(PLACES[s.cargo.from]?.name ?? '먼 항구')}에서` : ''})</p>`);
   if (s.port && s.prices.length) parts.push(`<details class="sea-prices"><summary>이 항구의 물건 값</summary><table><thead><tr><th>물건</th><th>살 때</th><th>팔 때</th></tr></thead><tbody>${s.prices.map((p) => `<tr class="${p.raw > p.base * 1.15 ? 'hi' : p.raw < p.base * 0.85 ? 'lo' : ''}"><td>${esc(p.name)}</td><td>${p.buy}</td><td>${p.sell}</td></tr>`).join('')}</tbody></table><p class="note">붉은 줄은 여기서 비싼 것, 초록 줄은 싼 것.</p></details>`);
   const facts = [];
   if (s.sailing) facts.push(`항해술 ${s.sailing}`);

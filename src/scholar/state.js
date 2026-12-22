@@ -16,6 +16,7 @@ import { makeRng } from '../rng.js';
 import { PLACES } from '../places.js';
 import { L } from '../adventure/core.js';
 import { J } from '../narrative/text.js';
+import { CIVS } from '../explore/core.js';
 
 // 책 이름에 조사 붙이기: Q('봉인 고찰', '을/를') → 『봉인 고찰』을
 export const Q = (t, pair) => `『${t}』${pair ? J(t, pair).slice(t.length) : ''}`;
@@ -96,7 +97,7 @@ export const KIND = {
   nature: { name: '박물지', f: 'n', words: ['박물지', '생태 기록', '습성 고찰', '도감'] },
   tongue: { name: '옛 글 옮김', f: 't', words: ['옮김', '역주', '풀이', '해독'] },
 };
-export const subjName = (kind, subj) => (kind === 'history' ? HIST[subj]?.name : kind === 'geography' ? placeName(subj) : kind === 'nature' ? BEASTS[subj]?.name : subj) ?? '알 수 없는 것';
+export const subjName = (kind, subj) => (kind === 'history' ? HIST[subj]?.name : kind === 'geography' ? placeName(subj) : kind === 'nature' ? BEASTS[subj]?.name : kind === 'tongue' ? `${CIVS[subj]?.name ?? '옛사람들'}의 글` : subj) ?? '알 수 없는 것';
 export const noteKey = (kind, subj) => `${KIND[kind]?.f ?? 'x'}:${subj}`;
 export const needOf = (kind, subj) => (kind === 'history' ? HIST[subj]?.need : kind === 'nature' ? BEASTS[subj]?.need : kind === 'geography' ? 3 : 4) ?? 3;
 
