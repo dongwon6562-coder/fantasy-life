@@ -98,13 +98,12 @@ import { crimeState } from '../src/crime.js';
 const act = (g, id) => ACTIONS.find((a) => a.id === id);
 const can = (g, id) => !!act(g, id).available(g);
 function doAct(g, id) { const out = act(g, id).run(g, R(g)); if (bad(out) || josa(out)) fail('action text', id, out); if (samples.length < 60) samples.push(`(${id}) ${out}`); return out; }
-function low(seed, pl) { const g = adult(seed); placeAt(g, pl); heal(g); L(g).home = 'street'; g.player.money = 0; g.player.familyMoney = 0; if (g.world) g.world.famine = null; return g; }
+function low(seed, pl) { const g = adult(seed); placeAt(g, pl); heal(g); L(g).home = 'street'; L(g).job = null; /* 62단계: 어른이 되며 가게 일을 얻은 판이 있어 일자리 없이 시작하게 */ g.player.money = 0; g.player.familyMoney = 0; if (g.world) g.world.famine = null; return g; }
 const clearQ = (g) => { L(g).queue = []; L(g).scene = null; g.pendingEvent = null; };
 
 /* 1) 구걸·급식·굶주림·날품 */
 {
-  // 62단계: 81001은 어른이 되며 이미 에른 가게 일을 얻어 날품을 못 팔아 씨앗을 옮김
-  const g = low(81003, 'leocast'); // 58단계: 이웃 삶·마을 흐름으로 81000은 그때 갇히거나 길에 있어 씨앗만 바꿈
+  const g = low(81001, 'leocast'); // 58단계: 이웃 삶·마을 흐름으로 81000은 그때 갇히거나 길에 있어 씨앗만 바꿈
   if (!can(g, 'poor_beg') || !can(g, 'poor_soup') || !can(g, 'poor_labor')) fail('low actions not offered');
   doAct(g, 'poor_beg');
   if (P(g).begged !== 1) fail('beg count');
