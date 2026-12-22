@@ -1,7 +1,7 @@
 // 옷감의 삶: 물레, 베틀, 염색 집, 옷감 팔기, 옷 지어 입기, 상복과 혼례 옷, 사치 금령.
 import { ACTIONS } from '../actions.js';
 import { me } from '../game.js';
-import { L, defineScene, queueScene, sceneQueued, note, tired, stress, check, gains, up } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, note, tired, stress, check, gains, up, onlyLeave } from '../adventure/core.js';
 import { reportCrime } from '../crime.js';
 import { deed } from '../repute/index.js';
 import { J } from '../narrative/text.js';
@@ -86,6 +86,7 @@ ACTIONS.push({
   id: 'cloth_dye', name: '옷감을 물들인다', icon: 'coin',
   desc: '염색 집에서 흰 옷감에 빛깔을 입힌다. 풀 염료는 싸고, 조개와 광물 염료는 비싸다.',
   available: (g) => free(g) && DYE_TOWNS.includes(here(g)) && C(g).bolts.some((b) => !b.dye),
+  block: (g) => (onlyLeave(g, 'cloth_dye') ? '물감 값이 모자란다' : null),
   run(g, rng) {
     if (!sceneQueued(g, 'cloth_dye')) queueScene(g, 'cloth_dye', {}, { first: true });
     return opener(g, 'cloth_dye', rng);

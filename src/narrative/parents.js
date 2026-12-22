@@ -11,7 +11,12 @@ const PAIR = { 이: '이/가', 가: '이/가', 은: '은/는', 는: '은/는', �
 
 const alive = (p) => !!p && p.alive && !p.away;
 
+// 죽은 부모를 일부러 부르는 장면(defineScene의 ownParents)의 글은 그대로 둔다
+const KEEP = new Set();
+export function keepParents(text) { if (text) KEEP.add(text); return text; }
+
 export function fixParents(g, text) {
+  if (KEEP.delete(text)) return text;
   if (!text || typeof text !== 'string' || !g?.player) return text;
   const m = g.people?.find((p) => p.id === g.player.id);
   if (!m || m.ageMonths >= 18 * 12) return text;
@@ -22,7 +27,8 @@ export function fixParents(g, text) {
   // 죽은 부모를 부르는 글(장례·첫 죽음·유품)은 그대로 둔다
   if ((f && !fa && text.includes(f.name)) || (mo && !ma && text.includes(mo.name))) return text;
   const gd = g.adopt?.guardian; // 거둬 준 사람 (src/adopt/)
-  const guard = gd && !gd.grown ? (gd.kind === 'chapel' || !gd.name ? '사제' : gd.name) : g.player.familyId === 'slum_orphan' ? '할멈' : '돌봐 주는 어른';
+  const granny = g.player.familyId === 'slum_orphan' && (g.life?.gen ?? 1) === 1 ? g.people.find((p) => p.id === g.origins?.ties?.fence) : null;
+  const guard = gd && !gd.grown && gd.kind !== 'pending' ? (gd.kind === 'chapel' || !gd.name ? '사제' : gd.name) : granny?.alive ? '할멈' : '돌봐 주는 어른';
   const to = (w) => {
     if (fa && !ma) return { 엄마: '아빠', 어머니: '아버지', 부모님: '아버지', 부모: '아버지' }[w] ?? w;
     if (ma && !fa) return { 아빠: '엄마', 아버지: '어머니', 부모님: '어머니', 부모: '어머니' }[w] ?? w;

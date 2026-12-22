@@ -176,7 +176,7 @@ defineScene('spend_endow', {
 /* ---------- spendInfo: 지금 돈으로 갈 수 있는 큰 씀씀이 ---------- */
 // [{ id, name, cost, can(지금 돈으로 되는가), open(지금 여기서 할 일이 열렸나), where, act(할 일 id) }]
 // 가까운 순: 여기서 바로 되는 것 → 돈은 되는데 다른 고장 → 돈이 모자란 것(모자란 돈이 적은 순)
-const actOpen = (g, id) => { try { return !!ACTIONS.find((a) => a.id === id)?.available(g); } catch { return false; } };
+const actOpen = (g, id) => { try { const a = ACTIONS.find((x) => x.id === id); return !!a?.available(g) && !a.block?.(g); } catch { return false; } };
 const OUTLETS = [
   { id: 'farm', act: 'farm_land', name: '밭 한 뙈기 사기', cost: (g) => fieldPrice(farmland(here(g)) ? here(g) : 'ern'), where: (g) => (farmland(here(g)) ? placeName(here(g)) : '들이 있는 마을') },
   { id: 'shop', act: 'open_shop', name: '내 가게 내기', cost: (g) => SHOP_COST[here(g)] ?? SHOP_COST.ern, where: (g) => (SHOP_COST[here(g)] != null ? placeName(here(g)) : '에른·그륀탈·하르펜·베르덴·왕도') },

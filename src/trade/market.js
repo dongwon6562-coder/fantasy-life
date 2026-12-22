@@ -2,7 +2,7 @@
 import { ACTIONS } from '../actions.js';
 import { seen, mark } from '../fresh/index.js';
 import { gainSkill, playerAge } from '../game.js';
-import { L, defineScene, queueScene, sceneQueued, note, gains, up, tired } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, note, gains, up, tired, onlyLeave } from '../adventure/core.js';
 import { PLACES } from '../places.js';
 import { J } from '../narrative/text.js';
 import {
@@ -22,6 +22,7 @@ ACTIONS.push({
   icon: 'coin',
   desc: '이 고장에서 싸게 나는 것을 사서, 비싸게 쳐주는 고장에 가져가 판다. 고장마다 시세가 다르고, 전쟁과 흉년이 값을 흔든다.',
   available: (g) => canTrade(g) && !sceneQueued(g, 'trade_market'),
+  block: (g) => (onlyLeave(g, 'trade_market') ? (g.player.money < 10 ? '물건 살 돈도, 팔 짐도 없다' : '지금은 살 만한 물건도, 팔 짐도 없다') : null),
   run(g) {
     remember(g, here(g));
     queueScene(g, 'trade_market');

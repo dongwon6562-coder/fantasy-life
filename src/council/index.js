@@ -13,7 +13,7 @@ import { HOOKS } from '../hooks.js';
 import { me, playerAge } from '../game.js';
 import { byId, living } from '../npc.js';
 import { PLACES } from '../places.js';
-import { L, defineScene, queueScene, traveling, stress, tired, check, canSpend, spend } from '../adventure/core.js';
+import { L, defineScene, queueScene, traveling, stress, tired, check, canSpend, spend, lacks } from '../adventure/core.js';
 import { isJailed } from '../crime.js';
 import { realmOf, realmName, realmState } from '../realms/index.js';
 import { NAMES as REALM_NAMES } from '../realms/data.js';
@@ -487,6 +487,7 @@ ACTIONS.push({
   id: 'council_join', name: '조합 회관 찾아가기', icon: 'scale',
   desc: '이 도시에서 내 솜씨로 들 수 있는 조합의 회관 문을 두드린다.',
   available: (g) => !S(g).me && free(g) && playerAge(g) >= 16 && cityFree(here(g)) && !((S(g).banned[here(g)] ?? 0) > mi(g)) && !!guildFor(g) && mi(g) - (S(g).seen.cn_invite ?? -99) >= 12,
+  block: (g) => lacks(g, FEE[guildFor(g)], '조합 회비'),
   run(g) { const s = S(g); s.seen.cn_invite = mi(g); queueScene(g, 'cn_invite', { city: here(g), fac: guildFor(g) }, { first: true }); return `${CITIES[here(g)].name} ${FACTIONS[guildFor(g)].guild} 회관 문을 두드렸다.`; },
 });
 ACTIONS.push({

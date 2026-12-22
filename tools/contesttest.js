@@ -185,8 +185,8 @@ function drained(g, kind, data) {
       g.player.skills.sword = 60; g.player.skills.hunting = 60;
       if (id === 'joust') addAnimal(g, 'warhorse', { ageYears: 6, trained: 100, bond: 60 });
       if (fairHere(g) !== id) { fail('fairHere', id, pl, fairHere(g)); continue; }
+      g.player.money = 300; // 참가비가 없으면 까닭과 함께 막힌다 (62단계)
       if (!availableActions(g).some((a) => a.id === 'contest_fair')) { fail('no fair action', id, pl); continue; }
-      g.player.money = 300;
       const how = run === 1 ? /찔러/ : /참가한다/;
       const def = SCENES.contest_fair;
       const s = { kind: 'contest_fair', at: pl, fair: id };

@@ -7,7 +7,7 @@ import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { playerAge, gainStat, gainSkill, circleOf } from '../game.js';
 import { makePerson, byId } from '../npc.js';
-import { L, defineScene, queueScene, sceneQueued, showScene, isAdult, traveling, note, chron, tired, stress, up, gains, spend, check } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, showScene, isAdult, traveling, note, chron, tired, stress, up, gains, spend, check, onlyLeave, lacks } from '../adventure/core.js';
 import { FOES } from '../adventure/combat.js';
 import { queueFight } from '../adventure/fight.js';
 import { PLACES, travelMonths, leaveJob } from '../places.js';
@@ -403,6 +403,7 @@ ACTIONS.push({
   icon: 'scroll',
   desc: '이 나라의 관청에서 거주 신고, 귀화, 망명을 알아본다. 나라마다 받아 주는 조건이 다르다.',
   available: (g) => isAdult(g) && !traveling(g) && !isJailed(g) && isForeigner(g) && !sceneQueued(g, 'realm_office') && mi(g) >= (RS(g).officeRest ?? 0),
+  block: (g) => (onlyLeave(g, 'realm_office') ? `귀화는 아직 안 된다. ${naturalizeBlock(g, currentRealm(g)) ?? '이 땅에는 관청이 없다'}` : null),
   run(g, rng) { queueScene(g, 'realm_office'); return opener(g, 'realm_office', rng); },
 });
 
@@ -554,6 +555,7 @@ ACTIONS.push(
     id: 'eisen_academy', place: ['eisen'], name: '사관학교 공개 강의',
     desc: '제국 기사 사관학교가 평민에게 여는 강의. 병법과 검술 이론. 은화 4닢.',
     available: (g) => playerAge(g) >= 13,
+    block: (g) => lacks(g, 4, '청강료'),
     run(g, rng) {
       const f = fee(g, 4, '청강료가 모자랐다. 제국은 공짜가 없다.'); if (f) return f;
       tired(g, 12);
@@ -581,6 +583,7 @@ ACTIONS.push(
     id: 'serenia_lecture', place: ['serenia'], name: '탑의 공개 강의',
     desc: '일곱 탑이 돌아가며 여는 공개 강의. 마력이 있으면 마법을, 없으면 학문을 얻는다. 은화 6닢.',
     available: (g) => playerAge(g) >= 12,
+    block: (g) => lacks(g, 6, '강의료'),
     run(g, rng) {
       const f = fee(g, 6, '세레니아의 강의는 비싸다. 돈이 모자랐다.'); if (f) return f;
       tired(g, 12);

@@ -3,7 +3,7 @@
 // 서클이 낮아도 마석 다듬기와 1서클 새기기로 먹고살 수 있다. 높은 서클 주문을 새길수록 마석이 많이 들고 잘 터진다.
 import { ACTIONS } from '../actions.js';
 import { circleOf } from '../game.js';
-import { L, defineScene, queueScene, sceneQueued, note, chron, tired, stress } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, note, chron, tired, stress, lacksOwn } from '../adventure/core.js';
 import { runFight } from '../adventure/fight.js';
 import { atWar } from '../world.js';
 import { deed } from '../repute/index.js';
@@ -61,6 +61,7 @@ ACTIONS.push({
   id: 'af_cut', name: '마석 다듬기', icon: 'crystal',
   desc: '캐낸 그대로의 마석을 사서 결을 따라 깎고 갈아 술식을 새길 수 있게 만든다. 마나가 짙은 해에는 마석이 싸다.',
   available: (g) => adult(g) && free(g) && atBench(g) && AS(g).art >= 5,
+  block: (g) => lacksOwn(g, stoneCost(g) * 2, '날 마석 두 덩이 값'),
   run(g, rng) {
     const A = AS(g), cost = stoneCost(g);
     if (g.player.money < cost * 2) return `날 마석 두 덩이 값 은화 ${cost * 2}닢이 없었다.`;

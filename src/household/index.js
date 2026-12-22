@@ -21,7 +21,7 @@ import { HOOKS } from '../hooks.js';
 import { me, playerAge } from '../game.js';
 import { byId, fullName, ageYears, makePerson } from '../npc.js';
 import { PLACES, leaveJob } from '../places.js';
-import { L, defineScene, queueScene, sceneQueued, traveling, note, chron, stress, spend, canSpend, check } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, traveling, note, chron, stress, spend, canSpend, check, lacks } from '../adventure/core.js';
 import { registerJob, takeJob, doWork } from '../jobs.js';
 import { homeOf, rentedOut, MAX_SERVANTS, SERVANT_WAGE } from '../estate/core.js';
 import { rel, remember } from '../relations.js';
@@ -191,6 +191,7 @@ ACTIONS.push({
   id: 'household_hire', name: '하인 들이기', icon: 'home',
   desc: '내 집에 이름 있는 하인을 들인다. 하녀·머슴, 유모, 집사, 마부, 찬모, 문지기. 하인 삯(달마다 은화 3닢)에 맡은 일만큼 웃돈이 붙는다.',
   available: (g) => ready(g) && !sceneQueued(g, 'household_hire') && roomFor(g) && rolesWanted(g).length > 0,
+  block: (g) => lacks(g, SERVANT_WAGE + Math.min(...rolesWanted(g).map((r) => ROLES[r]?.extra ?? 0)), '첫 달 하인 삯'),
   run(g, rng) {
     queueScene(g, 'household_hire', { cands: makeCandidates(g, rng) });
     return '사람을 구한다는 말을 냈다. 며칠 사이 문간에 사람들이 찾아왔다.';

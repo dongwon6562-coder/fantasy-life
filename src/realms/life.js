@@ -6,7 +6,7 @@ import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { playerAge, gainStat, gainSkill } from '../game.js';
 import { makePerson, byId, fullName, kill } from '../npc.js';
-import { L, defineScene, queueScene, sceneQueued, isAdult, traveling, note, chron, tired, stress, up, gains, spend, check } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, isAdult, traveling, note, chron, tired, stress, up, gains, spend, check, lacks } from '../adventure/core.js';
 import { FOES } from '../adventure/combat.js';
 import { queueFight } from '../adventure/fight.js';
 import { registerJob, WORK, takeJob } from '../jobs.js';
@@ -428,6 +428,7 @@ ACTIONS.push(
     id: 'serenia_teahouse', place: ['serenia'], name: '호숫가 찻집 토론',
     desc: '젊은 마법사들과 학자들이 모이는 호숫가 찻집. 머리가 트이고 사람을 사귄다. 찻값이 비싸다.',
     available: (g) => playerAge(g) >= 14,
+    block: (g) => lacks(g, 3, '찻값'),
     run(g, rng) {
       const f = fee(g, 3, '찻값이 모자랐다. 세레니아는 차도 비싸다.'); if (f) return f;
       tired(g, 5); stress(g, -5);
@@ -440,6 +441,7 @@ ACTIONS.push(
     id: 'barka_harbor', place: ['barka'], name: '항구 술집 소문',
     desc: '뱃사람과 모험가와 밀수꾼이 섞이는 항구 술집. 대륙의 소문이 여기서 먼저 돈다.',
     available: (g) => isAdult(g),
+    block: (g) => lacks(g, 1, '술값'),
     run(g, rng) {
       tired(g, 4); stress(g, -6);
       const f = fee(g, 1, '술 한 잔 값도 없었다.'); if (f) return f;

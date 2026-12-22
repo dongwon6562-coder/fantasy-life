@@ -7,7 +7,7 @@
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { gainSkill, circleOf } from '../game.js';
-import { L, defineScene, queueScene, sceneQueued, traveling, isAdult, note, chron, stress, tired, check } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, traveling, isAdult, note, chron, stress, tired, check, onlyLeave } from '../adventure/core.js';
 import { runFight, companionsFor } from '../adventure/fight.js';
 import { playerPower, threatWord } from '../adventure/combat.js';
 import { members as partyMembers, P as partyOf, leave as leaveParty, addLoyalty } from '../party/core.js';
@@ -43,6 +43,7 @@ ACTIONS.push({
   icon: 'wander',
   desc: '지도가 끝나는 곳 너머로 갈 원정대를 꾸린다. 몇 달 동안 돌아오지 못한다. 식량과 짐꾼에 돈이 든다.',
   available: (g) => canPlan(g) && !sceneQueued(g, 'explore_plan'),
+  block: (g) => (onlyLeave(g, 'explore_plan') ? `식량과 짐꾼에 은화 ${Math.min(...regionsFrom(L(g).place).map((id) => planCost(g, id, false)))}닢은 든다` : null),
   run(g) { queueScene(g, 'explore_plan'); return '주점 구석에 낡은 지도를 펴고, 지도가 끝나는 곳에 손가락을 올렸다.'; },
 });
 defineScene('explore_plan', {

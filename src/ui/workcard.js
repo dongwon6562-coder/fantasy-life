@@ -16,7 +16,7 @@ const safe = (fn, d = null) => { try { return fn() ?? d; } catch (e) { console.e
 const meter = (v) => `<span class="ws-bar"><i style="width:${Math.max(0, Math.min(100, v))}%"></i></span>`;
 const SK = { sword: '검술', magic: '마법', letters: '글과 학문', farming: '농사', cooking: '요리', trade: '장사', herbs: '약초', smithing: '대장일', sailing: '뱃일' };
 const yearsWord = (m) => (m < 12 ? `${Math.max(1, Math.round(m))}달째` : `${Math.floor(m / 12)}해째`);
-const avail = (g, id) => !!id && !!safe(() => ACTIONS.find((a) => a.id === id)?.available?.(g), false);
+const avail = (g, id) => !!id && !!safe(() => { const a = ACTIONS.find((x) => x.id === id); return a?.available?.(g) && !a.block?.(g); }, false);
 const actName = (id) => ACTIONS.find((x) => x.id === id)?.name ?? '그 일';
 
 /** 지금 일의 모습: jobInfo에 사다리·일터 여부·능력 반영 품삯을 더한다 */

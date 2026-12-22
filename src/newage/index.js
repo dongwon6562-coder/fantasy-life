@@ -343,11 +343,11 @@ defineScene('na_rich_offer', {
 });
 defineScene('na_noble_debt', {
   title: () => '돈으로 산 이름',
-  text: (g, s) => `${s.rich}의 대리인이 우리 집 빚 문서를 사들였다고 했다. 저택과 문장을 넘기면 빚을 지워 주겠다고. 아니면 그 집안 ${s.sex === 'f' ? '딸' : '아들'}과의 혼인으로 갚아도 된다고. 마석 방아 하나로 우리 가문 삼백 년보다 더 번 집안이다.`,
-  choices: () => [{ label: '저택과 문장을 넘긴다', key: 'sell' }, { label: '혼인으로 집안을 잇는다', key: 'wed' }, { label: '버틴다. 빚은 내가 갚는다', key: 'hold' }],
+  text: (g, s) => `${s.rich}의 대리인이 우리 집 빚 문서를 사들였다고 했다. 저택과 문장을 넘기면 빚을 지우고, 집값에서 남는 은화 250닢을 얹어 주겠다고. 아니면 그 집안 ${s.sex === 'f' ? '딸' : '아들'}과의 혼인으로 갚아도 된다고. 마석 방아 하나로 우리 가문 삼백 년보다 더 번 집안이다.`,
+  choices: () => [{ label: '저택과 문장을 넘긴다 (남는 집값 은화 250닢)', key: 'sell' }, { label: '혼인으로 집안을 잇는다', key: 'wed' }, { label: '버틴다. 빚은 내가 갚는다', key: 'hold' }],
   resolve(g, rng, s, key) {
     const st = S(g); st.me.done.noble = mi(g);
-    if (key === 'sell') { g.player.money += 250; L(g).renown = Math.max(0, (L(g).renown ?? 0) - 4); stress(g, 10); log(g, '집안 저택과 문장을 신흥 부자에게 넘겼다.'); chron(g, `${g.player.name}의 집안, 옛 저택과 문장을 ${s.rich}에 넘기다.`, 60); return '문장을 떼는 날 장인이 와서 망치질을 했다. 대문 위에 하얗게 남은 자국을 오래 보았다. 빚은 사라졌다. 이름도 반쯤 사라졌다.'; }
+    if (key === 'sell') { g.player.money += 250; L(g).renown = Math.max(0, (L(g).renown ?? 0) - 4); stress(g, 10); log(g, '집안 저택과 문장을 신흥 부자에게 넘기고 남는 집값 은화 250닢을 받았다.'); chron(g, `${g.player.name}의 집안, 옛 저택과 문장을 ${s.rich}에 넘기다.`, 60); return '문장을 떼는 날 장인이 와서 망치질을 했다. 대문 위에 하얗게 남은 자국을 오래 보았다. 빚은 사라졌다. 이름도 반쯤 사라졌다. 대리인이 집값에서 빚을 뺀 나머지라며 자루를 내려놓았다. 은화 250닢. 삼백 년이 한 손에 들렸다.'; }
     if (key === 'wed') { st.me.done.nobleWed = g.date.year; stress(g, 6); g.player.familyMoney = (g.player.familyMoney ?? 0) + 60; log(g, `${J(s.rich, '과/와')} 혼인 이야기를 받아들였다.`); return '혼약서에 이름을 적었다. 그쪽 아버지는 내 집안 족보를 액자에 넣어 걸겠다고 했다. 돈은 이름을 사고, 이름은 돈에 팔렸다. 둘 다 그걸 안다.'; }
     stress(g, 14); g.player.familyMoney = Math.max(0, (g.player.familyMoney ?? 0) - 20); deed(g, 'brave', 2, '빚에 눌려도 집안 이름을 팔지 않았다'); return '대리인을 돌려보냈다. 그날 밤 장부를 펴 놓고 새벽까지 셈을 했다. 몇 번을 해도 답은 같았다. 그래도 문장은 대문 위에 있다.';
   },

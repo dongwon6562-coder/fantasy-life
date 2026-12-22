@@ -1,5 +1,6 @@
 // 15살 이후의 일: 일자리 구하기, 일하기, 승급. 소속(기사단·교단·상단)의 일도 같은 틀을 쓴다.
 // 숙련 단계는 시스템 설계 문서를 따른다: 견습 → 숙련 → 장인 → 명장.
+import { firstJob } from './firsts.js';
 import { J } from './narrative/text.js';
 import { ACTIONS } from './actions.js';
 import { HOOKS } from './hooks.js';
@@ -93,6 +94,7 @@ export function takeJob(g, id, extra = {}) {
   if (def.npcJob && JOBS[def.npcJob]) me(g).job = def.npcJob;
   if (def.lodging) life.home = def.lodging;
   note(g, `${PLACES[life.place].name}에서 ${def.name} 일을 ${past?.months >= 6 ? '다시 ' : ''}시작했다.`);
+  firstJob(g, PLACES[life.place].name, def.name);
 }
 /** 이 고장에서 얻을 수 있는 일(소속 일 빼고). 들어갈 일이 하나도 없는 고장이면 일꾼 자리는 어디나 있다 (56단계) */
 export function jobsAt(g, here = L(g).place) {

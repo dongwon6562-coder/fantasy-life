@@ -54,7 +54,9 @@ function month(g, want = [], pick = null) {
 }
 function scene(g, kind, re, data = {}) {
   let done = false, chose = null;
+  const at = L(g).place;
   for (let i = 0; i < 6 && !done && !g.over; i++) {
+    if (L(g).place !== at) placeAt(g, at); // 기다리는 사이 무작위로 고른 사건이 다른 고장으로 데려갔으면 돌아온다 (62단계)
     if (!L(g).queue.some((x) => x.kind === kind) && L(g).scene?.kind !== kind) queueScene(g, kind, data, { first: true });
     month(g, ['rest'], (k, labels) => { if (k !== kind) return -1; done = true; const i2 = labels.findIndex((l) => re.test(l)); chose = i2 >= 0 ? labels[i2] : null; return i2; });
   }
@@ -205,13 +207,16 @@ for (let attempt = 0; attempt < 4; attempt++) {
     L(g).houses.push('harfen'); L(g).home = 'own';
     // 홀수 판은 낡은 집(불), 짝수 판은 멀쩡한 집(도둑): 낡은 집은 일찍 타 버려 도둑이 들 틈이 없을 때가 있다
     homeOf(g, 'harfen').cond = run % 2 ? 20 : 95;
+    const seenNotes = new Set(); // 대가 넘어가도 앞 사람의 기록까지 센다
     for (let m = 0; m < 12 * 10 && !g.over; m++) {
       g.player.money = Math.max(g.player.money, 600);
       // 불에 타 여관으로 나앉았으면 다시 집을 지어 들어간다 (도둑을 시험하려면 내 집에 살아야 한다)
       if (L(g).home !== 'own' && !L(g).travel) { placeAt(g, 'harfen'); if (!L(g).houses.includes('harfen')) L(g).houses.push('harfen'); L(g).home = 'own'; }
+      if (run % 2) homeOf(g, 'harfen').cond = 20; // 62단계: 고쳐 짓거나 새로 지은 뒤에도 낡은 집으로 둔다 (한 번 낡게 두는 것으로는 16판에 불이 한두 번뿐이라 운이었다)
       month(g, ['rest']);
+      for (const h of g.people.find((p) => p.id === g.player.id)?.history ?? []) seenNotes.add(`${h.y}.${h.m} ${h.text}`);
     }
-    const notes = JSON.stringify(g.people.find((p) => p.id === g.player.id)?.history ?? []);
+    const notes = [...seenNotes].join('\n');
     fires += (notes.match(/불이 났다|불에 타/g) ?? []).length;
     thefts += (notes.match(/도둑이 들었다/g) ?? []).length;
   }

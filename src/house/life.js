@@ -2,7 +2,7 @@
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { playerAge, gainStat, gainSkill } from '../game.js';
-import { L, defineScene, queueScene, sceneQueued, note, chron, stress, tired, check } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, note, chron, stress, tired, check, onlyLeave } from '../adventure/core.js';
 import { E, homeWorth } from '../estate/core.js';
 import { sellHome } from '../estate/manage.js';
 import { villageState } from '../village/index.js';
@@ -38,6 +38,7 @@ ACTIONS.push({
   icon: 'home',
   desc: '내 집에 화덕 부엌, 우물, 돌담, 서재, 작업장 같은 방과 살림을 들인다. 집이 클수록 많이 들일 수 있다. 들인 것은 집에서 지내는 달마다 보탬이 된다.',
   available: (g) => playerAge(g) >= 15 && atOwnHome(g) && free(g) && !sceneQueued(g, 'house_room'),
+  block: (g) => { if (!onlyLeave(g, 'house_room')) return null; const r = recOf(g, here(g)); return r.rooms.length >= roomCap(g, here(g)) ? '이 집에는 더 들일 자리가 없다' : '새로 들일 돈이 모자란다'; },
   run(g) { queueScene(g, 'house_room'); return '집을 한 바퀴 돌며 무엇이 모자란지 살폈다.'; },
 });
 defineScene('house_room', {

@@ -9,6 +9,7 @@
 //   검기(검성 이상, 마력이 있어야) → 속공 말고는 다 이긴다.
 // 같은 수끼리는 실력 차로 가린다. 이긴 쪽은 기세가 오르고, 기세는 피해를 키운다.
 // 수치는 D의 전투(adventure/combat.js)와 같은 눈금: 체력은 playerVitality, 실력은 검술+몸.
+import { firstFight } from '../firsts.js';
 import { EVENTS, josa } from '../events/core.js';
 import { me, circleOf, playerAge } from '../game.js';
 import { playerVitality } from '../adventure/combat.js';
@@ -442,6 +443,7 @@ function endDuel(g, rng, result) {
   const won = result === 'win';
   const s = (g.duelStats ??= { wins: 0, losses: 0 });
   if (won) s.wins += 1; else s.losses += 1;
+  if (d.lethal || (d.kind !== 'spar' && d.maxRound !== KID_ROUND)) firstFight(g, d.foe.name, won ? 'win' : 'lose', d.foe.id ?? null); // 연습과 아이들 목검 대련은 싸움으로 치지 않는다
   // 결투에서 배운다: 강한 상대일수록 많이
   const gain = (won ? 1.4 : 1.0) * (0.6 + d.foe.skill / 50);
   const p = g.player;

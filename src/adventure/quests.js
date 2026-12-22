@@ -5,6 +5,7 @@ import { L, defineScene, sceneQueued, traveling, note, stress } from './core.js'
 import { queueFight, maybeNemesis } from './fight.js';
 import { FACTIONS, fac, guildRank } from '../factions.js';
 import { PLACES } from '../places.js';
+import { firstQuest } from '../firsts.js';
 
 // 의뢰 목록. rank: 길드 등급(0=F). merit: 길드 공적
 const QUESTS = [
@@ -46,6 +47,7 @@ ACTIONS.push({
       quest: true,
     });
     L(g).stats.quests += 1;
+    firstQuest(g, q.title);
     return `게시판에서 "${q.title}" 의뢰서를 떼어 왔다.`;
   },
 });
