@@ -74,6 +74,9 @@ function ease(g, p, n) {
 const whyFromMemory = (p) => (p.memories ?? []).filter((m) => m.tone < 0).map((m) => m.text).slice(-2);
 const ready = (g) => isAdult(g) && !traveling(g) && !isJailed(g) && !g.over;
 const foes = (g) => Object.entries(F(g).grudges).map(([id, gr]) => [byId(g, Number(id)), gr]).filter(([p]) => p && p.alive);
+// 갚아 주든 화해하든 같은 고장에 있어야 한다 (62단계: 다른 나라에 있는 원수를 장터에서 망신 주고 문을 두드리던 것)
+const hereNow = (g, p) => !p.away && !L(g).travel && (p.place ?? 'ern') === (L(g).place ?? 'ern');
+const farAway = (g, list) => (list.length && !list.some((p) => hereNow(g, p)) ? `${J(list[0].name, '은/는')} 지금 이 고장에 없다` : null);
 
 /* ---------- 상태 읽기 (화면용) ---------- */
 export function feudInfo(g) {
@@ -154,7 +157,7 @@ HOOKS.afterMonth.push((g, rng) => {
   const fire = (kind, data) => { f.sceneAt = now; queueScene(g, kind, data); };
   const list = foes(g).sort((a, b) => b[1].heat - a[1].heat);
   for (const [p, gr] of list) {
-    if (gr.heat >= 50 && now - gr.lastStrike >= 8 && rng.chance(gr.heat / 1800 + (gr.gen > 0 ? 0.01 : 0))) {
+    if (gr.heat >= 50 && hereNow(g, p) && now - gr.lastStrike >= 8 && rng.chance(gr.heat / 1800 + (gr.gen > 0 ? 0.01 : 0))) {
       gr.lastStrike = now;
       return fire('feud_strike', { id: p.id, step: Math.min(3, gr.strikes) });
     }
@@ -274,8 +277,9 @@ ACTIONS.push({
   desc: '원수에게 갚아 줄 길을 찾는다. 망신, 살림 망치기, 사람 사서 혼내기, 결투, 목숨까지. 복수는 또 다른 원한을 부른다.',
   // 59단계: 꾸미다 그만둔 복수는 몇 달 뒤에야 다시 꺼낸다 (한 삶에 복수 장면 26번, 화해 장면 27번)
   available: (g) => ready(g) && plotTargets(g).length > 0 && !sceneQueued(g, 'feud_plot') && mi(g) >= (F(g).plotRest ?? 0),
+  block: (g) => farAway(g, plotTargets(g)),
   run(g) {
-    const p = plotTargets(g).sort((a, b) => grudgeOf(g, b.id).heat - grudgeOf(g, a.id).heat)[0];
+    const p = plotTargets(g).filter((x) => hereNow(g, x)).sort((a, b) => grudgeOf(g, b.id).heat - grudgeOf(g, a.id).heat)[0];
     if (!p) return '갚아 줄 사람이 없었다.';
     tired(g, 4);
     queueScene(g, 'feud_plot', { id: p.id });
@@ -355,8 +359,10 @@ ACTIONS.push({
   id: 'feud_reconcile', name: '화해를 청하기', icon: 'visit',
   desc: '원한을 품은 사람을 찾아가 화해를 청한다. 사과하거나, 피의 값을 치르거나, 무릎을 꿇는다. 원한이 깊을수록 어렵다.',
   available: (g) => ready(g) && foes(g).length > 0 && !sceneQueued(g, 'feud_peace') && mi(g) >= (F(g).peaceRest ?? 0),
+  block: (g) => farAway(g, foes(g).map(([p]) => p)),
   run(g) {
-    const [p] = foes(g).sort((a, b) => a[1].heat - b[1].heat)[0];
+    const [p] = foes(g).filter(([x]) => hereNow(g, x)).sort((a, b) => a[1].heat - b[1].heat)[0] ?? [];
+    if (!p) return '찾아갈 사람이 이 고장에 없었다.';
     tired(g, 3);
     queueScene(g, 'feud_peace', { id: p.id });
     return `${p.name}의 집 앞까지 갔다. 문을 두드리기까지 한참이 걸렸다.`;

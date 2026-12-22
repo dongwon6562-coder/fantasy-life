@@ -205,6 +205,7 @@ defineScene('fw_offer', {
   need: (g) => free(g) && !L(g).job && jobsHere(g).length > 0,
   text: (g, s) => {
     const realm = realmOf(here(g)), c = ctx(g, realm);
+    if (s) { s.n ??= c.n; c.n = s.n; } // 말을 꺼낸 사람이 고른 뒤에도 같은 사람이어야 한다
     if (s && s.__fw == null) s.__fw = seen(g, `ajob:offer:${realm}`);
     const n = s?.__fw ?? 0;
     const head = n === 0 ? OPEN_TEXT[realm]?.(c) ?? SHORT_TEXT[0](c) : SHORT_TEXT[(n - 1) % SHORT_TEXT.length](c);
@@ -230,6 +231,7 @@ defineScene('fw_offer', {
   },
   resolve(g, rng, s, key) {
     const realm = realmOf(here(g)), c = ctx(g, realm), st = A(g);
+    if (s.n) c.n = s.n;
     if (key === 'no') return `${J(c.n, '은/는')} 어깨를 으쓱했다. "자리는 오래 비어 있지 않소."`;
     const [how, id] = key.split(':');
     const d = WORK[id];

@@ -160,7 +160,7 @@ defineScene('seek_job', {
     takeJob(g, key, famJob ? { family: true } : {});
     if (famJob) { g.career.said = 'yes'; return `집안 어른들 옆에서 ${d.name} 일을 잇기로 했다. 이제 "일하러 가기"로 일할 수 있다.`; }
     if (L(g).job.kept >= 6) return `${d.name} 일을 다시 얻었다. 예전에 손에 익힌 것이 그대로 남아 있었다. 이제 "일하러 가기"로 일할 수 있다.`;
-    return `${d.name} 일을 얻었다. 내일부터 나오라고 했다. 이제 "일하러 가기"로 일할 수 있다.`;
+    return `${/일$/.test(d.name) ? J(d.name, '을/를') : `${d.name} 일을`} 얻었다. 내일부터 나오라고 했다. 이제 "일하러 가기"로 일할 수 있다.`;
   },
 });
 

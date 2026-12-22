@@ -76,7 +76,7 @@ EVENTS.push({
   id: 'law_wrong', cooldown: 60, weight: 4,
   chance: () => 0.35,
   cond: (g) => lawGap(g) && free(g) && townOf(here(g)) && !LS(g).grievances.some((x) => x.place === here(g)),
-  prepare: (g, rng) => { lawMark(g); return { charge: rng.pick(Object.keys(WRONGS)), other: localOther(g, rng), proof: rng.int(30, 75) }; },
+  prepare: (g, rng) => { lawMark(g); return { charge: rng.pick(Object.keys(WRONGS).filter((k) => k !== 'land' || g.farm?.land || L(g).job?.id === 'farmer')), other: localOther(g, rng), proof: rng.int(30, 75) }; },
   title: '억울한 일',
   text: (g, c) => `${WRONGS[c.charge](c.other.name)} 증거는 ${c.proof >= 55 ? '꽤 있다' : '조금 있다'}.`,
   choices: [
