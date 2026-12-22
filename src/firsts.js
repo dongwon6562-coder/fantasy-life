@@ -13,6 +13,7 @@ function first(g, what) { const f = firsts(g); if (f[what]) return false; f[what
 /** 교전이나 결투가 끝난 뒤. foe: 상대 이름, end: 'win' | 'flee' | 'lose' */
 export function firstFight(g, foe, end, who = null) {
   if (!first(g, 'fight')) return;
+  foe = String(foe).replace(/\s*×\d+/g, ' 무리'); // '거대 쥐 ×6와' 대신 '거대 쥐 무리와'
   const T = {
     win: ['첫 싸움에서 이겼다', `${J(foe, '과/와')} 맞서 끝까지 서 있었다. 손이 한참 떨렸다. 이긴 뒤에야 무서웠다.`, 'good'],
     flee: ['첫 싸움에서 물러났다', `${J(foe, '을/를')} 앞에 두고 등을 돌렸다. 살아 돌아왔다. 그날 밤 몇 번이고 그 자리로 되돌아가 보았다.`, 'bad'],

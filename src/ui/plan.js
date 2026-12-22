@@ -506,7 +506,7 @@ export function renderPlan(game, ui) {
         const open = chosen || (gid === 'dark' ? ui.darkOpen : isOpen(gid, gi));
         const fresh = list.filter((a) => ui.newActs?.has(a.id)).length;
         const peek = list.length > 1 ? `<span class="ag-peek" aria-hidden="true">${list.slice(1, 5).map((a) => actionIcon(a, 15)).join('')}</span>` : `<span class="ag-peek one">${esc(first.name)}</span>`;
-        return `<details class="act-group${gid === 'dark' ? ' dark' : ''}" id="ag-${gid}" data-ag="${gid}"${open ? ' open' : ''}><summary><h4>${gic}${name}</h4><span class="note">${list.length ? `${list.length}가지` : ''}${bl.length ? `${list.length ? ' · ' : ''}막힘 ${bl.length}` : ''}${fresh ? ` <i class="new-tag">새로 ${fresh}</i>` : ''}</span>${gid === 'dark' ? '' : peek}</summary><div class="act-grid">${cards}</div></details>`;
+        return `<details class="act-group${gid === 'dark' ? ' dark' : ''}" id="ag-${gid}" data-ag="${gid}"${open ? ' open' : ''}><summary><h4>${gic}${name}</h4><span class="note">${list.length ? `${list.length}가지` : `막힘 ${bl.length}`}${fresh ? ` <i class="new-tag">새로 ${fresh}</i>` : ''}</span>${gid === 'dark' ? '' : peek}</summary><div class="act-grid">${cards}</div></details>`;
       }), busy ? TILE_BUSY : TILE_MAX)}
       ${old.length ? (() => {
         const list = old.flatMap(([, , l]) => l);
