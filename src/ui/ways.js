@@ -100,7 +100,7 @@ const PATH_ACTS = new Set(PATHS.flatMap((p) => p.acts));
 // 어디서나 하는 흔한 일 (이 고장만의 일로 치지 않는다)
 const COMMON = new Set(['play', 'help_home', 'study', 'train_body', 'rest', 'wander', 'visit', 'travel', 'on_road', 'seek_job', 'work', 'day_labor', 'inn_kitchen', 'herbs', 'drift_years', 'era_shop', 'crime_lie_low', 'crime_surrender', 'jail_endure', 'jail_labor', 'jail_talk', 'jail_escape']);
 
-const can = (g, id) => { const a = ACTIONS.find((x) => x.id === id); if (!a) return false; try { return !!(a.available?.(g) ?? true); } catch { return false; } };
+const can = (g, id) => { const a = ACTIONS.find((x) => x.id === id); if (!a) return false; try { return !!(a.available?.(g) ?? true) && !a.block?.(g); } catch { return false; } };
 
 // 게임을 베껴 고장·나이만 바꿔 가며 물어본다. 열 때 한 번만 계산한다.
 function survey(game) {

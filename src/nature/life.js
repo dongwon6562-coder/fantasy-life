@@ -2,7 +2,7 @@
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { playerAge, gainSkill, gainStat } from '../game.js';
-import { L, isAdult, tired, stress, up, gains, check, note } from '../adventure/core.js';
+import { L, isAdult, tired, stress, up, gains, check, note, canSpend, spend } from '../adventure/core.js';
 import { isJailed } from '../crime.js';
 import { PLACES } from '../places.js';
 import { makeRng } from '../rng.js';
@@ -79,13 +79,14 @@ ACTIONS.push({
     const year = g.date.year;
     if (N.ready === year) return '장작더미를 한 번 더 쌓아 올렸다. 이만하면 됐다.';
     const cost = winterCost(g);
-    if (g.player.money < cost) {
+    if (!canSpend(g, cost)) { // 62단계: 부모님 집에 살면 집안 돈으로 채비한다
       tired(g, 15);
       const w = gainStat(g, 'wil', 0.3);
-      if (check(rng, g.player.stats.str * 0.6 + g.player.stats.wil * 0.4, 45)) { N.ready = year; return `돈이 모자라 숲에서 장작을 직접 해 왔다. 손바닥이 터졌다. 그래도 겨울은 날 수 있을 것이다.${gains([up('의지', w)])}`; }
-      return `돈이 모자라 숲에서 장작을 해 왔지만 겨울을 나기엔 턱없다. 은화 ${cost}닢이 있어야 제대로 준비할 수 있다.${gains([up('의지', w)])}`;
+      if (check(rng, g.player.stats.str * 0.6 + g.player.stats.wil * 0.4 + (N.wood === year ? 30 : 0), 45)) { N.ready = year; return N.wood === year ? `지난번에 해 둔 장작 위에 한 짐을 더 쌓았다. 은화 없이도 겨울을 날 만큼은 되었다.${gains([up('의지', w)])}` : `돈이 모자라 숲에서 장작을 직접 해 왔다. 손바닥이 터졌다. 그래도 겨울은 날 수 있을 것이다.${gains([up('의지', w)])}`; }
+      N.wood = year; // 헛걸음이 아니게: 해 온 장작은 남아 다음번에 보탬이 된다
+      return `은화 ${cost}닢이 없어 숲에서 장작을 직접 했다. 처마 밑이 반쯤 찼다. 한 번 더 해 오면 겨울을 날 만하겠다.${gains([up('의지', w)])}`;
     }
-    g.player.money -= cost;
+    spend(g, cost);
     N.ready = year;
     tired(g, 8);
     note(g, `${year}년 겨울을 날 준비를 마쳤다.`);

@@ -2,7 +2,7 @@ import '../src/content.js';
 // 50단계 현상금 사냥꾼 (도우미4). 씨앗 운에 기대지 않게 방과 장면은 직접 만들고, 선택지를 하나씩 다 눌러 본다.
 import { newGame, endMonth, availableActions, slotsFor, rngOf } from '../src/game.js';
 import { resolveEvent } from '../src/events.js';
-import { L, queueScene } from '../src/adventure/core.js';
+import { L, queueScene, showScene } from '../src/adventure/core.js';
 import { reportCrime } from '../src/crime.js';
 import { bountyInfo, bountyLine, bountyState, makeHuntPost } from '../src/bounty/index.js';
 import { ACTIONS } from '../src/actions.js';
@@ -27,8 +27,9 @@ function show(g, kind, data, idx) {
   g.pendingEvent = null; L(g).queue = []; L(g).scene = null;
   queueScene(g, kind, data, { first: true });
   month(g);
-  // 다른 사건이 먼저 떠 있으면 넘기고 이 장면이 뜰 때까지 기다린다
-  for (let k = 0; k < 8 && g.pendingEvent && L(g).scene?.kind !== kind; k++) resolveEvent(g, rngOf(g), 0);
+  // 다른 사건이 먼저 떠 있으면 고르지 않고 치운다 (62단계: 첫 선택지를 골랐더니 피난을 떠나 이 장면이 사라진 판이 있었다)
+  const mine = L(g).queue.find((x) => x.kind === kind);
+  if (L(g).scene?.kind !== kind && mine) { g.pendingEvent = null; L(g).scene = null; L(g).queue = []; showScene(g, mine); }
   const pe = g.pendingEvent;
   if (!pe || L(g).scene?.kind !== kind) return null;
   seen[kind] = (seen[kind] ?? 0) + 1;

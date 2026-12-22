@@ -3,7 +3,7 @@
 // 가장 깊은 곳에는 주인이 있고, 끝없는 탑은 열 층마다 문지기가 막는다.
 import { ACTIONS } from '../actions.js';
 import { circleOf } from '../game.js';
-import { L, defineScene, queueScene, sceneQueued, note, chron, tired, stress } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, note, chron, tired, stress, onlyLeave } from '../adventure/core.js';
 import { runFight, companionsFor } from '../adventure/fight.js';
 import { playerVitality, playerPower, threatWord, foeTotal } from '../adventure/combat.js';
 import { deed } from '../repute/index.js';
@@ -48,6 +48,7 @@ ACTIONS.push(
     id: 'dv_crew', name: '공략대를 꾸린다', icon: 'people',
     desc: '미궁 앞 거리에서 짐꾼·척후·방패잡이·치유사를 산다. 공략에 나설 때마다 품삯을 준다.',
     available: (g) => { const id = delveAt(here(g)); return !!id && !!DELVES[id].town && free(g) && adult(g) && canEnter(g, id) && mi(g) - D(g).crewAt >= 2 && !sceneQueued(g, 'dv_crew'); },
+    block: (g) => (!onlyLeave(g, 'dv_crew', { id: delveAt(here(g)) }) ? null : '사람을 살 선금이 없다'),
     run(g) { D(g).crewAt = mi(g); queueScene(g, 'dv_crew', { id: delveAt(here(g)) }, { first: true }); return `${DELVES[delveAt(here(g))].town}의 술집에 들어섰다. 일감을 기다리는 사람들이 고개를 들었다.`; },
   },
 );

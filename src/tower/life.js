@@ -26,6 +26,7 @@ ACTIONS.push({
   id: 'tower_join', name: '마탑 문 두드리기', icon: 'magic',
   desc: '세레니아의 탑 가운데 하나에 견습 마도사로 들어가기를 청한다. 마력이 깨어 있고 술식을 조금은 다룰 줄 알아야 한다.',
   available: (g) => playerAge(g) >= 14 && free(g) && atTower(g) && !TS(g).member && g.player.manaAwakened && ((g.player.skills.magic ?? 0) >= 15 || cert(g) >= 1) && !banned(g),
+  block: (g) => ((TS(g).rejectAt ?? -99) > mi(g) ? `지난번 시험에 떨어져 ${TS(g).rejectAt - mi(g)}달 더 기다려야 한다` : null),
   run(g) {
     const T = TS(g);
     if (T.member) return '이미 탑의 사람이다.';
@@ -142,6 +143,7 @@ ACTIONS.push({
   id: 'tower_craft', name: '마도구 만들기', icon: 'scroll',
   desc: '마석에 술식을 새겨 마도구를 만든다. 세레니아의 탑 공방이나 큰 도시의 마석 공방에서. 서클이 높을수록 만들 수 있는 것이 는다.',
   available: (g) => free(g) && CRAFT_PLACES.includes(here(g)) && g.player.manaAwakened && circleOf(g) >= 1 && ((g.player.skills.magic ?? 0) >= 20 || !!TS(g).member) && (here(g) !== 'serenia' || !!TS(g).member),
+  block: (g) => { const c = TS(g).craft; if (!c) return craftable(g).length ? null : '지금 서클로 만들 수 있는 마도구가 없다'; const n = Math.ceil(ITEMS[c.id].cost / ITEMS[c.id].work); return g.player.money < n ? `마석값 은화 ${n}닢이 없다` : null; },
   run(g, rng) {
     const T = TS(g);
     if (!T.craft) {

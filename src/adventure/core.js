@@ -2,7 +2,7 @@
 // - game.life: 사는 곳, 직업, 소속, 장비, 미궁 기록, 가계 같은 성인 이후 상태
 // - 장면(scene): 고를 것이 있는 행동(일자리, 이사, 의뢰, 미궁…)을 사건 창으로 보여 주는 장치.
 //   사건 창(game.pendingEvent)과 resolveEvent를 그대로 쓰므로 화면 코드를 고칠 필요가 없다.
-import { fixParents } from '../narrative/parents.js';
+import { fixParents, keepParents } from '../narrative/parents.js';
 import { fixSetting } from '../narrative/setting.js';
 import { misfit } from '../fit.js';
 import { HOOKS } from '../hooks.js';
@@ -64,6 +64,12 @@ export function spend(g, n) {
   return false;
 }
 export const canSpend = (g, n) => g.player.money >= n || (L(g).home === 'family' && g.player.money + g.player.familyMoney >= n);
+/* ---------- 못 하는 까닭 (62단계 도우미4): 할 일의 block에 쓴다. 고르기 전에 이미 안 될 것이 정해진 것만 막는다 (판정에 달린 일은 막지 않는다) ---------- */
+export const lacks = (g, n, what) => (canSpend(g, n) ? null : `${what} 은화 ${n}닢이 없다`);
+export const lacksOwn = (g, n, what) => (g.player.money >= n ? null : `${what} 은화 ${n}닢이 없다`); // 집안 돈으로는 못 내는 것
+// 그 장면을 열어 봐야 돌아서는 선택지뿐인가 (선택지가 하나도 없어 장면이 안 뜨는 것도)
+const LEAVE_KEYS = new Set(['no', 'none', 'leave', 'watch']);
+export const onlyLeave = (g, kind, data = {}) => (SCENES[kind].choices(g, { kind, ...data }) ?? []).every((c) => LEAVE_KEYS.has(c.key));
 // 능력 판정: 값이 높을수록 성공 확률이 높다
 export const check = (rng, value, difficulty) => rng.chance(Math.max(0.05, Math.min(0.95, 0.5 + (value - difficulty) / 40)));
 
@@ -116,7 +122,8 @@ function tryShow(g, s, { force = false } = {}) {
   if (force && life.scene && life.scene !== s) life.queue.unshift(life.scene);
   s.choices = choices;
   life.scene = s;
-  g.pendingEvent = { id: SCENE_ID, title: fixSetting(g, title), text: fixSetting(g, fixParents(g, text)), choices: choices.map((c) => fixSetting(g, fixParents(g, c.label))) };
+  const mine = (t) => fixSetting(g, def.ownParents ? t : fixParents(g, t));
+  g.pendingEvent = { id: SCENE_ID, title: fixSetting(g, title), text: mine(text), choices: choices.map((c) => mine(c.label)) };
   if (def.extra) { try { Object.assign(g.pendingEvent, def.extra(g, s) ?? {}); } catch (e) { if (SCENE_STRICT.on) throw e; } } // 화면에 얹을 덧붙임 (예: 돌아온 일의 '그때 그 일' 꼬리표)
   return 'ok';
 }
@@ -132,7 +139,7 @@ function resolveScene(g, rng, i) {
   try {
     const out = def.resolve(g, rng, s, c.key) || '';
     if (g.player.money < 0) { if (SCENE_STRICT.on) throw new Error(`돈이 음수가 됨: ${s.kind}/${c.key} ${g.player.money}`); g.player.money = 0; }
-    return out;
+    return def.ownParents ? keepParents(out) : out;
   } catch (e) {
     if (SCENE_STRICT.on) throw e;
     return '그 일은 흐지부지 끝났다.';

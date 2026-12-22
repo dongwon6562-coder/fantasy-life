@@ -7,6 +7,7 @@ import '../src/content.js';
 // 5) 맞수 상단의 일 여섯 가지 선택지마다, 맞수가 무너짐.
 // 6) 장삿길의 일 열 가지 선택지마다.
 // 7) 대 잇기, 옛 저장, 저절로 살아 보기, tradeStatus.
+import { SCENES } from '../src/adventure/core.js';
 import { newGame, endMonth, availableActions, slotsFor, playerAge, rngOf } from '../src/game.js';
 import { resolveEvent } from '../src/events.js';
 import { run as runHooks, HOOKS } from '../src/hooks.js';
@@ -190,9 +191,12 @@ function go(g, to, pick = null) {
     g.player.money = 500;
     addCargo(g, 'spice', 10, 200);
     if (!(tollOf(g, 'leocast', 'barka') > tollOf(g, 'leocast', 'harfen'))) fail('border toll not higher');
-    const m0 = g.player.money;
     const chose = scene(g, 'trade_toll', { from: 'harfen' }, re);
-    if (chose && /통행세를 낸다/.test(chose) && !(g.player.money < m0)) fail('toll not paid');
+    if (chose && /통행세를 낸다/.test(chose)) { // 달 사이 다른 벌이에 가려지지 않게(62단계) 내는 순간의 돈만 본다
+      placeAt(g, 'leocast'); g.player.money = 500; if (!(g.trade.cargo ?? []).length) addCargo(g, 'spice', 10, 200);
+      const fee = tollOf(g, 'leocast', 'harfen'); SCENES.trade_toll.resolve(g, rngOf(g), { from: 'harfen' }, 'pay');
+      if (!(fee > 0 && g.player.money === 500 - fee)) fail('toll not paid', fee, g.player.money);
+    }
   }
   // 호위와 개가 도적을 줄인다
   const g = adult(73900);

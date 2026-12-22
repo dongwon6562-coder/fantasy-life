@@ -195,7 +195,8 @@ ACTIONS.push(
   {
     id: 'magic_tower', name: '마탑 입문 시험', icon: 'scroll',
     desc: '이 도시 마탑의 견습 입문 시험을 본다. 응시료 은화 5닢. 마력과 머리, 마법 솜씨를 본다. 떨어지면 한 해 뒤에 다시 볼 수 있다.',
-    available: (g) => free(g) && !!TOWERS[here(g)] && !towerHere(g) && playerAge(g) <= 45 && mi(g) - MP(g).towerTry >= 12 && g.player.money >= 5,
+    available: (g) => free(g) && !!TOWERS[here(g)] && !towerHere(g) && playerAge(g) <= 45,
+    block: (g) => (mi(g) - MP(g).towerTry < 12 ? `지난번 시험에 떨어져 ${12 - (mi(g) - MP(g).towerTry)}달 더 기다려야 한다` : g.player.money < 5 ? '응시료 은화 5닢이 없다' : g.player.mana < 15 ? '수정판을 밝힐 만큼 마력이 차지 않았다' : null),
     run(g, rng) {
       const s = MP(g), t = TOWERS[here(g)], p = g.player;
       p.money -= 5; s.towerTry = mi(g); tired(g, 10); stress(g, 8);

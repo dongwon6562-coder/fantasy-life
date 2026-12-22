@@ -2,7 +2,7 @@
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { playerAge, me } from '../game.js';
-import { L, defineScene, queueScene, sceneQueued, note, chron, stress, canSpend, spend } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, note, chron, stress, canSpend, spend, onlyLeave } from '../adventure/core.js';
 import { PLACES, travelMonths, fareOf } from '../places.js';
 import { homeWorth } from '../estate/core.js';
 import { sellHome } from '../estate/manage.js';
@@ -36,6 +36,7 @@ ACTIONS.push({
   icon: 'travel',
   desc: '식구와 살림을 싣고 다른 고장으로 옮겨 산다. 이 고장의 집은 팔거나 두고 간다. 닿으면 셋방부터 얻는다.',
   available: (g) => canMove(g) && !sceneQueued(g, 'house_move') && !sceneQueued(g, 'house_move_house'),
+  block: (g) => { if (!onlyLeave(g, 'house_move')) return null; const ds = destinations(g); return ds.length ? `짐삯이 모자란다. 가장 싼 길이 은화 ${Math.min(...ds.map((to) => moveCost(g, to)))}닢이다` : '옮겨 살 만한 고장으로 가는 길이 없다'; },
   run(g, rng) { queueScene(g, 'house_move'); return opener(g, 'house_move', rng); },
 });
 

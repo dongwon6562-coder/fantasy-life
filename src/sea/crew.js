@@ -8,7 +8,7 @@ import { HOOKS } from '../hooks.js';
 import { gainSkill } from '../game.js';
 import { PLACES } from '../places.js';
 import { registerJob, doWork } from '../jobs.js';
-import { L, defineScene, queueScene, sceneQueued, isAdult, traveling, note, chron, stress, gains, up } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, isAdult, traveling, note, chron, stress, gains, up, onlyLeave } from '../adventure/core.js';
 import { S, GOODS, PORTS, isPort, priceAt, sailing } from './core.js';
 
 /* ---------- 선원 일자리 ---------- */
@@ -154,6 +154,7 @@ ACTIONS.push({
   icon: 'coin',
   desc: '부두 시장에서 물건을 사서 배에 싣는다. 다른 항구에 닿으면 판다. 싸게 사서 비싸게 파는 것이 장사다.',
   available: (g) => isAdult(g) && !traveling(g) && isPort(L(g).place) && !sceneQueued(g, 'cargo'),
+  block: (g) => (!S(g).cargo && onlyLeave(g, 'cargo') ? '짐 하나 살 돈이 없다' : null),
   run(g) { queueScene(g, 'cargo'); return '부두 시장의 시세를 알아보았다.'; },
 });
 defineScene('cargo', {

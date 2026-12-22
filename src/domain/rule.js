@@ -4,7 +4,7 @@ import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { J } from '../narrative/text.js';
 import { playerAge, gainStat, gainSkill } from '../game.js';
-import { L, defineScene, queueScene, sceneQueued, note, chron, tired, stress, check, spend, canSpend, isAdult, traveling, gains, up } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, note, chron, tired, stress, check, spend, canSpend, isAdult, traveling, gains, up, lacks } from '../adventure/core.js';
 import { PLACES } from '../places.js';
 import { eraOf, atWar } from '../world.js';
 import {
@@ -61,6 +61,7 @@ ACTIONS.push({
   desc: '왕도의 문장원에는 대가 끊긴 기사령이 매물로 나온다. 돈과 이름이 함께 있어야 한다.',
   place: 'leocast',
   available: (g) => isAdult(g) && !traveling(g) && L(g).place === 'leocast' && !D(g) && L(g).renown >= 30 && !sceneQueued(g, 'buy_title'),
+  block: (g) => lacks(g, TITLE_PRICE, '왕실에 바칠'),
   run(g) { queueScene(g, 'buy_title'); return '문장원 서기관에게 은밀히 말을 넣었다.'; },
 });
 

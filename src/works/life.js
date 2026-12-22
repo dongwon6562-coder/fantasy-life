@@ -6,7 +6,7 @@ import { HOOKS } from '../hooks.js';
 import { EVENTS, check, injure } from '../events/core.js';
 import { J } from '../narrative/text.js';
 import { gainStat, gainSkill, me } from '../game.js';
-import { L, isAdult, defineScene, queueScene, sceneQueued, note, tired, stress, spend, canSpend, up, gains } from '../adventure/core.js';
+import { L, isAdult, defineScene, queueScene, sceneQueued, note, tired, stress, spend, canSpend, up, gains, onlyLeave } from '../adventure/core.js';
 import { isJailed } from '../crime.js';
 import { deed } from '../repute/index.js';
 import { WS, WORKS, WORK_IDS, PATRONS, clamp, mi, wlog, rate, pct, progressWord, fundsWord, placeName } from './state.js';
@@ -164,6 +164,7 @@ ACTIONS.push({
   id: 'works_fund', name: '공사에 돈을 댄다', icon: 'coin',
   desc: '이 고장의 큰 공사에 돈을 낸다. 멈춘 공사를 다시 살릴 수도, 아무도 손대지 않은 공사를 내가 일으킬 수도 있다. 많이 내면 머릿돌에 이름이 새겨진다.',
   available: (g) => free(g) && fundable(g).length > 0 && canSpend(g, 30) && !sceneQueued(g, 'works_fund'),
+  block: (g) => (onlyLeave(g, 'works_fund', { place: here(g) }) ? `공사를 일으키려면 은화 ${Math.min(...fundable(g).map(commission))}닢이 든다` : null),
   run(g) { queueScene(g, 'works_fund', { place: here(g) }, { first: true }); return '공사 회계를 찾아갔다.'; },
 });
 defineScene('works_fund', {

@@ -1,6 +1,8 @@
 // 59단계 도우미4: 이미 있는 어른 삶·생산 장면의 첫 글을, 처음 본 뒤에는 짧게·여러 갈래로 바꾼다.
 // 장면 정의를 고치지 않고 덧씌운다 (content.js 맨 뒤쪽에서 불러, 장면들이 다 정의된 뒤).
-import { SCENES } from '../adventure/core.js';
+import { SCENES, L } from '../adventure/core.js';
+import { SHOPS } from '../beasts/events.js';
+import { KINDS } from '../beasts/core.js';
 import { shortenAfterFirst, turn } from './index.js';
 import { J } from '../narrative/text.js';
 
@@ -18,9 +20,9 @@ shortenAfterFirst(SCENES.household_serve, (g, s) => (s?.heir ? null : 'household
   '장작 수레 뒤에 서서 차례를 기다렸다. 집사는 오늘도 손부터 본다.',
 ]));
 // 짐승 파는 곳: 짐승 설명은 처음 한 번만
-shortenAfterFirst(SCENES.beast_buy, 'beast:buy', (g, s) => {
-  const t = SCENES.beast_buy.__origText?.call(SCENES.beast_buy, g, s) ?? '';
-  const names = t.split(/(?<=\.)\s+/).map((x) => x.split(':')[0]).filter((x) => x && x.length < 16);
+// 62단계: 설명 글을 마침표로 잘라 이름을 뽑다가 "말, 짐도 진다., 군마…"로 깨졌다. 이름은 표에서 바로 가져온다
+shortenAfterFirst(SCENES.beast_buy, 'beast:buy', (g) => {
+  const names = (SHOPS[L(g).place] ?? []).map((k) => `${KINDS[k].name}${KINDS[k].beast ? ' 새끼' : ''}`);
   return names.length ? `${turn(g, 'beast:buy', ['우리 안을 다시 둘러보았다.', '짐승 장수가 손짓으로 우리를 가리켰다.', '오늘 나온 짐승들이다.'])} ${names.join(', ')}.` : null;
 });
 export const FRESH_SCENES = ['heist_target', 'household_serve', 'beast_buy'];

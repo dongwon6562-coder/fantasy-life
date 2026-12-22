@@ -1,4 +1,5 @@
 // 길 위의 짐: 도적 떼와 성문 통행세.
+import { firstFight } from '../firsts.js';
 import { gainSkill, gainStat } from '../game.js';
 import { L, defineScene, note, gains, up, stress, tired, check } from '../adventure/core.js';
 import { playerPower } from '../adventure/combat.js';
@@ -78,6 +79,7 @@ defineScene('trade_bandits', {
     const lostG = fallen ? ` 호위 ${fallen}명이 돌아오지 못했다.` : '';
     if (win) {
       L(g).stats.fights = (L(g).stats.fights ?? 0) + 1;
+      firstFight(g, '도적 떼', 'win');
       deed(g, 'brave', 6, '짐을 노린 도적 떼를 칼로 물리쳤다.', s.at ?? here(g));
       logTrade(g, `도적 떼를 물리쳤다.${fallen ? ` 호위 ${fallen}명을 잃었다.` : ''}`);
       if (rng.chance(0.3)) g.player.money += 5 + Math.round(theirs / 3);

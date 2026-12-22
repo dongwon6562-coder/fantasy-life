@@ -80,7 +80,7 @@ PATH_HOOKS.push((g, path) => {
   return out;
 });
 
-const can = (g, id) => !!safe(() => ACTIONS.find((a) => a.id === id)?.available?.(g), false);
+const can = (g, id) => !!safe(() => { const a = ACTIONS.find((x) => x.id === id); return a?.available?.(g) && !a.block?.(g); }, false);
 const actName = (id) => ACTIONS.find((a) => a.id === id)?.name ?? id;
 const pname = (pl) => PLACES[pl]?.name ?? '먼 고장';
 const far = (g, pl) => safe(() => travelMonths(L(g).place, pl), 99) ?? 99;
