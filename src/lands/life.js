@@ -122,6 +122,7 @@ ACTIONS.push({
   icon: 'seal',
   desc: '이 고장 너머 숨은 도시로 들어갈 허가를 청한다. 보증과 수수료가 든다.',
   available: (g) => !busy(g) && !onRoad(g) && age(g) >= 16 && !!gateFor(g),
+  block: (g) => { const [, d] = gateFor(g) ?? []; return d && money(g) < d.gate.fee ? `수수료 은화 ${d.gate.fee}닢이 없다` : null; },
   run(g, rng) {
     const [id, d] = gateFor(g) ?? [];
     if (!d) return '청할 것이 없었다.';

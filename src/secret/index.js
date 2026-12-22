@@ -19,7 +19,7 @@ import { HOOKS } from '../hooks.js';
 import { me, playerAge, gainStat } from '../game.js';
 import { byId, fullName, ageYears, makePerson, kill, has } from '../npc.js';
 import { PLACES } from '../places.js';
-import { L, defineScene, queueScene, sceneQueued, traveling, note, chron, tired, stress, spend, canSpend, check } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, traveling, note, chron, tired, stress, spend, canSpend, check, lacks } from '../adventure/core.js';
 import { makeRng } from '../rng.js';
 import { rel, remember, relState } from '../relations.js';
 import { isJailed, reportCrime } from '../crime.js';
@@ -235,6 +235,7 @@ ACTIONS.push({
   id: 'secret_alias', name: '다른 이름으로 살기', icon: 'scroll',
   desc: '위조 증서를 사서 새 이름과 새 출신을 얻는다. 지난 일이 옅어진다. 대신 옛날을 아는 사람이 나타나면 끝이다.',
   available: (g) => ready(g) && playerAge(g) >= 16 && !V(g).alias && V(g).born && here(g) !== V(g).born && !sceneQueued(g, 'secret_alias'),
+  block: (g) => lacks(g, 15, '위조 증서 값'),
   run(g) { queueScene(g, 'secret_alias', {}); return '뒷골목 대서소 문을 두드렸다.'; },
 });
 defineScene('secret_alias', {

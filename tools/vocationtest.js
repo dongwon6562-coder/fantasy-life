@@ -62,11 +62,13 @@ function adult(seed, family = 'merchant') {
 function placeAt(g, place) { const l = L(g); l.place = place; l.travel = null; l.home = 'inn'; l.queue = []; l.scene = null; g.pendingEvent = null; const R = realmState(g); R.cur = PLACES[place].realm ?? 'leonia'; R.last = place; }
 // 장면 하나를 억지로 띄워 고른다
 function scene(g, kind, data, re) {
-  let done = false, chose = null;
+  let done = false, chose = null; const gen0 = L(g).gen ?? 1;
   for (let i = 0; i < 6 && !done && !g.over; i++) {
+    L(g).queue = L(g).queue.filter((x) => x.kind === kind); // 줄 선 다른 장면에 밀려 못 뜨는 것은 이 점검과 상관없다
     if (!L(g).queue.some((x) => x.kind === kind) && L(g).scene?.kind !== kind) queueScene(g, kind, data, { first: true });
     month(g, ['rest'], (k, labels, s) => { if (k !== kind) return -1; done = true; const i2 = labels.findIndex((l) => re.test(l)); chose = i2 >= 0 ? labels[i2] : null; return i2; });
   }
+  if (!done && (L(g).gen ?? 1) > gen0) { console.log(`  (${kind}: 띄우기 전에 병으로 죽어 대가 넘어간 판, 건너뜀)`); return false; }
   if (!done && !g.over) fail('scene never shown', kind, JSON.stringify(data));
   if (done && !chose && !g.over) fail('choice not found', kind, JSON.stringify(data), re);
   return done;
@@ -77,7 +79,7 @@ const healAll = (g) => { g.player.injuries = []; g.player.fatigue = 0; g.player.
 const SETUP = {
   physician: { place: 'harfen', sk: { herbs: 20, healing: 15 } },
   bard: { place: 'barka', st: { cha: 30 }, sk: { music: 15 } },
-  tutor: { place: 'harfen', sk: { letters: 30 } },
+  tutor: { place: 'harfen', sk: { letters: 40 } }, // 62단계: 30에서 시작하면 다섯 해에 승급 문턱(55)을 넘는 판이 앞뒤 모두 열에 여섯뿐이라(24판) 세 판으로는 운이었다. 문턱 가까이에서 시작해 승급 자체를 본다
   scholar: { place: 'leocast', sk: { letters: 48 } },
   alchemist: { place: 'serenia', st: { int: 35 }, sk: { alchemy: 10 } },
   carpenter: { place: 'leocast', sk: { building: 5 } }, // 40단계(도우미3): 베르덴은 전선이라 피난 행렬 사건이 끼어들어 승급이 문턱에 걸렸다. 일 자체만 보려고 왕도로 옮김
@@ -178,6 +180,7 @@ function pathGame(seed, id, setup) {
     if (!p.when(g)) { fail('path when false', id); continue; }
     const yes = p.choices(g).find((c) => c.key !== 'no');
     scene(g, 'voc_path', { path: id }, new RegExp(yes.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    if ((L(g).gen ?? 1) > 1) continue;
     if (S.check && !S.check(g)) fail('path effect missing', id);
     if (!S.proj && !['beast_slayer'].includes(id) && !Object.keys(V(g).paths).length) fail('path not taken', id);
     if (S.proj) {

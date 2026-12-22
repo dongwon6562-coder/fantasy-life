@@ -12,6 +12,7 @@
 //   hostile: { [gangId]: true }            등 돌린 조직
 //   murders: 0, crimes: 0, lastAt: null
 // }
+import { jailedNow } from './firsts.js';
 import { J, join, up, gains, pickLine } from './narrative/text.js';
 import { ACTIONS } from './actions.js';
 import { EVENTS } from './events.js';
@@ -536,7 +537,7 @@ export function jail(g, months) {
   clearAt(g, place);
   leaveJob(g, `${placeName(g)} 감옥에 갇히며 일을 잃었다.`);
   note(g, `${placeName(g)} 감옥에 ${months}달 갇혔다.`);
-  chron(g, `${g.player.name}, ${placeName(g)}에서 붙잡혀 ${months}달 옥살이를 하게 되다.`);
+  jailedNow(g, placeName(g), months); // 연대기에도 이것이 남는다
   const meP = me(g);
   for (const id of g.player.familyIds) { const f = byId(g, id); if (f?.alive && f !== meP) f.affection -= 6; }
   L(g).renown = Math.max(0, (L(g).renown ?? 0) - 2);

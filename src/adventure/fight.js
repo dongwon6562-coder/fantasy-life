@@ -6,6 +6,7 @@ import { living, byId, fullName, kill } from '../npc.js';
 import { L, defineScene, queueScene, showScene, note, chron, stress, tired, check } from './core.js';
 import { FOES, skirmish, skirmishStart, skirmishRounds, skirmishEnd, castBurst, moveOf, playerPower, playerVitality, threatWord, describeFoes, leaderName, foeTotal } from './combat.js';
 import { PLACES } from '../places.js';
+import { firstFight } from '../firsts.js';
 import { P as partyOf, ready as partyReady, compPow, addLoyalty, leave as leaveParty, ROLES } from '../party/core.js';
 
 /* ---------- 동료 ---------- */
@@ -127,6 +128,7 @@ function fightAfter(g, rng, s, r, comps, extra = {}) {
   const life = L(g);
   life.stats.fights += 1;
   life.stats.kills += r.kills;
+  firstFight(g, describeFoes(s.enc), r.outcome === 'win' || r.outcome === 'overwhelm' ? 'win' : r.outcome === 'flee' ? 'flee' : 'lose');
   tired(g, extra.noTire ? 0 : 15);
   const lines = [...r.log];
   // 부상

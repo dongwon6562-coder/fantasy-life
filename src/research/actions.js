@@ -31,6 +31,7 @@ ACTIONS.push({
   id: 'research', name: '연구하기', icon: 'scroll',
   desc: '공방·학자의 방·마탑에서 새것을 연구한다. 세상에 아직 없는 발명을 앞당기거나, 아무도 만들지 않은 물건을 만든다. 재료값이 든다.',
   available: (g) => playerAge(g) >= 14 && !L(g).travel && !!labHere(g) && canResearch(g),
+  block: (g) => { const p = RS(g).project; if (!labOpen(g)) return '협회의 공인이 없으면 마탑 실험실에 들어갈 수 없다'; if (!p) return inventable(g).length || designable(g).length ? null : '지금은 연구할 거리가 없다. 세상이 조금 더 바뀌어야 한다'; return p.kind === 'invent' && invented(g, p.id) ? null : g.player.money < costOf(p) ? `재료값 은화 ${costOf(p)}닢이 없다` : null; },
   run(g, rng) {
     const r = RS(g);
     const lab = labHere(g);

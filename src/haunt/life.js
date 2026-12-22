@@ -6,7 +6,7 @@ import { ACTIONS } from '../actions.js';
 import { EVENTS, check, injure } from '../events/core.js';
 import { J, hasBatchim } from '../narrative/text.js';
 import { gainStat } from '../game.js';
-import { L, isAdult, defineScene, queueScene, sceneQueued, note, chron, tired, stress, spend, canSpend } from '../adventure/core.js';
+import { L, isAdult, defineScene, queueScene, sceneQueued, note, chron, tired, stress, spend, canSpend, onlyLeave } from '../adventure/core.js';
 import { isJailed } from '../crime.js';
 import { playerPower } from '../adventure/combat.js';
 import { deed } from '../repute/index.js';
@@ -427,6 +427,7 @@ ACTIONS.push({
   id: 'haunt_lift', name: '집안의 저주를 풀러 간다', icon: 'pray',
   desc: '대를 이어 내려오는 저주를 떼어 낸다. 성당의 큰 정화 의식, 영매의 넋 풀이 굿, 저주가 시작된 자리에서 빌기, 또는 금지된 술.',
   available: (g) => free(g) && canLift(g) && !sceneQueued(g, 'haunt_lift'),
+  block: (g) => (onlyLeave(g, 'haunt_lift', { place: here(g) }) ? '저주를 푸는 데 드는 돈이 없다' : null),
   run(g) { queueScene(g, 'haunt_lift', { place: here(g) }, { first: true }); return '집안 어른들이 입에 올리지 않던 일을 꺼내기로 했다.'; },
 });
 defineScene('haunt_lift', {

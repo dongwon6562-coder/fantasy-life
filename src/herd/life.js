@@ -4,7 +4,7 @@ import { HOOKS } from '../hooks.js';
 import { rested, mark } from '../fresh/index.js';
 import { playerAge } from '../game.js';
 import { leaveJob } from '../places.js';
-import { L, defineScene, queueScene, sceneQueued, note, chron, stress, tired, check, isAdult } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, note, chron, stress, tired, check, isAdult, onlyLeave } from '../adventure/core.js';
 import { reportCrime, crimeState } from '../crime.js';
 import { deed } from '../repute/index.js';
 import { activeAt } from '../nature/state.js';
@@ -52,6 +52,7 @@ ACTIONS.push({
   icon: 'coin',
   desc: '양·소·말을 사고판다. 값은 철과 흉년에 따라 오르내린다. 처음 사면 이 고장에 내 떼가 생긴다. 겨울 꼴도 여기서 산다.',
   available: canMarket,
+  block: (g) => (onlyLeave(g, 'herd_market') ? '가축 살 돈도, 팔 가축도 없다' : null),
   run(g) {
     if (!sceneQueued(g, 'herd_market')) queueScene(g, 'herd_market', {}, { first: true });
     return '가축 장터의 울타리 사이를 걸었다. 똥 냄새와 흥정 소리가 섞여 있다.';

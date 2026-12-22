@@ -9,7 +9,7 @@ import { PLACES } from '../places.js';
 import { gainSkill, gainStat } from '../game.js';
 import { FOES } from '../adventure/combat.js';
 import { runFight } from '../adventure/fight.js';
-import { L, defineScene, queueScene, sceneQueued, isAdult, traveling, tired, stress, up, gains, note } from '../adventure/core.js';
+import { L, defineScene, queueScene, sceneQueued, isAdult, traveling, tired, stress, up, gains, note, lacksOwn } from '../adventure/core.js';
 import { season } from '../craft/core.js';
 import { V, addFame, skillV, takePath, hasPath, pickOf, Q } from './core.js';
 import { vocWork } from './jobs.js';
@@ -55,6 +55,7 @@ ACTIONS.push({
   id: 'voc_traps', name: '덫 놓기', icon: 'wander',
   desc: '숲길에 덫을 놓는다. 달마다 걸린 짐승의 가죽을 거둔다. 덫은 부서지거나 도둑맞기도 한다.',
   available: (g) => isAdult(g) && !traveling(g) && L(g).job?.id === 'hunter' && WORK.hunter.places.includes(L(g).place) && V(g).traps < MAX_TRAPS,
+  block: (g) => lacksOwn(g, 2 * Math.min(MAX_TRAPS - V(g).traps, 2 + (skillV(g, 'hunting') >= 40 ? 1 : 0)), '쇠줄과 미끼 살'),
   run(g, rng) {
     const v = V(g);
     const n = Math.min(MAX_TRAPS - v.traps, 2 + (skillV(g, 'hunting') >= 40 ? 1 : 0));

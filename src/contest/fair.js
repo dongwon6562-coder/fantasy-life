@@ -4,7 +4,7 @@
 import { ACTIONS } from '../actions.js';
 import { HOOKS } from '../hooks.js';
 import { gainStat, gainSkill, playerAge } from '../game.js';
-import { defineScene, queueScene, sceneQueued, note, chron, stress } from '../adventure/core.js';
+import { defineScene, queueScene, sceneQueued, note, chron, stress, onlyLeave } from '../adventure/core.js';
 import { reportCrime } from '../crime.js';
 import { deed } from '../repute/index.js';
 import { mountOf, huntBonus } from '../beasts/index.js';
@@ -78,6 +78,7 @@ ACTIONS.push({
   icon: 'wander',
   desc: '이 달 이 고장에서 열리는 대회(활쏘기·마상 시합·씨름·사냥)에 나가거나, 구경하며 내기를 건다. 세 판을 이기면 우승이다.',
   available: (g) => fairOpen(g) && !sceneQueued(g, 'contest_fair') && !sceneQueued(g, 'contest_round'),
+  block: (g) => { const id = fairHere(g); return !onlyLeave(g, 'contest_fair', { fair: id }) ? null : playerAge(g) < FAIRS[id].age ? `${FAIRS[id].age}살부터 나갈 수 있다` : id === 'joust' && !canJoust(g) ? '마상 시합에는 길든 말과 검술 25가 있어야 한다' : `참가비 은화 ${FAIRS[id].fee}닢이 없다`; },
   run(g) { const f = FAIRS[fairHere(g)]; queueScene(g, 'contest_fair', { fair: fairHere(g) }); return `${placeName(here(g))} 광장에 ${f.name} 깃발이 올랐다.`; },
 });
 

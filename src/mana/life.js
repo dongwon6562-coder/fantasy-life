@@ -7,7 +7,7 @@ import { EVENTS, check, injure } from '../events/core.js';
 import { J } from '../narrative/text.js';
 import { gainStat, me, playerAge } from '../game.js';
 import { byId, ageYears } from '../npc.js';
-import { L, isAdult, defineScene, queueScene, sceneQueued, note, tired, stress, spend, canSpend, up, gains } from '../adventure/core.js';
+import { L, isAdult, defineScene, queueScene, sceneQueued, note, tired, stress, spend, canSpend, up, gains, onlyLeave } from '../adventure/core.js';
 import { isJailed } from '../crime.js';
 import { deed } from '../repute/index.js';
 import { member } from '../tower/state.js';
@@ -36,6 +36,7 @@ ACTIONS.push({
   id: 'mana_well', name: '마나 샘에 간다', icon: 'magic',
   desc: '이 고장의 마나 샘에 간다. 마력이 깨어난 사람은 샘물을 마셔 마력을 채울 수 있다. 너무 자주 마시면 마나에 중독된다. 샘을 지키는 사람들에게 청할 수도 있다.',
   available: (g) => free(g) && !!wellHere(g) && !sceneQueued(g, 'mana_well'),
+  block: (g) => (!onlyLeave(g, 'mana_well', { id: wellHere(g) }) ? null : wl(g, wellHere(g)).dry ? '샘이 말랐다' : '마력이 깨어나지 않아 샘물을 쓸 수 없다'),
   run(g) { queueScene(g, 'mana_well', { id: wellHere(g) }, { first: true }); return `${J(WELLS[wellHere(g)].name, '으로/로')} 내려갔다. 공기가 차고, 귀가 먹먹하다.`; },
 });
 defineScene('mana_well', {
