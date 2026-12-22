@@ -16,6 +16,7 @@
 import { playerAge, playerAgeMonths, family, me } from '../game.js';
 import { living as livingAll, byId, ageYears, fullName } from '../npc.js';
 import { HOOKS } from '../hooks.js';
+import { misfit } from '../fit.js';
 import { fixParents } from '../narrative/parents.js';
 
 export const EVENTS = [];
@@ -112,6 +113,7 @@ export function pickEvent(game, rng) {
     let ok = false;
     try { ok = !!e.cond(game); } catch { ok = false; }
     if (!ok) return false;
+    if (misfit(game, e)) return false;
     if (e.chance && !rng.chance(e.chance(game))) return false;
     return true;
   });

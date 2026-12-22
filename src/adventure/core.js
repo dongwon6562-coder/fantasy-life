@@ -3,6 +3,7 @@
 // - 장면(scene): 고를 것이 있는 행동(일자리, 이사, 의뢰, 미궁…)을 사건 창으로 보여 주는 장치.
 //   사건 창(game.pendingEvent)과 resolveEvent를 그대로 쓰므로 화면 코드를 고칠 필요가 없다.
 import { fixParents } from '../narrative/parents.js';
+import { misfit } from '../fit.js';
 import { HOOKS } from '../hooks.js';
 import { EVENTS, AFTER_RESOLVE } from '../events.js';
 import { me, playerAge } from '../game.js';
@@ -99,6 +100,7 @@ function tryShow(g, s, { force = false } = {}) {
   let choices, title, text;
   try {
     if (def.need && !def.need(g, s)) return 'drop';
+    if (misfit(g, def, s)) return 'drop'; // 62단계: 살아 있는지·나이·철·있는 곳 (src/fit.js)
     choices = def.choices(g, s);
     // 장면이 스스로 다른 종류로 바뀔 수 있다 (예: 길 위의 일 → 싸움)
     if (SCENES[s.kind] && SCENES[s.kind] !== def) { def = SCENES[s.kind]; choices = def.choices(g, s); }

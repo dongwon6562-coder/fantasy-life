@@ -11,6 +11,7 @@ import {
 import { ACTIONS } from './actions.js';
 import { pickEvent } from './events.js';
 import { run as runHooks, HOOKS } from './hooks.js';
+import { nextTurn } from './fit.js';
 
 export function rngOf(game) { return makeRng(game.rngState); }
 
@@ -158,6 +159,7 @@ export function circleOf(game) {
 
 // 행동 고르기 → 이 달 보내기
 export function endMonth(game, choices) {
+  nextTurn(game);
   const rng = rngOf(game);
   const p = game.player;
   const results = [];
@@ -168,10 +170,10 @@ export function endMonth(game, choices) {
     if (!act) continue;
     // 앞 칸에서 처지가 바뀌었으면(일자리를 잃었다, 끌려갔다, 갇혔다) 이 칸은 하지 못한다 (헤드: 갈래가 많아 생긴 오류 묶음)
     // 같은 일을 이미 이 달에 했으면 조용히 넘어가고, 다른 까닭이면 한 줄 남긴다.
-    if (game.player.alive !== false && act.available && !act.available(game)) {
+    if (game.player.alive !== false && act.available && (!act.available(game) || blockOf(game, act))) {
       // 53단계 도우미3: 늘 같은 한 줄이라 한 삶에 백 번 넘게 떴다. 무엇이 바뀌었는지 짧게 말한다
       if (!done.has(act.id)) {
-        const why = game.crime?.jailed ? '갇힌 몸이라 하지 못했다.' : game.life?.travel ? '길 위에 있어 하지 못했다.' : (game.player.fatigue ?? 0) > 85 ? '몸이 따라 주지 않아 하지 못했다.'
+        const why = act.available(game) && blockOf(game, act) ? blockOf(game, act) : game.crime?.jailed ? '갇힌 몸이라 하지 못했다.' : game.life?.travel ? '길 위에 있어 하지 못했다.' : (game.player.fatigue ?? 0) > 85 ? '몸이 따라 주지 않아 하지 못했다.'
           : ['사정이 바뀌어 하지 못했다.', '앞의 일에 매여 손을 대지 못했다.', '마음먹었지만 이번 달엔 그럴 형편이 못 되었다.', '때를 놓쳤다. 다음 달로 미뤘다.'][(game.date.year * 12 + game.date.month + results.length) % 4];
         results.push({ name: act.name, text: why, skip: true });
       }
@@ -317,8 +319,13 @@ function checkPlayerState(game, rng) {
   }
 }
 
+// 62단계 헤드: 지금 조건은 닿지만 돈·쉼 같은 까닭으로 해도 헛걸음일 일은 목록에서 빼고, 까닭과 함께 따로 보여 준다 (act.block: (g) => 까닭 | null)
+const blockOf = (g, a) => { try { return a.block?.(g) || null; } catch { return null; } };
+export function blockedActions(game) {
+  return ACTIONS.filter((a) => a.block && a.available(game) && HOOKS.actionFilter.every((f) => f(game, a) !== false)).map((a) => ({ action: a, why: blockOf(game, a) })).filter((x) => x.why);
+}
 export function availableActions(game) {
-  const list = ACTIONS.filter((a) => a.available(game) && HOOKS.actionFilter.every((f) => f(game, a) !== false));
+  const list = ACTIONS.filter((a) => a.available(game) && !blockOf(game, a) && HOOKS.actionFilter.every((f) => f(game, a) !== false));
   // 여러 갈래의 잠금(감옥, 포로, 원정 등)이 겹쳐 할 일이 하나도 남지 않으면, 적어도 쉬기는 할 수 있게 (헤드)
   if (!list.length && slotsFor(game) > 0) return ACTIONS.filter((a) => a.id === 'rest');
   return list;
