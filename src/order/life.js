@@ -14,6 +14,9 @@ import {
   age, nm, endService, servedBefore, here, free, stat, sword, clamp, mi, ORDERS, NEW_ORDERS,
 } from './core.js';
 import { DUTY, RETIRE_HOW } from './data.js';
+import { seasonOf } from '../fit.js';
+// 글감 가운데 { season, t }는 그 철에만 고른다
+const pickSeason = (g, rng, pool) => { const x = rng.pick(pool.filter((e) => typeof e === 'string' || e.season.includes(seasonOf(g.date.month)))); return typeof x === 'string' ? x : x.t; };
 
 const S = OS;
 const solarDevout = (g) => { const f = faithState(g); return f.god === 'solar' && f.devotion >= 30 && f.suspicion < 40; };
@@ -86,8 +89,8 @@ defineScene('order_join', {
         startService(g, rng, s.id, 1);
         g.player.title = '경';
         note(g, `${O.name}에 기사로 들어갔다.`);
-        chron(g, `${nm(g)}, 시험 대련을 거쳐 ${O.name}의 ${O.ranks[1]}가 되다.`, 55);
-        logOrder(g, `${O.name}에 ${O.ranks[1]}로 들어갔다.`);
+        chron(g, `${nm(g)}, 시험 대련을 거쳐 ${O.name}의 ${J(O.ranks[1], '이/가')} 되다.`, 55);
+        logOrder(g, `${O.name}에 ${J(O.ranks[1], '으로/로')} 들어갔다.`);
         return `기사대장의 목검을 세 번 받아 냈다. 네 번째에 내 목검이 그의 어깨에 닿았다. 그날 밤 예배당에서 서약을 했다. "${O.vows.join('. ')}." ${J(O.ranks[1], '으로/로')} 받아들여졌다. 형제가 셋 생겼다.`;
       }
       startService(g, rng, s.id, 0);
@@ -117,7 +120,7 @@ ACTIONS.push({
   available: canDuty,
   run(g, rng) {
     const st = S(g).me, id = st.id, lv = level(g), O = ORDERS[id];
-    const line = rng.pick(DUTY[id][lv]);
+    const line = pickSeason(g, rng, DUTY[id][lv]);
     addMerit(g, 1);
     const k = gainSkill(g, 'sword', 0.9 + lv * 0.1);
     const w = gainStat(g, 'wil', 0.2);
@@ -219,7 +222,7 @@ defineScene('order_dub', {
     if (key === 'zeal') { faithState(g).devotion = clamp(faithState(g).devotion + 4, 0, 100); }
     if (key === 'weak') deed(g, 'kind', 2, '기사 서임 때 약한 자를 먼저 지키겠다고 맹세했다', here(g));
     if (key === 'under' || key === 'gate') deed(g, 'loyal', 2, '셋째 성벽에 이름을 새겼다', here(g));
-    return `단장의 칼등이 어깨를 두 번 두드렸다. "일어나라, ${g.player.name} 경."${vow} 이제 ${O.name}의 ${O.ranks[1]}다.`;
+    return `단장의 칼등이 어깨를 두 번 두드렸다. "일어나라, ${g.player.name} 경."${vow} 이제 ${O.name}의 ${J(O.ranks[1], '이다/다')}.`;
   },
 });
 

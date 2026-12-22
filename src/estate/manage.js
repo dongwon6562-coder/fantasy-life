@@ -49,7 +49,7 @@ defineScene('estate_manage', {
       const rc = repairCost(g, place);
       if (h.cond < 85 && rc > 0) out.push({ label: `집을 고친다 (은화 ${rc}닢)`, key: 'repair' });
       const gc = growCost(g, place);
-      if (gc && h.cond >= 50) out.push({ label: `${HOME_LEVELS[h.level + 1]}으로 넓힌다 (은화 ${gc}닢)`, key: 'grow' });
+      if (gc && h.cond >= 50) out.push({ label: `${J(HOME_LEVELS[h.level + 1], '으로/로')} 넓힌다 (은화 ${gc}닢)`, key: 'grow' });
       if (h.servants < MAX_SERVANTS[h.level]) out.push({ label: `하인을 하나 더 둔다 (달마다 은화 ${SERVANT_WAGE}닢)`, key: 'hire' });
       if (h.servants > 0) out.push({ label: '하인 하나를 내보낸다', key: 'fire' });
       if (!rentedOut(g, place)) out.push({ label: `집을 세놓는다 (달마다 은화 ${houseRent(g, place)}닢쯤, 나는 다른 데서 지낸다)`, key: 'rent_house' });
@@ -106,7 +106,7 @@ defineScene('estate_manage', {
       if (!c || !spend(g, c)) return '넓힐 돈이 모자랐다.';
       h.level += 1;
       if (h.level === 2) chron(g, `${g.player.name}, ${placeName(place)}에 저택을 짓다.`, 40);
-      note(g, `${placeName(place)}의 집을 ${HOME_LEVELS[h.level]}으로 넓혔다.`);
+      note(g, `${placeName(place)}의 집을 ${J(HOME_LEVELS[h.level], '으로/로')} 넓혔다.`);
       return h.level === 2 ? `옆집 두 채를 사들여 허물고 저택을 올렸다. 은화 ${c}닢. 대문 위에 집안 문장을 새겼다. 이웃들이 나를 다르게 부르기 시작했다.` : `방을 들이고 마당을 넓혔다. 은화 ${c}닢. 손님을 들일 만한 집이 되었다.`;
     }
     if (key === 'hire') {

@@ -4,6 +4,7 @@
 import { HS, KINDS, CHRONIC, HEALERS, sevWord, mySick } from './state.js';
 import { outbreaksIn } from './world.js';
 import './life.js';
+import { careHint } from './child.js'; // 62단계: 아이가 식구의 병을 돌보는 길
 import './events.js';
 import { L } from '../adventure/core.js';
 import { J } from '../narrative/text.js';
@@ -34,6 +35,7 @@ export function healthInfo(g) {
     outbreaks: H.outbreaks.map((o) => ({ kind: o.kind, name: KINDS[o.kind].name, region: REGIONS[o.region]?.name ?? '', sev: o.sev, sevWord: sevOf(o.sev), left: o.left })),
     lineage: Object.entries(H.lineage).filter(([, n]) => n > 0).map(([id, n]) => ({ id, name: CHRONIC[id]?.name ?? '', gens: n })),
     past: H.past.slice(-10).reverse().map((p) => ({ name: KINDS[p.kind]?.name ?? '', region: REGIONS[p.region]?.name ?? '', y: p.y })),
+    hint: careHint(g),
     cured: H.cured, quacked: H.quacked,
     log: H.log.slice(-10).reverse(),
   };

@@ -207,8 +207,8 @@ defineScene('kin_adopt', {
     const k = K(g);
     k.kids[p.id] = { ...newRec(rng, p, { adopted: true }), temper: c.temper, parent: g.player.id, adoptedAt: mi(g) };
     k.adopted += 1;
-    note(g, `${J(p.name, '을/를')} ${kidWord(p)}로 거두었다.`);
-    chron(g, `${g.player.name}, 예배당에서 ${J(p.name, '을/를')} 거두어 ${kidWord(p)}로 삼다.`, 60);
+    note(g, `${J(p.name, '을/를')} ${J(kidWord(p), '으로/로')} 거두었다.`);
+    chron(g, `${g.player.name}, 예배당에서 ${J(p.name, '을/를')} 거두어 ${J(kidWord(p), '으로/로')} 삼다.`, 60);
     stress(g, -8);
     // 51단계: 거둘 때마다 같은 글이 나오지 않게 성미 따라
     return [`${J(p.name, '은/는')} 보따리 하나를 안고 따라나섰다. 집에 와서도 한동안 문 가까이에서만 잤다. 언제든 다시 나가야 할 것처럼.`,
@@ -437,7 +437,7 @@ defineScene('kin_rebel', {
     if (key === 'strict') {
       if (r.temper === 'stubborn' || r.bond < 30) {
         addBond(g, p, -12);
-        if (ageYears(p) >= 15 && rng.chance(0.35)) { r.left = PATHS[r.path ?? 'free'].leaveTo; note(g, `${J(p.name, '이/가')} 집을 나갔다.`); return `목소리를 높였다. ${p.name}도 높였다. 다음 날 아침, 아이 방은 비어 있었다. ${LEAVE_PLACES[r.left]}로 가는 짐마차를 탔다는 말을 나중에 들었다.`; }
+        if (ageYears(p) >= 15 && rng.chance(0.35)) { r.left = PATHS[r.path ?? 'free'].leaveTo; note(g, `${J(p.name, '이/가')} 집을 나갔다.`); return `목소리를 높였다. ${p.name}도 높였다. 다음 날 아침, 아이 방은 비어 있었다. ${J(LEAVE_PLACES[r.left], '으로/로')} 가는 짐마차를 탔다는 말을 나중에 들었다.`; }
         return '목소리를 높였다. 아이도 높였다. 그날 이후 집 안에서 말소리가 줄었다.';
       }
       addBond(g, p, -3); learn(g, p, 2);
@@ -508,7 +508,7 @@ defineScene('kin_quarrel', {
 
 /* ---------- 집 떠나는 자식 ---------- */
 defineScene('kin_leave', {
-  title: (g, s) => `${byId(g, s.id)?.name ?? '자식'}이 떠나겠다고 한다`,
+  title: (g, s) => `${J(byId(g, s.id)?.name ?? '자식', '이/가')} 떠나겠다고 한다`,
   text: (g, s) => {
     const p = byId(g, s.id);
     const r = rec(g, s.id);
@@ -533,7 +533,7 @@ defineScene('kin_leave', {
       if (check(rng, g.player.stats.cha * 0.4 + g.player.stats.wil * 0.3 + r.bond * 0.4, 45)) { addBond(g, p, -4); return '붙잡았다. 아이는 짐을 풀었다. 고맙다는 말은 없었다. 몇 해 뒤에야 그 말을 들었다.'; }
       key = 'go'; addBond(g, p, -10);
       r.left = to;
-      note(g, `${kidWord(p)} ${J(p.name, '이/가')} ${LEAVE_PLACES[to]}로 떠났다.`);
+      note(g, `${kidWord(p)} ${J(p.name, '이/가')} ${J(LEAVE_PLACES[to], '으로/로')} 떠났다.`);
       return `붙잡았지만 소용없었다. 새벽에 문이 열리는 소리가 났다. 나가 보지 않았다.`;
     }
     if (key === 'curse') return disown(g, p, `다시는 돌아오지 말라고 했다. ${J(p.name, '은/는')} 고개를 끄덕이고 떠났다. 정말로 돌아오지 않을 얼굴이었다.`);
@@ -547,7 +547,7 @@ defineScene('kin_leave', {
     // 떠난 길에서 더 배운다
     learn(g, p, 6);
     p.skill = Math.min(100, (p.skill ?? 0) + 5);
-    note(g, `${kidWord(p)} ${J(p.name, '이/가')} ${LEAVE_PLACES[to]}로 떠났다.`);
+    note(g, `${kidWord(p)} ${J(p.name, '이/가')} ${J(LEAVE_PLACES[to], '으로/로')} 떠났다.`);
     return key === 'bless'
       ? `은화 열 닢을 손에 쥐여 주었다. ${J(p.name, '은/는')} 마을 어귀에서 세 번 돌아보았다. 세 번 다 손을 흔들었다.`
       : `잘 가라고 했다. ${J(p.name, '은/는')} 고개를 꾸벅 숙이고 떠났다. 집이 갑자기 넓어졌다.`;

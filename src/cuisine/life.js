@@ -142,7 +142,7 @@ defineScene('cuisine_post', {
   title: (g) => `${postTitle(CU(g).post)}의 밤`,
   text: (g) => {
     const st = CU(g), p = st.post, def = POSTS[p.kind];
-    const nxt = p.rank < 2 ? `다음 자리(${def.ranks[p.rank + 1]})에는 요리 ${def.need[p.rank + 1]}와 주방장의 믿음이 든다.` : '이 부엌에서 더 오를 곳은 없다.';
+    const nxt = p.rank < 2 ? `다음 자리(${def.ranks[p.rank + 1]})에는 요리 ${J(def.need[p.rank + 1], '과/와')} 주방장의 믿음이 든다.` : '이 부엌에서 더 오를 곳은 없다.';
     return `${lordOf(g)}의 ${def.name}. 지금 ${postTitle(p)}, 부엌의 믿음은 ${Math.round(p.favor)}. ${nxt}${st.taster ? ` 시식관 ${J(st.taster.name, '이/가')} 곁에 있다.` : ''}`;
   },
   choices: (g) => {
@@ -357,7 +357,7 @@ defineScene('cuisine_feast', {
   title: (g) => `${hostOf(g)}의 연회`,
   text: (g, s) => {
     const st = CU(g);
-    return `손님은 ${CU(g).post?.kind === 'court' ? '백 명이 넘는 귀족과 외국 사절' : '마흔 명 남짓한 귀족과 그 식솔'}이다. 연회는 사흘 뒤다. ${st.taster ? `시식관 ${J(st.taster.name, '이/가')} 접시를 기다린다.` : '시식관은 없다.'} 상을 어떻게 차릴까.`;
+    return `손님은 ${J(CU(g).post?.kind === 'court' ? '백 명이 넘는 귀족과 외국 사절' : '마흔 명 남짓한 귀족과 그 식솔', '이다/다')}. 연회는 사흘 뒤다. ${st.taster ? `시식관 ${J(st.taster.name, '이/가')} 접시를 기다린다.` : '시식관은 없다.'} 상을 어떻게 차릴까.`;
   },
   choices: (g) => {
     const st = CU(g), d = bestDish(g), out = [];

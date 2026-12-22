@@ -14,6 +14,7 @@ import {
   fieldPrice, leaseFee, landlordName, tenantName,
 } from './core.js';
 import { opener } from '../narrative/openers.js';
+import { seasonOf } from '../fit.js';
 
 const pay = (g, n) => { const p = Math.max(0, Math.min(n, g.player.money)); g.player.money -= p; return p; };
 const learn = (g, b) => { const k = gainSkill(g, 'farming', b, 'str'); return k > 0.04 ? ` (농사 +${k.toFixed(1)})` : ''; };
@@ -184,10 +185,13 @@ ACTIONS.push({
     let line;
     if (gr.length) {
       for (const x of gr.slice(0, cap)) x.care = clamp(x.care + 1, 0, 6);
-      line = rng.pick(['하루 종일 허리를 굽혀 김을 맸다. 잡초는 밀보다 빨리 자란다.', '밤새 내린 비에 고랑이 무너졌다. 다시 돋우었다.', '이삭이 패기 시작했다. 새 쫓는 아이를 하나 세웠다.', '거름을 지고 밭을 세 번 오갔다. 냄새가 옷에 배었다.']);
+      const s = seasonOf(g.date.month);
+      line = rng.pick(s === 'winter' ? ['눈 덮인 이랑을 밟아 주었다. 싹이 얼어 들뜨지 않게 하는 일이다.', '짚을 썰어 어린 싹 위에 덮었다.', '거름을 지고 밭을 세 번 오갔다. 냄새가 옷에 배었다.'] : ['하루 종일 허리를 굽혀 김을 맸다. 잡초는 밀보다 빨리 자란다.', '밤새 내린 비에 고랑이 무너졌다. 다시 돋우었다.', ...(s === 'spring' ? ['싹이 고르게 올라왔다. 빈 데에 씨를 다시 넣었다.'] : ['이삭이 패기 시작했다. 새 쫓는 아이를 하나 세웠다.']), '거름을 지고 밭을 세 번 오갔다. 냄새가 옷에 배었다.']);
     } else {
       for (const x of fallow(f)) x.soil = clamp(x.soil + 2, 5, 100);
-      line = rng.pick(['빈 밭에 거름을 펴고 돌을 골라냈다. 봄을 위한 일이다.', '얼어붙은 밭가에서 울타리를 고쳤다.', '겨울 밭에 재를 뿌렸다. 늙은이들 말로는 땅이 그걸 기억한다.']);
+      line = rng.pick(seasonOf(g.date.month) === 'winter'
+        ? ['빈 밭에 거름을 펴고 돌을 골라냈다. 봄을 위한 일이다.', '얼어붙은 밭가에서 울타리를 고쳤다.', '겨울 밭에 재를 뿌렸다. 늙은이들 말로는 땅이 그걸 기억한다.']
+        : ['빈 밭에 거름을 펴고 돌을 골라냈다. 다음 씨를 위한 일이다.', '묵은 밭가에서 기울어진 울타리를 바로 세웠다.', '쉬는 밭에 재를 뿌렸다. 늙은이들 말로는 땅이 그걸 기억한다.']);
     }
     return `${line}${learn(g, 1.2)}`;
   },

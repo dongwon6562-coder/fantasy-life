@@ -2,6 +2,7 @@
 import { J } from './narrative/text.js';
 import { seenRecently, markSeen } from './rumor/seldom.js';
 import { fixParents } from './narrative/parents.js';
+import { fixSetting } from './narrative/setting.js';
 import { makeRng } from './rng.js';
 import { FAMILIES, START_YEAR, STATS, SKILLS, MONTHS, JOBS } from './data.js';
 import {
@@ -180,7 +181,7 @@ export function endMonth(game, choices) {
       continue;
     }
     done.add(act.id);
-    const text = fixParents(game, act.run(game, rng, c));
+    const text = fixSetting(game, fixParents(game, act.run(game, rng, c)));
     if (text) results.push({ name: act.name, text, id: act.id }); // id: 화면 맨 위 그림을 고를 때 (art/sceneInterior.js sceneFor)
   }
 

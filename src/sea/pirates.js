@@ -44,7 +44,7 @@ defineScene('pirate_den', {
   title: () => '해적 주점 "익사한 쥐"',
   text: (g) => {
     const pr = S(g).pirate;
-    if (pr) return `해적들이 나를 보고 잔을 들었다. 나는 ${bandName(g)}의 ${PIRATE_RANKS[pr.rank]}다. 약탈 ${pr.raids}번, 내 몫으로 챙긴 은화 ${pr.share}닢.${S(g).hunted > 20 ? ' 요즘 해군 배가 내 이름을 묻고 다닌다고 한다.' : ''}`;
+    if (pr) return `해적들이 나를 보고 잔을 들었다. 나는 ${bandName(g)}의 ${J(PIRATE_RANKS[pr.rank], '이다/다')}. 약탈 ${pr.raids}번, 내 몫으로 챙긴 은화 ${pr.share}닢.${S(g).hunted > 20 ? ' 요즘 해군 배가 내 이름을 묻고 다닌다고 한다.' : ''}`;
     return DEN_LOOKS[((g.date?.year ?? 0) * 12 + (g.date?.month ?? 0)) % DEN_LOOKS.length];
   },
   choices: (g) => {

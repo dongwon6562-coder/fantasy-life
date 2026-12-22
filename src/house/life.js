@@ -140,7 +140,7 @@ defineScene('house_event', {
         return burnt(g, pl, '옆집 불은 껐지만 불똥이 내 처마로 옮겨붙었다. 한쪽 지붕이 내려앉았다.');
       }
       if (key === 'roof') {
-        if (check(rng, stat(g, 'int') * 0.6 + stat(g, 'agi') * 0.4 + well, 40)) return `젖은 가마니를 덮고 그 위에 물을 끼얹었다. 불똥이 떨어졌다가 치익 소리를 내며 꺼졌다. ${r.name}은 무사하다. ${s.who}네는 반이 탔다.`;
+        if (check(rng, stat(g, 'int') * 0.6 + stat(g, 'agi') * 0.4 + well, 40)) return `젖은 가마니를 덮고 그 위에 물을 끼얹었다. 불똥이 떨어졌다가 치익 소리를 내며 꺼졌다. ${J(r.name, '은/는')} 무사하다. ${s.who}네는 반이 탔다.`;
         e.cond = Math.max(e.cond >= 50 ? 8 : 0, e.cond - 30);
         return burnt(g, pl, '가마니가 모자랐다. 불똥 하나가 처마 밑으로 파고들었다.');
       }

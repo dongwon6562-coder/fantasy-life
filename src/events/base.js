@@ -4,6 +4,7 @@ import { playerAge, playerAgeMonths, gainStat, gainSkill } from '../game.js';
 import { ageYears } from '../npc.js';
 import { activeAt, regionOf } from '../nature/state.js';
 import { EVENTS, flag, setFlag, fam, father, mother, check, injure, living } from './core.js';
+import { feastSeen, feastMark, nth } from '../fit.js';
 
 const knownChildFriend = (g) => living(g).find((p) => p.known && !p.isPlayer && p.affection >= 15
   && Math.abs(ageYears(p) - playerAge(g)) <= 3 && !g.player.familyIds.includes(p.id));
@@ -43,12 +44,19 @@ EVENTS.push(
   },
   {
     id: 'harvest_festival', cooldown: 11,
-    cond: (g) => g.date.month === 9 && playerAge(g) >= 4,
+    cond: (g) => g.date.month === 9 && playerAge(g) >= 4 && !feastSeen(g, '수확제'),
+    prepare: (g) => { feastMark(g, '수확제'); return {}; },
+    chance: (g) => (g.evSeen?.harvest_festival ? 0.5 : 1),
     weight: 60,
     title: '수확제',
     text: (g) => g.world.famine
       ? '흉년이라 수확제는 조촐했다. 그래도 사람들은 광장에 모였다. 사제가 성광의 이름으로 다음 해를 빌었다.'
-      : '밀단이 광장 가득 쌓이고, 여관에서 맥주통이 굴러 나왔다. 피리 소리에 맞춰 사람들이 춤을 춘다.',
+      : [
+        '밀단이 광장 가득 쌓이고, 여관에서 맥주통이 굴러 나왔다. 피리 소리에 맞춰 사람들이 춤을 춘다.',
+        '올해도 광장에 밀단이 섰다. 지난해 맥주통을 엎은 사람이 이번에는 통 옆에 앉지도 못하게 되었다. 피리는 벌써 두 곡째다.',
+        '수확제 아침부터 아이들이 밀단 사이를 뛰어다닌다. 피리 부는 이가 바뀌어 춤이 자꾸 반 박자씩 어긋난다.',
+        '해가 지자 광장에 불이 올랐다. 올해는 누가 짝을 찾을지 어른들이 벌써 내기를 걸었다.',
+      ][nth(g, 'harvest_festival', 4)],
     choices: [
       { label: '춤을 춘다', run: (g, rng) => { const c = gainStat(g, 'cha', 1.0); g.player.stress = Math.max(0, g.player.stress - 20); const p = living(g).find((x) => !x.isPlayer && Math.abs(ageYears(x) - playerAge(g)) <= 2 && !g.player.familyIds.includes(x.id)); if (p) { p.known = true; p.affection += 8; return `${J(p.name, '과/와')} 손을 잡고 춤을 췄다. (매력 +${c.toFixed(1)})`; } return `밤늦게까지 춤을 췄다. (매력 +${c.toFixed(1)})`; } },
       { label: '힘겨루기에 나간다', show: (g) => playerAge(g) >= 8, run: (g, rng) => { if (playerAge(g) < 10) return '"꼬마는 내년에 와라." 어른들이 웃으며 돌려보냈다.'; if (check(rng, g.player.stats.str, 25)) { g.player.money += 3; return '또래를 전부 넘어뜨리고 상으로 은화 3닢을 받았다. 사람들이 이름을 기억하기 시작했다.'; } gainStat(g, 'wil', 0.5); return '첫 판에 나가떨어졌다. 흙투성이가 된 채 다음 해를 다짐했다.'; } },
@@ -102,9 +110,14 @@ EVENTS.push(
     chance: () => 0.03,
     weight: 40,
     title: '떠돌이 음유시인',
-    text: () => '여관에 류트를 멘 음유시인이 들렀다. 용사 아르스와 대마도사 노아, 오백 년 전 마신을 봉인한 일행의 노래를 부른다고 한다.',
+    text: (g) => [
+      '여관에 류트를 멘 음유시인이 들렀다. 용사 아르스와 대마도사 노아, 오백 년 전 마신을 봉인한 일행의 노래를 부른다고 한다.',
+      '류트 소리에 여관 문이 또 붐빈다. 전에 왔던 이와는 다른 음유시인이다. 이번에는 용의 보물을 훔치고 하룻밤에 재가 된 나라의 노래란다.',
+      '비를 피해 음유시인 하나가 여관에 들었다. 줄이 하나 끊긴 류트로 부르는 건 무너진 에스텔라 왕궁의 노래다. 노인 몇은 벌써 눈을 감았다.',
+      '낯익은 류트 소리가 난다. 용사 일행의 노래는 이제 나도 반쯤 따라 부른다. 음유시인이 그걸 보고 새 노래를 꺼내겠다고 한다.',
+    ][nth(g, 'bard', 4)],
     choices: [
-      { label: '끝까지 듣는다', run: (g) => { gainStat(g, 'int', 0.6); setFlag(g, 'heard_hero_song'); return '노래가 끝날 무렵, 음유시인은 목소리를 낮췄다. "노아님은 아직 살아 계신다더군. 북쪽 얼음 해협의 탑에서. 그런데 그 탑의 불이 꺼졌다지." 사람들이 웅성거렸다.'; } },
+      { label: '끝까지 듣는다', run: (g) => { gainStat(g, 'int', 0.6); setFlag(g, 'heard_hero_song'); if (nth(g, 'bard', 4)) return ['', '노래 끝은 재가 된 왕궁 계단이었다. "훔친 잔 하나 때문이었다지요." 음유시인이 제 잔을 들어 보이자 누군가 얼른 술을 채웠다.', '왕궁 마지막 밤의 노래였다. 무너지는 성에서 마지막까지 종을 친 사람의 이름은 아무도 모른다고 했다. 그래서 노래에도 이름이 없었다.', '새 노래는 아직 끝이 없었다. "다음에 올 때까지 지어 두지요." 음유시인이 웃었다. 사람들은 끝을 두고 저마다 우겼다.'][nth(g, 'bard', 4)]; return '노래가 끝날 무렵, 음유시인은 목소리를 낮췄다. "노아님은 아직 살아 계신다더군. 북쪽 얼음 해협의 탑에서. 그런데 그 탑의 불이 꺼졌다지." 사람들이 웅성거렸다.'; } },
       { label: '동전을 던져 준다', run: (g) => { if (g.player.money < 1) return '줄 동전이 없었다.'; g.player.money -= 1; gainStat(g, 'cha', 0.6); return '음유시인이 윙크하며 내 이름을 노래 끝에 넣어 불렀다.'; } },
     ],
   },

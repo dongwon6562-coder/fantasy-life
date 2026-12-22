@@ -60,7 +60,7 @@ defineScene('spend_manor', {
     return `${placeName(pl)} 들판 끝에 대가 기운 지주 집안이 장원을 세 놓는다. 집사가 장부를 펼쳤다. "${LEASE_YEARS}해 세를 한 번에 내시면 그동안 소작료는 나리 몫입니다." 작은 장원은 ${MANOR.small.word}, 은화 ${manorCost(g, 'small')}닢. 큰 장원은 ${MANOR.large.word}, 은화 ${manorCost(g, 'large')}닢. 올해 이 들판은 ${c >= 1.12 ? '풍년' : c >= 0.92 ? '평년' : '소출이 줄었다'}이고, 빵값은 평년의 ${priceIndex(g).toFixed(1)}배다. 흉년이 들면 소작료도 준다.`;
   },
   choices: (g) => [
-    ...(['small', 'large'].filter((k) => canSpend(g, manorCost(g, k))).map((k) => ({ label: `${MANOR[k].name}을 ${LEASE_YEARS}해 세 얻는다 (은화 ${manorCost(g, k)}닢)`, key: k, loses: `은화 ${manorCost(g, k)}닢` }))),
+    ...(['small', 'large'].filter((k) => canSpend(g, manorCost(g, k))).map((k) => ({ label: `${J(MANOR[k].name, '을/를')} ${LEASE_YEARS}해 세 얻는다 (은화 ${manorCost(g, k)}닢)`, key: k, loses: `은화 ${manorCost(g, k)}닢` }))),
     { label: '장부를 덮는다', key: 'no' },
   ],
   resolve(g, rng, s, key) {
@@ -71,7 +71,7 @@ defineScene('spend_manor', {
     const name = MANOR_NAMES[(g.date.year + (s.place?.length ?? 0)) % MANOR_NAMES.length];
     S.manor = { size: key, place: s.place, name, paid: cost, from: mi(g), until: mi(g) + LEASE_YEARS * 12, got: 0, relief: false, years: 0 };
     S.manors += 1;
-    note(g, `${placeName(s.place)}의 ${name}을 ${LEASE_YEARS}해 세 얻었다. 은화 ${cost}닢.`);
+    note(g, `${placeName(s.place)}의 ${J(name, '을/를')} ${LEASE_YEARS}해 세 얻었다. 은화 ${cost}닢.`);
     deed(g, 'generous', 2, null, s.place);
     return `봉인한 세 문서를 받았다. ${MANOR[key].homes}집 소작인들이 마당에 나와 새 세주에게 모자를 벗었다. 가을이 오면 곡식 수레가 내 장부로 들어온다.`;
   },
@@ -103,7 +103,7 @@ HOOKS.afterMonth.push((g) => {
   if (!m) return;
   if (mi(g) >= m.until) {
     note(g, `${m.name} 세가 끝났다. ${LEASE_YEARS}해 동안 소작료로 은화 ${m.got}닢을 받았다 (세 ${m.paid}닢).`);
-    if (m.got >= m.paid * 1.15) chron(g, `${g.player.name}, ${placeName(m.place)}의 ${m.name}을 세 얻어 ${LEASE_YEARS}해 동안 넉넉히 거두다`, 40);
+    if (m.got >= m.paid * 1.15) chron(g, `${g.player.name}, ${placeName(m.place)}의 ${J(m.name, '을/를')} 세 얻어 ${LEASE_YEARS}해 동안 넉넉히 거두다`, 40);
     S.manor = null;
     return;
   }
@@ -164,8 +164,8 @@ defineScene('spend_endow', {
     const fam = me(g)?.lastName || '';
     const carved = `${fam ? `${fam} 집안의 ` : ''}${g.player.name}`;
     S.gifts.push({ kind: k, place: s.place, y: g.date.year, n: cost, name: big ? carved : null });
-    note(g, `${placeName(s.place)}에 ${G.name}으로 은화 ${cost}닢을 냈다.`);
-    if (big) chron(g, `${carved}, ${placeName(s.place)}에 ${G.name}을 남기다`, n >= 1000 ? 70 : 45);
+    note(g, `${placeName(s.place)}에 ${J(G.name, '으로/로')} 은화 ${cost}닢을 냈다.`);
+    if (big) chron(g, `${carved}, ${placeName(s.place)}에 ${J(G.name, '을/를')} 남기다`, n >= 1000 ? 70 : 45);
     const tail = big ? ` ${G.plaque} "${carved}"라고 새기기로 했다.` : '';
     if (k === 'alms') return `${dear ? '빵값이 미친 해였다. ' : ''}곡식 자루가 창고 천장까지 쌓였다. 구호소 앞 줄이 그날부터 짧아졌다.${tail}`;
     if (k === 'bell') return `새 종이 처음 울린 날, 고장 사람들이 다 밖에 나와 하늘을 봤다. 금 간 소리가 아니었다.${tail}`;

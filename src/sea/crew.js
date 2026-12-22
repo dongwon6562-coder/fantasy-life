@@ -64,7 +64,7 @@ defineScene('shipyard', {
   title: (g) => `${PLACES[L(g).place].name}의 조선소`,
   text: (g) => {
     const sh = S(g).ship;
-    if (sh) return `내 배 ${J(sh.name, '은/는')} ${SHIPS[sh.kind].name}이다. 선체는 ${sh.hull}/100. 달마다 선원 삯 은화 ${SHIPS[sh.kind].crew}닢이 나간다.${sh.unpaid ? ` 선원들에게 ${sh.unpaid}달 치 삯이 밀려 있다.` : ''}`;
+    if (sh) return `내 배 ${J(sh.name, '은/는')} ${J(SHIPS[sh.kind].name, '이다/다')}. 선체는 ${sh.hull}/100. 달마다 선원 삯 은화 ${SHIPS[sh.kind].crew}닢이 나간다.${sh.unpaid ? ` 선원들에게 ${sh.unpaid}달 치 삯이 밀려 있다.` : ''}`;
     return `목수들이 용골 위에 늑골을 세우고 있다. 조선소 주인이 내 손을 보며 물었다. "배를 몰 줄은 아시오?" (지금 뱃일 ${Math.floor(sailing(g))})`;
   },
   choices: (g) => {

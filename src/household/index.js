@@ -224,8 +224,8 @@ defineScene('household_hire', {
     const st = addStaff(g, p, c.role, { trait: c.trait, line: ln?.id ?? null, loyalty: ln ? 60 : c.trait === 'honest' ? 48 : 38 });
     if (ln) { ln.gens += 1; ln.served += 1; }
     remember(g, p, '하인으로 들였다', 1, { tag: 'household' });
-    log(g, `${J(fullName(p), '을/를')} ${roleName(st, p)}로 들였다.`);
-    note(g, `${J(fullName(p), '을/를')} ${roleName(st, p)}로 들였다.`);
+    log(g, `${J(fullName(p), '을/를')} ${J(roleName(st, p), '으로/로')} 들였다.`);
+    note(g, `${J(fullName(p), '을/를')} ${J(roleName(st, p), '으로/로')} 들였다.`);
     return ln
       ? `${J(p.name, '이/가')} 문간에서 절을 했다. "${ln.surname} 집안 ${ln.gens}대째입니다. 할아버지 때부터 이 집 밥을 먹었습니다." 짐 보따리가 작았다.`
       : `${J(p.name, '이/가')} 짐 보따리 하나를 들고 들어왔다. 뒷방에 자리를 내주었다. 이제 이 집 식솔이다.`;
@@ -305,9 +305,9 @@ function leak(g, rng, kind, p) {
   if (kind === 'blood' || kind === 'crime') { const c = crimeState(g); c.heat[here(g)] = clamp((c.heat[here(g)] ?? 0) + 15, 0, 100); }
   if (kind === 'affair') { const a = loveState(g).affair; if (a) a.risk = (a.risk ?? 0) + 30; }
   if (kind === 'plot') { const c = courtState(g); c.heat = clamp(c.heat + 15, 0, 100); }
-  deed(g, 'honest', -4, `그 집 ${who}의 입에서 ${SECRET_WORD[kind]}가 새어 나왔다더라`);
+  deed(g, 'honest', -4, `그 집 ${who}의 입에서 ${J(SECRET_WORD[kind], '이/가')} 새어 나왔다더라`);
   g.news.unshift({ text: `${J(who, '이/가')} 주막에서 ${J(SECRET_WORD[kind], '을/를')} 떠벌렸다고 한다.`, rel: 85 });
-  log(g, `${SECRET_WORD[kind]}가 하인 입으로 새어 나갔다.`);
+  log(g, `${J(SECRET_WORD[kind], '이/가')} 하인 입으로 새어 나갔다.`);
 }
 
 /* ---------- 집 안의 일들 ---------- */
@@ -395,7 +395,7 @@ defineScene('household_ears', {
 });
 defineScene('household_skim', {
   title: () => '집사의 장부',
-  text: (g, s) => `장부를 넘기다 손이 멈췄다. 같은 쌀값이 두 번 적혀 있다. 땔감값은 해마다 오르는데 땔감은 그대로다. 어림잡아 은화 ${s.sum}닢이 어디론가 새었다. 장부를 쓴 건 ${byId(g, staffById(g, s.sid)?.pid)?.name ?? '집사'}다.`,
+  text: (g, s) => `장부를 넘기다 손이 멈췄다. 같은 쌀값이 두 번 적혀 있다. 땔감값은 해마다 오르는데 땔감은 그대로다. 어림잡아 은화 ${s.sum}닢이 어디론가 새었다. 장부를 쓴 건 ${J(byId(g, staffById(g, s.sid)?.pid)?.name ?? '집사', '이다/다')}.`,
   choices: (g, s) => {
     const st = staffById(g, s.sid);
     if (!st || !alive(byId(g, st.pid))) return [];
@@ -769,7 +769,7 @@ HOOKS.afterMonth.push((g, rng) => {
   const sv = v.service;
   if (sv) {
     const hs = houseAlive(g, sv.house);
-    if (L(g).job?.id !== 'house_servant') { v.formerHouses[sv.house] = Math.round(sv.trust); if (sv.trust >= 50) v.serviceLine = { house: sv.house, name: sv.name, gens: sv.line ?? 1 }; log(g, `${sv.name}을 나왔다.`); v.service = null; }
+    if (L(g).job?.id !== 'house_servant') { v.formerHouses[sv.house] = Math.round(sv.trust); if (sv.trust >= 50) v.serviceLine = { house: sv.house, name: sv.name, gens: sv.line ?? 1 }; log(g, `${J(sv.name, '을/를')} 나왔다.`); v.service = null; }
     else if (!hs) { endService(g, '섬기던 집안이 무너졌다', 0); g.news.unshift({ text: `${sv.name}${jo(sv.name, '이/가')} 무너졌다. 하인들은 뿔뿔이 흩어졌다.`, rel: 90 }); }
     else {
       sv.suspicion = Math.max(0, sv.suspicion - 1.5);

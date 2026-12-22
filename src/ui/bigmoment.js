@@ -64,7 +64,8 @@ function troubles(game) {
 export function renderKinTrouble(game) {
   const list = safe(() => troubles(game), []);
   if (!list.length) return '';
-  const seek = list.some((x) => x.open) ? todoOf(game, 'health_seek') : '';
+  // 아이는 '치료 구하기' 대신 제가 할 수 있는 돌봄을 권한다 (health/child.js)
+  const seek = list.some((x) => x.open) ? ['health_kid_call', 'health_kid_nurse', 'health_seek'].map((id) => (id === 'health_seek' || safe(() => availableActions(game), []).some((x) => x.id === id) ? todoOf(game, id) : '')).find(Boolean) ?? '' : '';
   const li = (x) => `<li class="${x.bad ? 'bad' : ''}"><span class="kt-ic" aria-hidden="true">${icon(KIND_IC[x.kind], 16)}</span><span><b>${esc(x.who)}</b> ${esc(x.text)}</span></li>`;
   return `<section class="kin-trouble${list.some((x) => x.bad) ? ' bad' : ''}" aria-label="식구의 병과 옥살이">
     <ul>${list.slice(0, 3).map(li).join('')}</ul>

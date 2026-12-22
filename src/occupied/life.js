@@ -35,7 +35,7 @@ EVENTS.push(
     chance: () => 0.9, weight: 95,
     prepare: (g) => ({ pl: here(g), lord: occHere(g).lord, temper: occHere(g).temper }),
     title: '검은 독수리 깃발',
-    text: (g, c) => `새벽에 말발굽 소리가 성문을 지나 광장까지 밀려왔다. 제국 병사들이 집집마다 문에 흰 종이를 붙인다. "${placeName(c.pl)}는 이제 발하르트 제국군의 관할이다. 통금은 해 질 녘부터. 무기를 가진 자는 사흘 안에 내놓을 것." 점령 영주 ${J(c.lord, '은/는')} ${TEMPERS[c.temper]}고 한다.`,
+    text: (g, c) => `새벽에 말발굽 소리가 성문을 지나 광장까지 밀려왔다. 제국 병사들이 집집마다 문에 흰 종이를 붙인다. "${J(placeName(c.pl), '은/는')} 이제 발하르트 제국군의 관할이다. 통금은 해 질 녘부터. 무기를 가진 자는 사흘 안에 내놓을 것." 점령 영주 ${J(c.lord, '은/는')} ${TEMPERS[c.temper]}고 한다.`,
     choices: [
       { label: '고개를 숙이고 남는다', run: (g, rng, c) => { M(g).seen[c.pl] = occAt(g, c.pl)?.since; gainStat(g, 'wil', 0.3); stress(g, 4); return '문을 닫고 창틈으로 내다보았다. 병사들은 생각보다 어렸다. 그중 몇은 우리 말을 조금 할 줄 알았다. 그래도 그날 밤 아무도 잠을 자지 못했다.'; } },
       { label: '무기를 묻어 두고 남는다', run: (g, rng, c) => { const me = M(g); me.seen[c.pl] = occAt(g, c.pl)?.since; me.resist += 1; me.hid += 1; stress(g, 6); return '칼을 기름 먹인 천에 싸서 헛간 바닥 밑에 묻었다. 내놓으라는 사흘이 지났다. 이웃 몇도 같은 짓을 했다는 걸, 서로 눈빛으로 알았다.'; } },
@@ -64,7 +64,7 @@ EVENTS.push(
     title: '점령 영주의 부름',
     text: (g, c) => `${c.lord}의 부관이 찾아왔다. "글을 알고 고장 사정을 아는 사람이 필요하오. ${c.job}. 녹봉은 제국 은화로, 다달이." 문밖에서 이웃집 아이가 이쪽을 보고 있었다.`,
     choices: [
-      { label: '받아들인다', run: (g, rng, c) => { const me = M(g); me.post = here(g); me.collab += 2; const o = occHere(g); if (o) o.collab = clamp(o.collab + 2, 0, 100); g.player.money += 6; olog(g, `${placeName(here(g))} 점령 관청에서 ${c.job}을 맡았다.`); return '제국 문장이 찍힌 띠를 팔에 둘렀다. 관청 책상은 따뜻했고 녹봉은 제때 나왔다. 장터에서 나를 보면 대화가 멈췄다.'; } },
+      { label: '받아들인다', run: (g, rng, c) => { const me = M(g); me.post = here(g); me.collab += 2; const o = occHere(g); if (o) o.collab = clamp(o.collab + 2, 0, 100); g.player.money += 6; olog(g, `${placeName(here(g))} 점령 관청에서 ${J(c.job, '을/를')} 맡았다.`); return '제국 문장이 찍힌 띠를 팔에 둘렀다. 관청 책상은 따뜻했고 녹봉은 제때 나왔다. 장터에서 나를 보면 대화가 멈췄다.'; } },
       { label: '몸이 아프다고 둘러댄다', run: (g) => { gainStat(g, 'wil', 0.3); return '부관은 한참 나를 쳐다보다 "다른 사람도 많소"라며 돌아갔다. 그 다른 사람이 누가 될지 알 것 같았다.'; } },
       { label: '받아들이고 저항군에 몰래 흘린다', run: (g, rng, c) => { const me = M(g); me.post = here(g); me.collab += 1; me.resist += 2; g.player.money += 6; setFlag(g, 'occ_double'); stress(g, 6); olog(g, `${placeName(here(g))} 점령 관청에 들어가 몰래 저항군에 소식을 흘렸다.`); return '낮에는 제국 장부를 옮겨 적고, 밤에는 그 숫자를 종이쪽에 적어 빵집 뒷문 틈에 밀어 넣었다. 두 얼굴로 사는 건 생각보다 피곤했다.'; } },
     ],

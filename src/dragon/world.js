@@ -168,7 +168,7 @@ export function dragonMonth(g) {
       const pl = rng.pick(['hammer', 'gorge', 'graubel']);
       say(rng.pick([
         `그을음이라 불리는 젊은 용이 ${placeName(pl)} 근처 목장의 소를 여섯 마리 채 갔다고 한다. 목동은 하늘에서 쇳소리 같은 울음을 들었다.`,
-        `${placeName(pl)}로 가던 상단의 짐수레 하나가 통째로 하늘로 들려 갔다. 은그릇을 실은 수레였다. 그을음의 짓이라고들 한다.`,
+        `${J(placeName(pl), '으로/로')} 가던 상단의 짐수레 하나가 통째로 하늘로 들려 갔다. 은그릇을 실은 수레였다. 그을음의 짓이라고들 한다.`,
         `젊은 용 그을음이 ${placeName(pl)} 대장간 지붕을 뜯고 갓 벼린 칼 몇 자루를 물고 갔다. 드워프들이 분을 삭이지 못한다.`,
       ]), near(g, pl));
       dlog(g, `그을음이 ${placeName(pl)} 근처를 노략질했다.`);

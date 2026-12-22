@@ -11,6 +11,7 @@ import {
   tired, stress, up, gains, spend, canSpend, check,
 } from './adventure/core.js';
 import { opener } from './narrative/openers.js';
+import { bindPlaces } from './narrative/setting.js';
 
 export const PLACES = {
   ern: {
@@ -52,6 +53,7 @@ export const PLACES = {
     hidden: true, // 개척단(src/domain/nation.js)으로만 갈 수 있다
   },
 };
+bindPlaces(PLACES);
 PLACES.harfen.links.gruental = 1;
 PLACES.verden.links.gruental = 1;
 PLACES.verden.links.estella = 4;
@@ -288,7 +290,8 @@ function arrive(g, rng, results) {
   if (to === 'ern' && g.player.familyIds.some((id) => byId(g, id)?.alive)) life.home = 'family';
   else if (life.houses.includes(to)) life.home = 'own';
   else life.home = 'inn';
-  const lines = [`${P.name}에 닿았다. ${P.desc}`];
+  // '에른에서 북쪽으로 사흘 길' 같은 말은 에른을 아는 사람에게만
+  const lines = [`${P.name}에 닿았다. ${bornIn(g) === 'ern' || L(g).gen > 1 ? P.desc : P.desc.replace(/^에른에서 [^.]*\. /, '')}`];
   // 재회: 에른을 떠났던 아는 사람을 낯선 도시에서 만난다
   const left = g.people.filter((p) => p.alive && p.away && p.known && !p.isPlayer && !p.place);
   if (to !== 'ern' && left.length && rng.chance(0.6)) {
@@ -545,6 +548,11 @@ ACTIONS.push(
     },
   },
 );
+
+// 태어난 고장. 글에서 '여기서 나고 자랐다'·'에른에서 북쪽으로'를 가를 때 본다 (옛 저장이면 모름 null)
+export const bornIn = (g) => L(g).born ?? null;
+HOOKS.afterMonth.push((g) => { if (L(g).born === undefined) L(g).born = playerAge(g) < 2 ? L(g).place : null; });
+HOOKS.heir.push((g) => { delete L(g).born; });
 
 // 15살이 되면 할 수 있는 일이 늘었다는 것을 알려 준다
 HOOKS.afterMonth.push((g) => {

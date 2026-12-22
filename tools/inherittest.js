@@ -121,7 +121,8 @@ const tick = (g) => { runHooks('afterMonth', g, rngOf(g)); g.date.month = g.date
 // 2) 어린 상속자: 후견인이 맡아 두었다 열여섯에
 {
   // (가) 남은 어머니가 맡으면 품삯 없이 그대로
-  const g = adult(5703, 35);
+  // 62단계(도우미3): 씨앗 5703은 서른다섯이 되기 전에 상처로 죽는 판이 되어 씨앗만 옮긴다
+  const g = adult(5713, 35);
   const mom = mk(g, 32, { sex: 'f' }); me(g).spouseId = mom.id; mom.spouseId = me(g).id;
   const kid = child(g, 10, { motherId: mom.id }); mom.childIds.push(kid.id);
   g.player.money = 800;

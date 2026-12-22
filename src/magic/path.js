@@ -25,12 +25,15 @@ import { isJailed } from '../crime.js';
 import { J, join } from '../narrative/text.js';
 import { turn, mark, seen, rested } from '../fresh/index.js';
 import { strainUp } from './spells.js';
+import { bigMoment } from '../fit.js';
+import { isTown } from '../narrative/setting.js';
 
 const here = (g) => L(g).place ?? 'ern';
 const mi = (g) => g.date.year * 12 + g.date.month;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const MP = (g) => (g.mpath ??= { teacher: null, until: 0, tower: null, towerTry: -99, book: null, seek: 0, gateAt: -99, stuckAt: -99, skillAt: null, log: [] });
 const free = (g) => !!g.player.manaAwakened && playerAge(g) >= 12 && !L(g).travel && !isJailed(g) && !g.over && !g.bondage?.slave;
+const age = (g) => playerAge(g);
 const skillOf = (g) => g.player.skills.magic ?? 0;
 
 // 탑이 있는 도시와 그 탑 이름 (입문 견습을 받는 작은 탑). 하르펜은 협회 지부(승급 시험)만 있고 견습은 받지 않는다.
@@ -101,7 +104,7 @@ const SEEK_TRY = [
   '지나가는 행상마다 붙잡고 물었다. 한 사람이 남쪽 길에서 지팡이 짚은 마법사를 봤다고 했다. 언제였는지는 기억 못 했다.',
 ];
 const SEEK_FOUND = [
-  (p) => `소문을 따라간 끝에 마을 외곽 헛간에 묵고 있는 떠돌이 마법사 ${J(p.name, '을/를')} 찾았다. "제자? 장작은 팰 줄 알겠지." 그날부터 배우기로 했다.`,
+  (p, g) => `소문을 따라간 끝에 ${isTown(g) ? '변두리 마구간 다락' : '마을 외곽 헛간'}에 묵고 있는 떠돌이 마법사 ${J(p.name, '을/를')} 찾았다. "제자? 장작은 팰 줄 알겠지." 그날부터 배우기로 했다.`,
   (p) => `몇 달을 묻고 다닌 끝에, 여관 뒷방에 묵는 ${J(p.name, '이/가')} 먼저 나를 불렀다. "네가 마법사를 찾는다던 애냐. 손 내밀어 봐." 흐름을 짚어 보더니 고개를 끄덕였다.`,
   (p) => `빗속에 길을 잃은 노인을 집에 들였더니, 아침에 그가 찻잔 위로 김을 꽃 모양으로 띄웠다. 떠돌이 마법사 ${p.name}였다. 겨울을 나는 동안 가르쳐 주겠다고 했다.`,
 ];
@@ -131,11 +134,11 @@ const TOWER_WORK = [
   (t) => `${t}의 늙은 교수가 견습들에게 "서두르면 손가락을 잃는다"고 했다. 그리고 하루 종일 같은 술식만 시켰다.`,
 ];
 const BOOK_READ = [
-  (b) => `${b}을 펴 놓고 도형을 따라 그렸다. 모르는 낱말은 앞뒤를 보고 짐작했다.`,
+  (b) => `${J(b, '을/를')} 펴 놓고 도형을 따라 그렸다. 모르는 낱말은 앞뒤를 보고 짐작했다.`,
   (b) => `${b}의 셋째 장을 사흘째 붙들고 있다. 오늘 밤 비로소 무슨 말인지 알았다.`,
   (b) => `${b}에 적힌 대로 마력을 손끝에 모았다. 책에는 '쉽다'고 적혀 있었다. 쉽지 않았다.`,
 ];
-const BOOK_DONE = (b) => `${b}은 이제 다 외웠다. 책에서 더 얻을 것이 없다. 다음 걸음은 사람에게서 배워야 할 것 같다.`;
+const BOOK_DONE = (b) => `${J(b, '은/는')} 이제 다 외웠다. 책에서 더 얻을 것이 없다. 다음 걸음은 사람에게서 배워야 할 것 같다.`;
 const ALONE = [
   '아무도 가르쳐 주지 않는 마력을 혼자 더듬었다. 몸속 흐름을 손끝으로 끌어내려다 몇 번이나 놓쳤다.',
   '어릴 때 본 마법사의 손짓을 기억나는 대로 따라 했다. 맞는지 틀린지 알려 줄 사람이 없었다.',
@@ -162,8 +165,9 @@ ACTIONS.push(
         s.teacher = p.id; s.until = mi(g) + rng.int(36, 72); s.seek = 0;
         remember(g, p, '묻고 다니던 끝에 찾아와 제자가 되었다', 1, { tag: 'pupil' });
         log(g, `떠돌이 마법사 ${p.name}의 제자가 되었다`);
+        bigMoment(g, { kind: 'teacher', title: '마법 스승을 만나다', who: p.id, tone: 'good', todo: 'magic_teacher', text: `${age(g)}살의 ${J(g.player.name, '이/가')} 떠돌이 마법사 ${fullName(p)}의 제자가 되었다. 오래 머물지는 않는다고 했다.` });
         const n = mark(g, 'mp_found');
-        return SEEK_FOUND[(n - 1) % SEEK_FOUND.length](p);
+        return SEEK_FOUND[(n - 1) % SEEK_FOUND.length](p, g);
       }
       const c = gainStat(g, 'cha', 0.2);
       return join(turn(g, 'mp_seek', SEEK_TRY), gains([up('매력', c)]));
@@ -200,6 +204,7 @@ ACTIONS.push(
       if (p.mana >= 15 && rng.chance(clamp(0.15 + (score - 30) / 60 + (n - 1) * 0.1, 0.1, 0.9))) {
         s.tower = { place: here(g), since: mi(g) };
         log(g, `${t}의 견습이 되었다`);
+        bigMoment(g, { kind: 'teacher', title: `${t}에 들어가다`, tone: 'good', todo: 'magic_towerwork', text: `${age(g)}살의 ${J(g.player.name, '이/가')} 입문 시험을 넘고 ${t}의 견습이 되었다. 명단 맨 끝에서 시작한다.` });
         return turn(g, 'mp_tower_pass', TOWER_PASS.map((f) => f(t)));
       }
       gainSkill(g, 'magic', 0.5, 'int');
@@ -228,8 +233,8 @@ ACTIONS.push(
     run(g) {
       const b = nextBook(g), s = MP(g);
       g.player.money -= b.price; s.book = { name: b.name, cap: b.cap };
-      log(g, `헌책방에서 ${b.name}을 샀다`);
-      return `헌책방 맨 아래 칸, 먼지 쌓인 더미에서 ${b.name}을 찾았다. 은화 ${b.price}닢. 주인은 "그거 산 사람치고 마법사 된 사람 못 봤소" 하며 웃었다.`;
+      log(g, `헌책방에서 ${J(b.name, '을/를')} 샀다`);
+      return `헌책방 맨 아래 칸, 먼지 쌓인 더미에서 ${J(b.name, '을/를')} 찾았다. 은화 ${b.price}닢. 주인은 "그거 산 사람치고 마법사 된 사람 못 봤소" 하며 웃었다.`;
     },
   },
   {
@@ -341,7 +346,7 @@ HOOKS.endOfMonth.push((g) => {
     p.away = true;
     p.history.push({ y: g.date.year, m: g.date.month, text: '다시 길을 떠났다.' });
     s.teacher = null; s.seek = 0;
-    log(g, `스승 ${p.name}이 길을 떠났다`);
+    log(g, `스승 ${J(p.name, '이/가')} 길을 떠났다`);
     g.news?.unshift?.({ text: `떠돌이 마법사 ${J(p.name, '이/가')} 다시 길을 떠났다. 떠나며 "배운 건 네 안에 있다"고만 했다.`, rel: 100 });
   }
 });

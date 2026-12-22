@@ -42,7 +42,7 @@ disasterEvent('drought', {
 
 disasterEvent('flood', {
   title: '둑이 운다',
-  text: (g, c) => `${regionName(g, c)}에 장마가 그치지 않는다. 한밤중에 종이 울렸다. 강둑 한쪽에서 물이 새기 시작했다. ${NS(g).dike[here(g)] === g.date.year ? '여름 초입에 쌓은 흙 자루가 아직 버티고 있다.' : '올해는 아무도 둑을 손보지 않았다.'} 아랫마을 쪽에서 아이 우는 소리가 들린다.`,
+  text: (g, c) => `${regionName(g, c)}에 ${g.date.month <= 8 ? '장마가' : '늦은 비가'} 그치지 않는다. 한밤중에 종이 울렸다. 강둑 한쪽에서 물이 새기 시작했다. ${NS(g).dike[here(g)] === g.date.year ? '여름 초입에 쌓은 흙 자루가 아직 버티고 있다.' : '올해는 아무도 둑을 손보지 않았다.'} 아랫마을 쪽에서 아이 우는 소리가 들린다.`,
   choices: [
     { label: '흙 자루를 메고 둑으로 달려간다', show: (g) => isAdult(g), run: (g, rng, c) => { tire(g, 30); const ok = check(rng, g.player.stats.str * 0.6 + g.player.stats.wil * 0.4 + (NS(g).dike[here(g)] === g.date.year ? 15 : 0), 45 + c.sev * 15); if (ok) { fame(g, 3); return '빗속에서 밤새 흙 자루를 쌓았다. 새벽에 물이 둑 턱밑에서 멈췄다. 진흙투성이 사람들이 둑 위에 주저앉아 웃었다.'; } g.player.injuries.push({ name: '급류에 쓸려 다친 다리', months: 2 }); return '둑이 터지는 순간 흙 자루와 함께 물에 쓸려 갔다. 버드나무 가지를 붙잡고 겨우 살아났다. 아랫마을 들판이 물에 잠겼다.'; } },
     { label: '아이 우는 쪽으로 간다', run: (g, rng, c) => { if (check(rng, g.player.stats.agi * 0.5 + g.player.stats.str * 0.4, 40 + c.sev * 10)) { fame(g, 4); chron(g, `${J(g.player.name, '이/가')} 홍수에 갇힌 아이를 구하다.`, 60); return '허리까지 차는 물을 헤치고 지붕 위의 아이를 업어 왔다. 아이의 어머니가 내 발밑에 엎드렸다. 그 얼굴을 오래 잊지 못할 것이다.'; } stress(g, 14); return '물살이 너무 셌다. 세 번을 들어갔다가 세 번을 밀려 나왔다. 날이 밝아서야 배를 가진 어부가 아이를 건져 냈다. 살았다. 내가 구한 게 아니었다.'; } },

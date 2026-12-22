@@ -16,6 +16,7 @@ import { deed } from '../repute/index.js';
 import { V, addFame as vocFame } from '../vocation/core.js';
 import { HS, mi, clamp, KINDS, CHRONIC, HEALERS, hlog, sevWord, hasChronic, mySick } from './state.js';
 import { outbreaksIn } from './world.js';
+import { bigMoment } from '../fit.js';
 
 const here = (g) => L(g).place;
 const free = (g) => !L(g).travel && !isJailed(g) && !g.over;
@@ -196,6 +197,12 @@ HOOKS.afterMonth.push((g) => {
   const p = g.player, age = playerAge(g);
   // 몸 나이: 오래 사는 종족은 늦게 늙어 병에도 오래 버틴다
   const body = Math.round(bodyAgeOf(me(g)) ?? age);
+  // 잿빛 역병이 내 고장에 들면 삶의 큰일로 남긴다 (한 번 도는 동안 한 번)
+  if (!L(g).travel) for (const o of outbreaksIn(g, here(g))) {
+    if (o.kind !== 'plague' || o.big) continue;
+    o.big = true;
+    bigMoment(g, { kind: 'plague', title: '역병이 닿다', tone: 'grave', todo: age >= 14 ? 'health_tend' : null, text: `${J(KINDS.plague.name, '이/가')} ${PLACES[here(g)]?.name ?? '이 고장'}까지 왔다. 문마다 빗장이 걸리고 우물가에 말소리가 끊겼다.` });
+  }
   // 옮는다
   if (!L(g).travel && age >= 6) {
     for (const o of outbreaksIn(g, here(g))) if (rng.chance(catchChance(g, o, 'me'))) fallSick(g, o.kind, 'me', rng);

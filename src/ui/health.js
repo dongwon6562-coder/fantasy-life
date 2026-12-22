@@ -28,7 +28,8 @@ export function renderHealthNow(game) {
   const untreated = s.sick.some((x) => !x.treat);
   // 62단계: 할 일 목록에 있는 것만 권한다 (아이에게 없는 '치료 구하기'를 하라고 했다)
   const can = new Set(safe(() => availableActions(game), []).map((a) => a.id));
-  const tips = [can.has('health_seek') ? '할 일의 \'치료 구하기\'로 누구에게 맡길지 언제든 다시 정할 수 있다.' : '', can.has('health_rest') ? '내가 앓을 땐 \'몸조리하기\'도 있다.' : ''].filter(Boolean);
+  const kidCare = [...can].some((id) => id.startsWith('health_kid_')); // 아이가 할 수 있는 돌봄이 있으면 그 말을 한다 (health/child.js careHint)
+  const tips = kidCare ? [esc(s.hint)] : [can.has('health_seek') ? '할 일의 \'치료 구하기\'로 누구에게 맡길지 언제든 다시 정할 수 있다.' : '', can.has('health_rest') ? '내가 앓을 땐 \'몸조리하기\'도 있다.' : ''].filter(Boolean);
   return `<section class="card health-now${bad ? ' bad' : ''}">
     <h2>병과 의술${s.here.length ? ' <small>이 고장에 병이 돈다</small>' : ''}</h2>
     ${s.here.length ? `<div class="ct-tags">${s.here.map((o) => `<span class="ct-tag ${obCls(o.sevWord)}">${esc(o.name)} · ${esc(o.sevWord)}${o.left > 0 ? ` · ${o.left}달 더` : ''}</span>`).join('')}</div>` : ''}

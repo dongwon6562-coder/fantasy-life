@@ -5,13 +5,15 @@ import {
   EVENTS, flag, setFlag, fam, father, mother, alive, age, findJob, peers, stat, skill, money, spend,
   spendFamily, stress, tire, like, injure, check, nm, byId, living, ageYears,
 } from './core.js';
+import { feastSeen, feastMark } from '../fit.js';
 
 const deadFamily = (g) => g.player.familyIds.map((id) => byId(g, id)).filter((p) => p && !p.alive);
 
 EVENTS.push(
   {
     id: 'seal_festival', cooldown: 11,
-    cond: (g) => g.date.month === 1 && age(g) >= 4,
+    cond: (g) => g.date.month === 1 && age(g) >= 4 && !feastSeen(g, '봉인제'),
+    prepare: (g) => { feastMark(g, '봉인제'); return {}; },
     chance: () => 0.5, weight: 50,
     title: '봉인제',
     text: (g) => `새해 첫날, 봉인제. 오백${g.date.year - 500 > 0 ? ' 하고도 ' + (g.date.year - 500) : ''}년 전 마신이 봉인된 날이다. 광장 한가운데 쌓은 장작더미에 불을 붙이고, 사람들이 북쪽을 향해 침묵한다. 아이들은 이 침묵이 끝나면 꿀술 한 모금을 얻어 마신다.`,
@@ -23,7 +25,8 @@ EVENTS.push(
   },
   {
     id: 'night_of_dead', cooldown: 11,
-    cond: (g) => g.date.month === 2 && age(g) >= 5,
+    cond: (g) => g.date.month === 2 && age(g) >= 5 && !feastSeen(g, '망자의 밤'),
+    prepare: (g) => { feastMark(g, '망자의 밤'); return {}; },
     chance: () => 0.45, weight: 55,
     title: '망자의 밤',
     text: (g) => `겨울의 마지막 밤. 죽은 이를 기리고, 마족이 가장 강해진다는 밤이다. 집집마다 문 앞에 소금을 뿌리고 창문에 등을 단다. 해가 지면 아무도 밖에 나가지 않는다.${deadFamily(g).length ? ` 올해는 ${deadFamily(g).map((p) => p.name).join(', ')}의 자리에도 빵 한 조각이 놓였다.` : ''}`,
@@ -104,7 +107,8 @@ EVENTS.push(
   },
   {
     id: 'era_lamp_festival', cooldown: 11,
-    cond: (g) => g.date.month === 9 && eraOf(g) >= 1 && age(g) >= 5,
+    cond: (g) => g.date.month === 9 && eraOf(g) >= 1 && age(g) >= 5 && !feastSeen(g, '수확제'),
+    prepare: (g) => { feastMark(g, '수확제'); return {}; },
     chance: () => 0.3, weight: 35,
     title: '등석 아래의 수확제',
     text: () => '올해 수확제엔 광장에 등석 열두 개가 걸렸다. 촌장이 하르펜에서 큰돈을 주고 사 온 것이다. 밤인데도 대낮 같다. 노인들은 별이 안 보인다고 투덜댄다.',

@@ -69,7 +69,7 @@ function graduate(g, rng, honors) {
   S.titles.academy = { place: a.place, year: g.date.year, honors };
   L(g).renown = (L(g).renown ?? 0) + (honors ? 5 : 3);
   if (a.place === 'leocast') { const c = courtState(g); c.standing = clamp(c.standing + (honors ? 12 : 8), 0, 100); }
-  for (const { p } of mates(g)) { p.affection = clamp((p.affection ?? 0) + 5, -100, 100); remember(g, p, `${Ac.name}을 함께 마쳤다`, 1, { tag: 'school', recall: `${Ac.name} 동기였던 일` }); }
+  for (const { p } of mates(g)) { p.affection = clamp((p.affection ?? 0) + 5, -100, 100); remember(g, p, `${J(Ac.name, '을/를')} 함께 마쳤다`, 1, { tag: 'school', recall: `${Ac.name} 동기였던 일` }); }
   note(g, `${J(Ac.name, '을/를')} ${honors ? '수석으로 ' : ''}마쳤다.`);
   chron(g, `${g.player.name}, ${Ac.name}을 ${honors ? '수석으로 ' : ''}졸업하다.`.replace(`${Ac.name}을`, J(Ac.name, '을/를')), honors ? 60 : 30);
   slog(g, `${Ac.name} 졸업${honors ? ' (수석)' : ''}.`);

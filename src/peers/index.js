@@ -23,6 +23,7 @@ import { isJailed } from '../crime.js';
 import { bestie } from '../childhood/state.js';
 import { makeRng } from '../rng.js';
 import * as T from './data.js';
+import { seasonOf } from '../fit.js';
 
 const { PATHS, PATH_IDS } = T;
 const mi = (g) => g.date.year * 12 + g.date.month;
@@ -382,14 +383,17 @@ const statOf = (g, id) => me(g)?.stats?.[id] ?? g.player.stats?.[id] ?? 10;
 
 const YOUNG_SCENES = [
   {
+    season: ['summer', 'autumn'],
     text: (s) => `영주의 과수원에서 같은 해 난 아이들이 사과를 따다 들켰다. 관리인이 누가 먼저 담을 넘자고 했느냐고 묻는다. ${J(s.a, '이/가')} 나를 본다. 넘자고 한 건 ${J(s.b, '이었/였')}다.`,
     choices: (s) => [{ label: '내가 했다고 나선다', key: 'take' }, { label: '입을 다문다', key: 'quiet' }, { label: `${J(s.b, '을/를')} 가리킨다`, key: 'point' }],
   },
   {
+    season: ['winter'],
     text: (s) => `얼어붙은 연못에서 ${J(s.a, '이/가')} 얼음을 깨고 빠졌다. 같은 해 난 아이들이 비명만 지른다. ${J(s.b, '은/는')} 벌써 뒤돌아 뛰고 있다.`,
     choices: () => [{ label: '얼음 위로 엎드려 손을 뻗는다', key: 'save' }, { label: '어른을 부르러 뛴다', key: 'run' }, { label: '무서워서 그 자리에 굳는다', key: 'freeze' }],
   },
   {
+    season: ['summer'],
     text: (s) => `같은 해 난 아이들끼리 강을 헤엄쳐 건너는 내기를 했다. 이긴 사람이 ${s.b}의 뿔 손잡이 칼을 갖는다. ${J(s.b, '은/는')} 질 리 없다는 얼굴이다.`,
     choices: () => [{ label: '이기려고 죽어라 헤엄친다', key: 'win' }, { label: '일부러 한 발 늦는다', key: 'yield' }, { label: '내기에 끼지 않는다', key: 'out' }],
   },
@@ -621,8 +625,10 @@ function playerTick(g, rng) {
   // 어린 시절 한 번
   if (!s.done.young && age >= 8 && age <= 12 && here(g) === s.home && live.length >= 2 && rng.chance(0.06)) {
     const [a, b] = [...live].sort(() => rng.next() - 0.5);
+    const vs = YOUNG_SCENES.map((x, i) => i).filter((i) => !YOUNG_SCENES[i].season || YOUNG_SCENES[i].season.includes(seasonOf(g.date.month)));
+    if (!vs.length) return false;
     s.done.young = now;
-    return q('pe_young', { v: rng.int(0, YOUNG_SCENES.length - 1), ai: a.id, a: a.name, bi: b.id, b: b.name });
+    return q('pe_young', { v: rng.pick(vs), ai: a.id, a: a.name, bi: b.id, b: b.name });
   }
   // 흩어지는 날
   if (!s.done.part && age >= 15 && age <= 18 && s.setout.length >= 2) {

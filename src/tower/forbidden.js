@@ -57,8 +57,8 @@ defineScene('forbidden_pick', {
     const out = [];
     for (const [k, f] of Object.entries(FORBIDDEN)) {
       const lv = T.forbidden[k];
-      if (lv >= 1) out.push({ label: `${f.name}을 쓴다 (${f.lv[lv - 1]})`, key: `use:${k}` });
-      if (lv < 3 && (g.player.skills.magic ?? 0) >= needMagic(lv)) out.push({ label: `${f.name}을 더 깊이 익힌다 (${f.lv[lv]})`, key: `learn:${k}` });
+      if (lv >= 1) out.push({ label: `${J(f.name, '을/를')} 쓴다 (${f.lv[lv - 1]})`, key: `use:${k}` });
+      if (lv < 3 && (g.player.skills.magic ?? 0) >= needMagic(lv)) out.push({ label: `${J(f.name, '을/를')} 더 깊이 익힌다 (${f.lv[lv]})`, key: `learn:${k}` });
     }
     out.push({ label: '원을 지우고 잠자리에 든다', key: 'none' });
     return out.slice(0, 8);

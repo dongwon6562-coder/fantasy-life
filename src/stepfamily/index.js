@@ -276,7 +276,7 @@ defineScene('sf_open', {
     const t = S(g).ties[s.id]; if (t) t.called = true;
     if (s.who === 'parent') { if (key === 'hold') { warmUp(g, s.id, 15); stress(g, -6); return `손이 생각보다 작았다. ${J(s.name, '은/는')} 처음으로 먼저 간 내 부모 이야기를 했다. 자기도 그 사람을 알았다고, 그래서 더 어려웠다고.`; } warmUp(g, s.id, 3); return '약만 두고 나왔다. 문을 닫기 전에 "고맙다"는 소리가 들렸다. 그거면 됐다.'; }
     warmUp(g, s.id, key === 'hug' ? 15 : 10); stress(g, -10);
-    note(g, `${J(s.name, '이/가')} 처음으로 나를 ${s.call}라고 불렀다.`); log(g, `${J(s.name, '이/가')} 나를 ${s.call}라고 불렀다.`);
+    note(g, `${J(s.name, '이/가')} 처음으로 나를 ${J(s.call, '이라고/라고')} 불렀다.`); log(g, `${J(s.name, '이/가')} 나를 ${J(s.call, '이라고/라고')} 불렀다.`);
     return key === 'hug' ? '아이를 안았다. 아이는 뻣뻣하게 서 있다가, 천천히 내 등에 팔을 둘렀다. 국이 넘쳤다. 아무도 신경 쓰지 않았다.' : `아무 일 없다는 듯 소금 단지를 건넸다. 아이도 아무 일 없다는 듯 받았다. 그날 국은 조금 짰다. 둘 다 그 국을 남김없이 먹었다.`;
   },
 });

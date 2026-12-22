@@ -61,7 +61,7 @@ export function trialOptions(g, c) {
   if (Lw.forms.includes('ordeal')) out.push({ label: '신명 재판에 몸을 맡긴다', key: 'ordeal' });
   if (Lw.forms.includes('truth')) out.push({ label: '진실의 주문을 받는다', key: 'truth' });
   if (acc) out.push({ label: '죄를 인정하고 자비를 구한다', key: 'plead' });
-  else out.push({ label: `${otherP(c)}와 합의한다`, key: 'settle' }, { label: '고발을 거둔다', key: 'withdraw' });
+  else out.push({ label: `${J(otherP(c), '과/와')} 합의한다`, key: 'settle' }, { label: '고발을 거둔다', key: 'withdraw' });
   return out;
 }
 
@@ -104,8 +104,8 @@ export function verdict(g, rng, c, win, how) {
     const paid = Math.min(g.player.money, fine);
     g.player.money -= paid;
     if (p) remember(g, p, '법정에서 나를 이겼다', 6);
-    if (CH.heavy) deed(g, 'honest', -3, `${J(g.player.name, '이/가')} ${chargeName(c)}로 판결을 받았다고 한다.`, c.place);
-    note(g, `${placeName(c.place)}의 ${formName}에서 ${chargeName(c)}로 판결을 받았다.`);
+    if (CH.heavy) deed(g, 'honest', -3, `${J(g.player.name, '이/가')} ${J(chargeName(c), '으로/로')} 판결을 받았다고 한다.`, c.place);
+    note(g, `${placeName(c.place)}의 ${formName}에서 ${J(chargeName(c), '으로/로')} 판결을 받았다.`);
     if (paid < fine && how === 'absent') {
       const cr = crimeState(g), left = fine - paid;
       cr.bounty[c.place] = (cr.bounty[c.place] ?? 0) + left;

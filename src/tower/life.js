@@ -52,7 +52,7 @@ defineScene('tower_pick', {
     }
     const m = newMaster(g, rng, key);
     T.member = { tower: key, rank: cert(g) >= 2 ? 1 : 0, merit: 0, joined: mi(g), master: m, dutyAt: -1, away: 0 };
-    note(g, `세레니아 ${TOWERS[key].name}에 ${RANKS[T.member.rank]}로 들어갔다. 스승은 ${m.name}.`);
+    note(g, `세레니아 ${TOWERS[key].name}에 ${J(RANKS[T.member.rank], '으로/로')} 들어갔다. 스승은 ${m.name}.`);
     chron(g, `${g.player.name}, 세레니아 ${TOWERS[key].name}에 들다.`, 70);
     tlog(g, `${TOWERS[key].name}에 들어갔다.`);
     return `시험관이 고개를 끄덕였다. 그날 저녁 회색 로브 한 벌과 좁은 방 하나를 받았다. 스승은 ${m.circle}서클 마도사 ${m.name}. ${m.sex === 'f' ? '그녀' : '그'}는 내 손을 한참 보더니 말했다. "손은 쓸 만하군. 머리는 두고 보자."`;
@@ -108,7 +108,7 @@ export function promote(g) {
   L(g).renown = (L(g).renown ?? 0) + 3 + M.rank * 2;
   chron(g, `${g.player.name}, ${TOWERS[M.tower].name}의 ${RANKS[M.rank]}에 오르다.`, M.rank >= 3 ? 100 : 70);
   tlog(g, `${RANKS[M.rank]}에 올랐다.`);
-  return M.rank === 4 ? `탑의 원로들이 모여 나를 ${TOWERS[M.tower].name}의 탑주로 세웠다. 오백 년 동안 이 자리에 앉은 사람은 마흔 명이 되지 않는다.` : `탑의 원로들이 내 이름을 불렀다. 오늘부터 ${RANKS[M.rank]}다. 로브의 띠 색이 바뀌었다.`;
+  return M.rank === 4 ? `탑의 원로들이 모여 나를 ${TOWERS[M.tower].name}의 탑주로 세웠다. 오백 년 동안 이 자리에 앉은 사람은 마흔 명이 되지 않는다.` : `탑의 원로들이 내 이름을 불렀다. 오늘부터 ${J(RANKS[M.rank], '이다/다')}. 로브의 띠 색이 바뀌었다.`;
 }
 
 // ---------- 세레니아의 서클 공인 (5~6서클) ----------

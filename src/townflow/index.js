@@ -149,7 +149,7 @@ function arrive(g, rng, ev, S, pop, target) {
   const workers = worksHere(g) > 0 || TF(g).shops.some((x) => !x.closed && mi(g) - (x.y * 12) <= 24);
   let kind = pushed && rng.chance(0.7) ? 'refugee' : workers && rng.chance(0.5) ? 'workers' : target - pop >= 4 && rng.chance(0.6) ? 'family' : 'single';
   let ppl = [], text = '';
-  const into = S.houses?.empty > 0 ? '빈집에 들었다' : `마을 어귀에 ${HOUSE_WORD[houseKind(g)]}을 올렸다`;
+  const into = S.houses?.empty > 0 ? '빈집에 들었다' : `마을 어귀에 ${J(HOUSE_WORD[houseKind(g)], '을/를')} 올렸다`;
   if (kind === 'refugee') {
     const [pl, x] = pushed;
     ppl = family(g, rng, 'refugee', pl);
@@ -160,7 +160,7 @@ function arrive(g, rng, ev, S, pop, target) {
     const n = rng.int(2, 3);
     const job = rng.pick(['laborer', 'carpenter', 'smith', 'laborer']);
     for (let i = 0; i < n; i++) ppl.push(newcomer(g, rng, { job: i === 0 ? job : rng.pick(['laborer', 'carpenter', 'smith']), why: 'work', from: rng.pick(NEAR) }));
-    text = `일거리를 듣고 ${placeName(ppl[0].cameFrom)} 쪽에서 일꾼 ${n}명이 왔다. ${fullName(ppl[0])}이 앞장섰다고 한다. 셋방을 얻어 함께 지낸다.`;
+    text = `일거리를 듣고 ${placeName(ppl[0].cameFrom)} 쪽에서 일꾼 ${n}명이 왔다. ${J(fullName(ppl[0]), '이/가')} 앞장섰다고 한다. 셋방을 얻어 함께 지낸다.`;
     for (const p of ppl) p.history.push({ y: g.date.year, m: g.date.month, text: `일거리를 찾아 에른 마을로 왔다.` });
   } else if (kind === 'family') {
     const from = rng.pick(NEAR);
@@ -170,7 +170,7 @@ function arrive(g, rng, ev, S, pop, target) {
   } else {
     const p = newcomer(g, rng, { why: 'single', from: rng.pick(NEAR) });
     ppl = [p];
-    text = `낯선 ${p.sex === 'm' ? '남자' : '여자'}가 마을에 정착했다. ${JOBS[p.job]?.name ?? '일꾼'}인 ${fullName(p)}라고 한다.`;
+    text = `낯선 ${p.sex === 'm' ? '남자' : '여자'}가 마을에 정착했다. ${JOBS[p.job]?.name ?? '일꾼'}인 ${J(fullName(p), '이라고/라고')} 한다.`;
     p.history.push({ y: g.date.year, m: g.date.month, text: `${JOBS[p.job]?.name ?? '일꾼'} 일을 하러 에른 마을로 이사 왔다.` });
   }
   ev(text, ppl.map((p) => p.id), kind === 'refugee' ? 3 : 2);
@@ -255,7 +255,7 @@ function shops(g, rng, ev, S, pop) {
   const owner = owners.length ? owners[Math.min(owners.length - 1, rng.int(0, 2))] : newcomer(g, rng, { job: 'merchant', why: 'shop', from: rng.pick(NEAR), wealth: rng.int(80, 200) });
   S.shops.push({ tech, owner: owner.id, y: g.date.year, closed: null });
   owner.history.push({ y: g.date.year, m: g.date.month, text: `마을에 ${J(SHOP_TECH[tech].name, '을/를')} 열었다.` });
-  const text = `${J(fullName(owner), '이/가')} 마을에 ${J(SHOP_TECH[tech].name, '을/를')} 열었다. ${SHOP_TECH[tech].look}이 에른에도 생긴 것이다.`;
+  const text = `${J(fullName(owner), '이/가')} 마을에 ${J(SHOP_TECH[tech].name, '을/를')} 열었다. ${J(SHOP_TECH[tech].look, '이/가')} 에른에도 생긴 것이다.`;
   ev(text, [owner.id], 2);
   tlog(g, 'opened', text);
   S.n.opened++; S.lastShop = now;

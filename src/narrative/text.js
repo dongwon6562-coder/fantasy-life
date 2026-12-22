@@ -1,5 +1,6 @@
 // 장면 글 도구: 조사 붙이기, 상황(나이·계절·집안·상태) 읽기, 조건에 맞는 문장 고르기.
 import { playerAge, family, monthInfo } from '../game.js';
+import { settingOf } from './setting.js';
 
 // ---------- 조사 ----------
 // 받침이 있으면 앞의 것, 없으면 뒤의 것. '으로/로'는 ㄹ 받침이면 '로'.
@@ -52,6 +53,7 @@ export function ctxOf(game) {
     famine: !!game.world.famine,
     plague: !!game.world.plague,
     sex: p.sex,
+    at: settingOf(game),
   };
 }
 
@@ -65,6 +67,7 @@ function matches(e, ctx, game, extra) {
   if (e.band) { if (e.band !== ctx.band) return 0; score += 1; }
   if (e.bands) { if (!e.bands.includes(ctx.band)) return 0; score += 1; }
   if (e.season) { if (e.season !== ctx.season) return 0; score += 1; }
+  if (e.at) { if (!e.at.includes(ctx.at)) return 0; } // at: 마을·도시·항구 같은 자리 (setting.js). 무게는 더하지 않는다
   if (e.fam) { if (e.fam !== ctx.fam) return 0; score += 1; }
   if (e.when) { if (!e.when(ctx, game, extra)) return 0; score += e.soft ? 0 : 1.5; } // soft: 한 번 맞으면 늘 맞는 조건(발명·가진 물건)은 무게를 더하지 않는다 (48단계: 시계탑 쉬기 줄이 쉬는 달의 다섯에 하나를 차지하던 것)
   return score;

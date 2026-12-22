@@ -127,7 +127,7 @@ function sendAway(g, why, years) {
   v.banish = { site, from, why, y: g.date.year, until: mi(g) + years * 12, pardon: 5, ties: 0, sneak: false };
   v.tally.banished += 1;
   stress(g, 15);
-  for (const id of g.player.familyIds ?? []) { const f = byId(g, id); if (alive(f)) { f.affection = clamp((f.affection ?? 0) - 3, -100, 100); remember(g, f, `${SITES[site].how}으로 유배되었다`, -1, { tag: 'exile' }); } }
+  for (const id of g.player.familyIds ?? []) { const f = byId(g, id); if (alive(f)) { f.affection = clamp((f.affection ?? 0) - 3, -100, 100); remember(g, f, `${J(SITES[site].how, '으로/로')} 유배되었다`, -1, { tag: 'exile' }); } }
   note(g, `${SITES[site].name}에 ${years}년 유배되었다.`);
   chron(g, `${g.player.name}, ${why === 'court' ? '정쟁에 밀려' : '죄를 지어'} ${SITES[site].name}에 유배되다.`, 80);
   log(g, `${SITES[site].name}에 유배되었다. ${years}년.`);
@@ -412,7 +412,7 @@ defineScene('exile_plot_ev', {
   resolve(g, rng, s, key) {
     const v = V(g), c = v.court;
     if (!c) return '';
-    if (key === 'leave') { v.court = null; log(g, `${c.name}을 떠났다.`); return `${c.prince}에게 마지막으로 절했다. 그는 술잔에서 눈을 들지 않았다. 대문을 나서자 이상하게 홀가분했다.`; }
+    if (key === 'leave') { v.court = null; log(g, `${J(c.name, '을/를')} 떠났다.`); return `${c.prince}에게 마지막으로 절했다. 그는 술잔에서 눈을 들지 않았다. 대문을 나서자 이상하게 홀가분했다.`; }
     if (key === 'rouse') { if (check(rng, stat(g, 'cha') * 0.6 + stat(g, 'wil') * 0.3, 45)) { c.plot = clamp(c.plot + 12, 0, 100); return `밤새 ${c.prince}와 이야기했다. 그의 아버지 이야기, 고향의 봄 이야기. 새벽에 그가 술병을 창밖으로 던졌다.`; } c.plot = clamp(c.plot - 10, 0, 100); return `"자네는 내가 죽기를 바라는가?" ${J(c.prince, '이/가')} 소리쳤다. 그 뒤로 나를 부르지 않았다.`; }
     if (key === 'seize') { if (check(rng, stat(g, 'agi') * 0.4 + stat(g, 'str') * 0.3 + skill(g, 'sword') * 0.3, 45)) { c.plot = clamp(c.plot + 8, 0, 100); return '골목에서 덮쳐 장부를 빼앗았다. 회계는 그날 밤 국경 쪽으로 사라졌다. 장부는 난롯불에 넣었다.'; } c.plot = clamp(c.plot - 20, 0, 100); return '장부를 빼앗지 못했다. 한 달 뒤 고향에서 우리 쪽 사람 셋이 붙잡혔다는 소식이 왔다.'; }
     if (key === 'trick') { c.plot = clamp(c.plot + 5, 0, 100); return '엉뚱한 날짜와 엉뚱한 해안을 흘렸다. 고향의 군사들이 엉뚱한 바닷가를 지키며 한 철을 보냈다고 한다.'; }
@@ -432,7 +432,7 @@ defineScene('exile_return', {
     const win = rng.chance(clamp(c.plot / 160, 0.15, 0.55));
     const home = c.origin;
     past(g, `${c.name}의 귀환 ${win ? '성공' : '실패'}`);
-    chron(g, `${c.name}이 귀환을 꾀하다. ${win ? '고향의 한 고을을 되찾다.' : '바다에서 꺾이다.'}`, 80);
+    chron(g, `${J(c.name, '이/가')} 귀환을 꾀하다. ${win ? '고향의 한 고을을 되찾다.' : '바다에서 꺾이다.'}`, 80);
     g.news.unshift({ text: `${c.prince}의 귀환 원정이 ${win ? '고향 해안에 닿아 옛 영지 하나를 되찾았다고 한다' : '해안에서 꺾였다고 한다'}.`, rel: 90 });
     if (key === 'wait') { if (win) { L(g).renown = (L(g).renown ?? 0) + 1; return '부두에서 배들을 배웅했다. 한 달 뒤 소식이 왔다. 해안의 한 고을이 전하의 깃발을 올렸다고. 나는 그 깃발 아래 없었다.'; } return '부두에서 배들을 배웅했다. 돌아온 배는 한 척뿐이었다. 갑판에 누운 사람들 가운데 아는 얼굴이 많았다.'; }
     if (win) {
@@ -498,7 +498,7 @@ HOOKS.afterMonth.push((g) => {
     if (realmOf(here(g)) === home && !traveling(g)) { const R = realmState(g); if (R.asylum === v.asylum.realm) R.asylum = null; log(g, `${short(v.asylum.realm)}의 망명 생활을 끝내고 고향 땅을 밟았다.`); v.asylum = null; }
   }
   // 망명 궁정이 사라졌으면 (왕자가 죽었거나)
-  if (v.court && !exileCourts(g).some((c) => c.id === v.court.id)) { log(g, `${v.court.name}이 흩어졌다.`); v.court = null; }
+  if (v.court && !exileCourts(g).some((c) => c.id === v.court.id)) { log(g, `${J(v.court.name, '이/가')} 흩어졌다.`); v.court = null; }
   // 4) 유배형이 내려진다: 실각, 큰 죄
   const cs = courtState(g);
   if (cs.disgrace > now && v.seenDisgrace !== cs.disgrace && !g.bondage?.slave) {

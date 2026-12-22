@@ -9,6 +9,7 @@ import {
 } from './core.js';
 import { makePerson, kill } from '../npc.js';
 import { PLACES } from '../places.js';
+import { nth } from '../fit.js';
 
 const R = (g) => realm(g) ?? {};
 const war = (g) => !!R(g).balhart?.war;
@@ -80,7 +81,8 @@ EVENTS.push(
   {
     id: 'king_mourning', once: true,
     // 48단계: 국상은 승하한 뒤 두 달 안에만 (예전엔 다섯 살이 되는 해에 몇 해 늦게도 떴다)
-    cond: (g) => age(g) >= 5 && R(g).king && !R(g).king.alive && g.date.year * 12 + g.date.month - (R(g).king.diedAt ?? -999) <= 2,
+    cond: (g) => age(g) >= 5 && R(g).king && !R(g).king.alive && g.date.year * 12 + g.date.month - (R(g).king.diedAt ?? -999) <= 2
+      && !flag(g, 'world_ev_coronation'), // 새 왕이 선 뒤에 국상이 오지 않게 (62단계)
     weight: 75,
     title: '국상',
     text: (g) => `${g.date.year * 12 + g.date.month === R(g).king.diedAt ? '예배당 종이 사흘째 울린다' : '예배당 종이 아침저녁으로 울린다'}. ${R(g).king.name}의 국상 기간이다. 혼례와 축제가 금지되고, 사람들은 팔에 검은 천을 맸다. 여관에선 다음 왕이 누가 될지를 두고 목소리를 낮춰 내기를 건다.`,
@@ -91,7 +93,9 @@ EVENTS.push(
   },
   {
     id: 'coronation', once: true,
-    cond: (g) => age(g) >= 5 && R(g).succession === 'settled' && R(g).ruler !== 'oswald' && g.date.year * 12 + g.date.month - (R(g).crownedAt ?? -999) <= 4,
+    cond: (g) => age(g) >= 5 && R(g).succession === 'settled' && R(g).ruler !== 'oswald' && g.date.year * 12 + g.date.month - (R(g).crownedAt ?? -999) <= 4
+      // 국상을 치른 뒤에 대관. 국상 달이 아직 안 지났고 그 장면을 못 봤으면 기다린다
+      && (!R(g).king || R(g).king.alive || flag(g, 'world_ev_king_mourning') || g.date.year * 12 + g.date.month - (R(g).king.diedAt ?? -999) > 2),
     weight: 70,
     title: '새 왕의 사면령',
     text: (g) => `왕도에서 전령이 와 광장에 포고문을 붙였다. "${rulerName(g)} 폐하의 즉위를 경축하여, 가벼운 죄인을 사면하고 올해 인두세를 반으로 줄인다." 사람들이 포고문 앞에 모였다.`,
@@ -324,9 +328,9 @@ EVENTS.push(
     cond: (g) => age(g) >= 9 && R(g).log?.some((l) => l.text.includes('감시탑')),
     chance: () => 0.06, weight: 45,
     title: '세레니아에서 온 학자',
-    text: (g) => `세레니아의 회색 로브를 입은 학자가 여관에 묵는다. 북쪽으로 가는 길이라고 한다. "감시탑의 불이 ${R(g).noahLight ? '다시 켜졌소' : '또 꺼졌소'}. 노아 님께 무슨 일이 생긴 건지, 협회가 사람을 보내는 거요."`,
+    text: (g) => (nth(g, 'noah_scholar', 2) ? `여관에 또 회색 로브가 들었다. 이번 학자는 북쪽에서 돌아오는 길이라고 한다. "감시탑의 불이 ${R(g).noahLight ? '켜진 것은 보았소. 켠 사람은 못 보았고' : '꺼져 있었소. 문은 안에서 잠겨 있었고'}." 전에 왔던 학자는 아직 소식이 없다고 했다.` : `세레니아의 회색 로브를 입은 학자가 여관에 묵는다. 북쪽으로 가는 길이라고 한다. "감시탑의 불이 ${R(g).noahLight ? '다시 켜졌소' : '또 꺼졌소'}. 노아 님께 무슨 일이 생긴 건지, 협회가 사람을 보내는 거요."`),
     choices: [
-      { label: '노아에 대해 묻는다', run: (g) => { gainStat(g, 'int', 0.6); setFlag(g, 'heard_noah_truth'); return '"노아 님은 늙지도 죽지도 않으시오. 봉인 마지막 순간에 자기 시간을 멈추셨지. 오백 년이오. 혼자서." 학자가 술잔을 내려다보았다. "그건 축복이 아니오. 형벌이지."'; } },
+      { label: '노아에 대해 묻는다', run: (g) => { gainStat(g, 'int', 0.6); setFlag(g, 'heard_noah_truth'); if (nth(g, 'noah_scholar', 2)) return '"얼음에 발자국이 하나 있었소. 탑에서 나온 것인데, 돌아간 자국은 없더군." 학자는 그 말을 적은 쪽지를 접어 품에 넣었다. "그분이 어디로 가셨는지, 나는 그게 더 무섭소."'; return '"노아 님은 늙지도 죽지도 않으시오. 봉인 마지막 순간에 자기 시간을 멈추셨지. 오백 년이오. 혼자서." 학자가 술잔을 내려다보았다. "그건 축복이 아니오. 형벌이지."'; } },
       { label: '마법을 보여 달라고 한다', show: (g) => g.player.manaAwakened, run: (g) => { gainSkill(g, 'magic', 2.0, 'int'); return '학자가 손가락으로 허공에 원 셋을 겹쳐 그렸다. 잔 속 포도주가 공중으로 떠올라 꽃 모양으로 얼었다. "3서클이오. 세레니아에선 흔하지만, 여기선 아니겠지." 그는 내 손을 잡아 흐름을 짚어 주었다.'; } },
     ],
   },

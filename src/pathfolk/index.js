@@ -629,7 +629,7 @@ scene('pupil', {
     g.people.push(p);
     takeDiscipleFor(g, p, ART_OF[path], c.talent);
     w.pupils += 1;
-    return key === 'test' ? `시험을 보았다. 아이는 끝까지 버텼다. 쓰러지면서도 손에 쥔 것을 놓지 않았다. 그날 ${J(p.name, '을/를')} 받았다. 이제 나도 누군가의 ${PATHS[path].mw}다.` : `받아들였다. ${J(p.name, '이/가')} 바닥에 이마를 댔다. 오래전 내가 그랬던 것처럼. 이제 나도 누군가의 ${PATHS[path].mw}다.`;
+    return key === 'test' ? `시험을 보았다. 아이는 끝까지 버텼다. 쓰러지면서도 손에 쥔 것을 놓지 않았다. 그날 ${J(p.name, '을/를')} 받았다. 이제 나도 누군가의 ${J(PATHS[path].mw, '이다/다')}.` : `받아들였다. ${J(p.name, '이/가')} 바닥에 이마를 댔다. 오래전 내가 그랬던 것처럼. 이제 나도 누군가의 ${J(PATHS[path].mw, '이다/다')}.`;
   },
 });
 

@@ -103,8 +103,8 @@ function enlist(g, where, p, trait, { wage } = {}) {
   p.job = JOBS.farmhand ? 'farmhand' : 'laborer';
   p.employer = g.player.id;
   p.place = sitePlace(g, where) ?? placeOf(p);
-  p.history.push({ y: g.date.year, m: g.date.month, text: `${g.player.name}의 ${SITES[where].name}에 ${SITES[where].role}으로 들어갔다.` });
-  remember(g, p, `나를 ${SITES[where].role}으로 들였다`, 1, { tag: 'hire' });
+  p.history.push({ y: g.date.year, m: g.date.month, text: `${g.player.name}의 ${SITES[where].name}에 ${J(SITES[where].role, '으로/로')} 들어갔다.` });
+  remember(g, p, `나를 ${J(SITES[where].role, '으로/로')} 들였다`, 1, { tag: 'hire' });
   st.former = st.former.filter((x) => x.pid !== p.id);
   return c;
 }
@@ -116,7 +116,7 @@ function release(g, c, why, tone = 0) {
   if (p.job === 'farmhand') p.job = 'laborer';
   st.former.unshift({ pid: p.id, why, at: mi(g), where: c.where, months: mi(g) - c.since });
   if (st.former.length > 12) st.former.length = 12;
-  const text = { fired: `${SITES[c.where].role} 자리에서 내쳤다`, left: `${SITES[c.where].name}을 떠나게 두었다`, thief: '도둑으로 몰아 내쫓았다', rise: '독립을 축복해 주었다', wed: '혼인해 떠날 때 보내 주었다', poached: '더 나은 삯을 찾아 떠나게 했다', unpaid: '삯을 주지 못해 떠나게 했다' }[why] ?? '함께 일했다';
+  const text = { fired: `${SITES[c.where].role} 자리에서 내쳤다`, left: `${J(SITES[c.where].name, '을/를')} 떠나게 두었다`, thief: '도둑으로 몰아 내쫓았다', rise: '독립을 축복해 주었다', wed: '혼인해 떠날 때 보내 주었다', poached: '더 나은 삯을 찾아 떠나게 했다', unpaid: '삯을 주지 못해 떠나게 했다' }[why] ?? '함께 일했다';
   remember(g, p, text, tone, { tag: 'hire' });
   p.history.push({ y: g.date.year, m: g.date.month, text: `${g.player.name}의 ${SITES[c.where].name} 일을 그만두었다.` });
 }
@@ -187,7 +187,7 @@ ACTIONS.push({
   run(g) {
     const where = hireSites(g)[0];
     queueScene(g, 'hi_pick', { where, cands: candidates(g, where) });
-    return `${SITES[where].role}을 구한다는 말을 장터에 냈다.`;
+    return `${J(SITES[where].role, '을/를')} 구한다는 말을 장터에 냈다.`;
   },
 });
 const candLine = (g, x) => { const p = byId(g, x.id); if (!p) return ''; const job = JOBS[p.job]?.name; return `${p.name}(${ageYears(p)}살${job && p.job !== 'laborer' ? `, ${job}` : ''}, ${TRAITS[x.trait].name} ${p.sex === 'm' ? '사내' : '여인'})`; };
@@ -196,7 +196,7 @@ defineScene('hi_pick', {
   need: (g, s) => free(g) && !!siteOf(g, s.where),
   text: (g, s) => {
     const xs = (s.cands ?? []).filter((x) => byId(g, x.id)?.alive);
-    if (!xs.length) return `${SITES[s.where].role}을 구한다는 말을 냈지만 마을에서는 아무도 오지 않았다. 떠돌이라도 오기를 기다려야 한다.`;
+    if (!xs.length) return `${J(SITES[s.where].role, '을/를')} 구한다는 말을 냈지만 마을에서는 아무도 오지 않았다. 떠돌이라도 오기를 기다려야 한다.`;
     return `${SITES[s.where].role} 자리를 바라고 ${xs.length}명이 찾아왔다. ${xs.map((x) => candLine(g, x)).join(', ')}. 마을 사람들 말로는 그렇다. 달마다 은화 ${SITES[s.where].wage}닢씩 나간다.`;
   },
   choices: (g, s) => {
@@ -219,7 +219,7 @@ defineScene('hi_pick', {
     if (!c) { site.hands = Math.max(0, site.hands - 1); return `${J(p.name, '은/는')} 벌써 내 일을 하고 있었다.`; } // 58단계 도우미2: 이미 부리는 사람이 후보에 섞이면 enlist가 null이라 멈추던 것
     if (key === 'best') c.loyal += 10;
     const tail = { steady: '말없이 고개를 숙이고, 다음 날 해 뜨기 전에 와 있었다.', lazy: '첫날부터 점심이 길었다. 두고 볼 일이다.', sly: '눈이 빨랐다. 곳간 열쇠가 어디 있는지 먼저 물었다.', keen: '연장을 받자마자 날부터 살폈다. 제 땅이 있었으면 하는 눈이었다.', gentle: '짐승들이 먼저 따랐다. 사람에게는 말이 적었다.' }[x.trait];
-    return `${J(p.name, '을/를')} ${SITES[s.where].role}으로 들였다. ${tail}`;
+    return `${J(p.name, '을/를')} ${J(SITES[s.where].role, '으로/로')} 들였다. ${tail}`;
   },
 });
 
@@ -291,7 +291,7 @@ defineScene('hi_hand', {
         drop('rise', 1); loyal(20); p.job = 'farmer'; p.wealth = (p.wealth ?? 0) + 30; p.affection = clamp((p.affection ?? 0) + 15, -100, 100);
         H(g).rivals = [...new Set([p.id, ...H(g).rivals])].slice(0, 4);
         payOut(4); deed(g, 'generous', 1, '오래 일한 품꾼의 독립을 도왔다');
-        chron(g, `${p.name}, ${g.player.name}의 ${SITES[c.where].name}을 나와 제 땅을 일구다.`, 15);
+        chron(g, `${p.name}, ${g.player.name}의 ${J(SITES[c.where].name, '을/를')} 나와 제 땅을 일구다.`, 15);
         return `씨앗 한 자루를 얹어 보냈다. ${J(p.name, '은/는')} 문간에서 큰절을 했다. 이제 강 건너에 ${p.name}네 밭이 생긴다. 언젠가 장터에서 내 곡식과 나란히 놓일 것이다.`;
       }
       case 'rise:keep': if (g.player.money >= 6 && rng.chance(0.55)) { c.wage += 2; loyal(10); return `품삯을 둘 더 얹겠다고 했다. ${J(p.name, '은/는')} 한참 생각하다 한 해만 더 있겠다고 했다. 한 해만.`; } drop('rise', 0); p.job = 'farmer'; H(g).rivals = [...new Set([p.id, ...H(g).rivals])].slice(0, 4); return `붙잡았지만 ${J(p.name, '은/는')} 고개를 저었다. "품삯 때문이 아닙니다." 다음 달, 강 건너 묵은 밭에 연기가 올랐다.`;
