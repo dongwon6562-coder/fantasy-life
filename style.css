@@ -3047,3 +3047,10 @@ html.motion .td-pages.from-l > .td-track > .card { animation: td-from-l .28s cub
 .pb-view > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; }
 .pb-view > summary::-webkit-details-marker { display: none; }
 .pb-pop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 6; display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #241c14; box-shadow: 0 10px 24px rgba(0, 0, 0, .6); white-space: nowrap; }
+/* 62단계: 할 일이 열둘 아래인 아이는 한 목록, 폰에서는 낮은 카드 (누르면 설명이 칸 줄 아래에 다 보인다) */
+@media (max-width: 640px) {
+  .acts.acts-few:not(.compact) .act-grid { gap: 6px; }
+  .acts.acts-few:not(.compact) .act { min-height: 62px; padding-top: 7px !important; padding-bottom: 7px !important; }
+  .acts.acts-few:not(.compact) .act .ic { width: 40px !important; height: 40px !important; }
+  .acts.acts-few:not(.compact) .act:not(:has(.ds)) .nm { grid-row: 1 / span 2 !important; align-self: center; }
+}
