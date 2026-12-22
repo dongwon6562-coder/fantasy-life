@@ -1,5 +1,5 @@
 // 62단계 도우미2: 내 식구의 큰일(옥살이·병·죽음·혼인·태어남)을 다달이 견주어 보고 bigMoment(src/fit.js)로 한 번 크게 적는다.
-// 어느 갈래가 일으킨 일이든 결과만 보므로 갈래마다 손대지 않아도 된다. 상태는 g.fit.kin = { owner, who: { 사람 id: { a 살아 있음, sp 짝, j 옥살이, s 병 id } }, me: { j, s } }.
+// 어느 갈래가 일으킨 일이든 결과만 보므로 갈래마다 손대지 않아도 된다. 상태는 g.fit.kin = { owner, who: { 사람 id: { a 살아 있음, sp 짝, j 옥살이, s 병 id } }, me: { s, sp } }.
 import { J } from './text.js';
 import { HOOKS } from '../hooks.js';
 import { bigMoment } from '../fit.js';
@@ -40,7 +40,7 @@ const sickOf = (g, who) => (g.health?.sick ?? []).filter((x) => x.who === who &&
 function snap(g, m, list, old) {
   const who = {};
   for (const p of list) who[p.id] = { a: p.alive ? 1 : 0, sp: p.spouseId ?? null, j: jailOf(g, p.id) ? 1 : 0, s: sickId(g, p.id, old?.who?.[p.id]?.s) };
-  return { owner: m.id, who, me: { j: g.crime?.jailed ? 1 : 0, s: sickId(g, 'me', old?.me?.s), sp: m.spouseId ?? null } };
+  return { owner: m.id, who, me: { s: sickId(g, 'me', old?.me?.s), sp: m.spouseId ?? null } };
 }
 export function kinMoments(g) {
   const m = g.people.find((p) => p.id === g.player?.id);
@@ -69,7 +69,7 @@ export function kinMoments(g) {
     if (a.s != null && a.s !== b.s && b.s == null) { const x = sickOf(g, p.id); bigMoment(g, { kind: 'sick', title: `${w} ${J(name, '이/가')} 위중하다`, text: say('sick', p.id, { ill: KINDS[x.kind]?.name ?? '병' }), who: p.id, tone: 'bad', todo: 'health_tend' }); }
     if (a.sp != null && a.sp !== b.sp && a.sp !== m.id) { const q = g.people.find((x) => x.id === a.sp); if (q?.alive) bigMoment(g, { kind: 'wed', title: `${w} ${J(name, '이/가')} 혼인했다`, text: say('wed', p.id, { mate: q.name }), who: p.id, tone: 'good' }); }
   }
-  if (!old.me.j && now.me.j) bigMoment(g, { kind: 'jail', title: '옥에 갇혔다', text: `${placeName(g.crime.jailed.place)} 감옥이다. 문이 닫히는 소리를 등 뒤로 들었다.`, tone: 'bad' });
+  // 내 옥살이는 src/firsts.js가 붙잡힌 그 자리에서 적는다
   if (now.me.s != null && old.me.s == null) bigMoment(g, { kind: 'sick', title: '병이 위중하다', text: say('mine', m.id, { ill: KINDS[sickOf(g, 'me').kind]?.name ?? '병' }), tone: 'bad', todo: 'health_seek' });
   if (now.me.sp != null && now.me.sp !== old.me.sp) { const q = g.people.find((x) => x.id === now.me.sp); if (q) bigMoment(g, { kind: 'wed', title: `${J(q.name, '과/와')} 혼인했다`, text: '한 사람의 살림이 두 사람의 살림이 되었다. 그릇이 하나씩 더 필요해졌다.', who: q.id, tone: 'good' }); }
 }
