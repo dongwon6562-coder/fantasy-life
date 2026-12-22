@@ -203,7 +203,7 @@ const PARTY = {
   talk: { title: '말솜씨', text: (c) => `${c.host.endsWith('살롱') ? c.host : `${c.host}의 응접실`}. ${J(c.fig, '이/가')} 사람들 앞에서 내게 말을 던졌다. "${c.low ? '시골에서 오신 분은 이런 자리가 낯설겠지요' : '요즘 무슨 재미로 사시나'}?" 다들 잔을 든 채 내 대답을 기다린다.`, choices: () => [{ label: '재치 있게 받아친다', key: 'wit' }, { label: '솔직하게 답한다', key: 'plain' }, { label: '웃고 넘긴다', key: 'smile' }] },
   dance: { title: '무도', text: (c) => `악사들이 새 곡을 켰다. ${J(c.fig, '이/가')} 다가와 손을 내밀었다. 춤판 한가운데로 나가면 모두가 본다. 발을 밟아도 모두가 본다.`, choices: () => [{ label: '손을 잡고 나간다', key: 'dance' }, { label: '정중히 사양한다', key: 'no' }] },
   gossip: { title: '귓속말', text: (c) => `${J(c.fig, '이/가')} 부채 뒤에서 속삭였다. "${c.other}에 대해 들었어요? 아직 아무도 모르는 일인데." 이 이야기를 옮기면 오늘 밤 나는 인기인이 된다. ${c.other}의 이번 철은 끝난다.`, choices: () => [{ label: '다른 사람들에게 옮긴다', key: 'spread' }, { label: '들은 것으로 덮어 둔다', key: 'keep' }, { label: '그런 말은 그만두라고 한다', key: 'stop' }] },
-  match: { title: '혼담', text: (c) => `${lady(c.host)}이 나를 구석으로 이끌었다. "${c.mname}${c.mbat ? '이를' : '를'} 소개하고 싶어요. ${c.mkind} 집안이에요. 서로 좋은 일이 될 거예요." 저쪽 창가에서 ${J(c.mname, '이/가')} 이쪽을 보고 있다.`, choices: () => [{ label: '혼담을 진지하게 듣는다', key: 'yes' }, { label: '한 번 이야기나 나눠 본다', key: 'talk' }, { label: '아직 생각이 없다고 한다', key: 'no' }] },
+  match: { title: '혼담', text: (c) => `${J(lady(c.host), '이/가')} 나를 구석으로 이끌었다. "${c.mname}${c.mbat ? '이를' : '를'} 소개하고 싶어요. ${c.mkind} 집안이에요. 서로 좋은 일이 될 거예요." 저쪽 창가에서 ${J(c.mname, '이/가')} 이쪽을 보고 있다.`, choices: () => [{ label: '혼담을 진지하게 듣는다', key: 'yes' }, { label: '한 번 이야기나 나눠 본다', key: 'talk' }, { label: '아직 생각이 없다고 한다', key: 'no' }] },
   patron: { title: '후원', text: (c) => `${J(c.fig, '이/가')} 내 작품을 읽었다고 했다. "${c.hostName}께서 당신 같은 사람을 곁에 두고 싶어 하십니다. 다달이 녹봉이 나가고, 연회마다 자리가 있지요. 물론 그 집안을 좋게 써 주셔야 하고요."`, choices: () => [{ label: '후원을 받는다', key: 'yes' }, { label: '내 글은 내 것이라고 사양한다', key: 'no' }] },
   snub: { title: '무시', text: (c) => `${J(c.fig, '이/가')} 내 쪽을 보며 옆 사람에게 들리게 말했다. "${c.dress ? '요즘은 아무나 이 문을 넘는군요' : '저 옷은 장터에서 빌렸나 봐요'}." 웃음소리가 났다. 다들 내가 어떻게 하는지 본다.`, choices: () => [{ label: '똑같이 날카롭게 맞받는다', key: 'back' }, { label: '못 들은 척 품위를 지킨다', key: 'calm' }, { label: '자리를 뜬다', key: 'leave' }] },
   gamble: { title: '카드 탁자', text: (c) => `밤이 깊자 안쪽 방에 카드 탁자가 펴졌다. ${J(c.fig, '이/가')} 빈자리를 가리켰다. 판돈이 은화 서른 닢부터다. 여기서 지면 소문이 나고, 이기면 더 큰 소문이 난다.`, choices: (g) => [...(canSpend(g, 30) ? [{ label: '자리에 앉는다', key: 'play' }] : []), { label: '구경만 한다', key: 'watch' }] },
@@ -292,7 +292,7 @@ defineScene('so_party', {
 });
 defineScene('so_sponsor', {
   title: () => '소개해 주겠다는 사람',
-  text: (g, s) => `${lady(s.host)}이 사람을 보냈다. 내 ${s.why} 이야기를 들었다고. "재주 있는 사람은 문간에 오래 세워 두면 안 되지요. 다음 모임에 내 손님으로 오세요." 쪽지 끝에 한 줄이 더 있다. "언젠가 나도 부탁할 일이 있겠지요."`,
+  text: (g, s) => `${J(lady(s.host), '이/가')} 사람을 보냈다. 내 ${s.why} 이야기를 들었다고. "재주 있는 사람은 문간에 오래 세워 두면 안 되지요. 다음 모임에 내 손님으로 오세요." 쪽지 끝에 한 줄이 더 있다. "언젠가 나도 부탁할 일이 있겠지요."`,
   choices: () => [{ label: '고맙게 받아들인다', key: 'yes' }, { label: '남의 손을 빌리지 않겠다고 한다', key: 'no' }],
   resolve(g, rng, s, key) {
     const st = S(g); st.me.done.sponsor = mi(g);
@@ -310,7 +310,7 @@ const FAVOR = [
 ];
 defineScene('so_favor', {
   title: () => '갚아야 할 부탁',
-  text: (g, s) => `나를 사교계에 데려가 준 ${lady(s.host)}이 차를 마시자고 불렀다. 한참 딴 이야기를 하다가 부탁을 꺼냈다. ${FAVOR[s.v].why}.`,
+  text: (g, s) => `나를 사교계에 데려가 준 ${J(lady(s.host), '이/가')} 차를 마시자고 불렀다. 한참 딴 이야기를 하다가 부탁을 꺼냈다. ${FAVOR[s.v].why}.`,
   choices: (g, s) => [...(FAVOR[s.v].cost && !canSpend(g, FAVOR[s.v].cost) ? [] : [{ label: '들어준다', key: 'yes' }]), { label: '이번만은 어렵다고 한다', key: 'no' }],
   resolve(g, rng, s, key) {
     const st = S(g); const sp = st.me.sponsor; if (sp) sp.asked = true;

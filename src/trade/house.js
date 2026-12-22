@@ -120,10 +120,10 @@ defineScene('trade_house', {
       const co = houseCompany(g); if (co) co.fortune = clamp(co.fortune + 6, 0, 100);
       L(g).renown = (L(g).renown ?? 0) + h.level * 3;
       chron(g, `${J(h.name, '이/가')} ${HOUSE_RANKS[h.level]}${h.level >= 4 ? '가 되어 왕국의 돈줄을 쥐다' : '가 되다'}.`, h.level >= 3 ? 90 : 60);
-      note(g, `${J(h.name, '이/가')} ${HOUSE_RANKS[h.level]}가 되었다.`);
-      logTrade(g, `${J(h.name, '이/가')} ${HOUSE_RANKS[h.level]}가 되었다.`);
+      note(g, `${J(h.name, '이/가')} ${J(HOUSE_RANKS[h.level], '이/가')} 되었다.`);
+      logTrade(g, `${J(h.name, '이/가')} ${J(HOUSE_RANKS[h.level], '이/가')} 되었다.`);
       const line = ['', '', '창고가 셋으로 늘었다. 서기들이 밤늦게까지 주판을 놓는다.', '귀족들이 내 상회의 어음을 받기 시작했다. 내 도장이 은화만큼 통한다.', '왕궁 재무관이 몸소 찾아와 군량을 대 줄 수 있느냐고 물었다.', '왕국의 어느 장터에서든 내 상회의 깃발을 볼 수 있다. 이제 시세를 따르는 것이 아니라 시세를 만든다.'][h.level];
-      return `${h.name}${J(h.name, '이/가').slice(h.name.length)} ${HOUSE_RANKS[h.level]}가 되었다. ${line}`;
+      return `${h.name}${J(h.name, '이/가').slice(h.name.length)} ${J(HOUSE_RANKS[h.level], '이/가')} 되었다. ${line}`;
     }
     if (key === 'close' && h.branches.includes(pl) && h.branches.length > 1) {
       h.branches.splice(h.branches.indexOf(pl), 1);

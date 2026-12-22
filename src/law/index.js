@@ -6,6 +6,7 @@ import './trial.js';
 import './life.js';
 import './events.js';
 import { L } from '../adventure/core.js';
+import { J } from '../narrative/text.js';
 import { realmName, realmOf } from '../realms/index.js';
 import { evidenceWord } from './trial.js';
 
@@ -40,7 +41,7 @@ export function lawInfo(g) {
 export function lawLine(g) {
   const S = LS(g), parts = [];
   const c = openCases(g)[0];
-  if (c) parts.push(`${ROLE[c.role]}로 재판 중: ${c.crime ? c.crimeName ?? '죄' : CHARGES[c.charge]?.name ?? ''} (${placeName(c.place)})`);
+  if (c) parts.push(`${J(ROLE[c.role], '으로/로')} 재판 중: ${c.crime ? c.crimeName ?? '죄' : CHARGES[c.charge]?.name ?? ''} (${placeName(c.place)})`);
   if (S.grievances.length) parts.push(`고발할 일 ${S.grievances.length}`);
   const w = stainWord(S.stain);
   if (w) parts.push(`집안의 낙인: ${w}`);

@@ -306,7 +306,7 @@ ACTIONS.push(
       queueDuel(g, {
         kind: 'rank_test', title: `${RANKS[r]} 승급 대련`,
         intro: r >= 3
-          ? `${m.who} ${J(m.name, '이/가')} 진검을 내밀었다. "${RANKS[r]}은 목검으로 인정하지 않는다. 검에 마력을 실어 봐라. 실을 수 있다면."`
+          ? `${m.who} ${J(m.name, '이/가')} 진검을 내밀었다. "${J(RANKS[r], '은/는')} 목검으로 인정하지 않는다. 검에 마력을 실어 봐라. 실을 수 있다면."`
           : `${m.who} ${J(m.name, '이/가')} 목검을 던져 주었다. "${RANKS[r]}이라. 내 앞에서 세 번 버텨 봐라."`,
         foe: { name: m.name, skill: foeSkill, style: SCHOOLS[schoolOf(g)].style, id: m.id, aura: r >= 3 },
         ctx: { rank: r, masterId: m.id },
@@ -367,9 +367,9 @@ EVENTS.push({
     const no = refusedHere(g).map((id) => `${SCHOOLS[id].name}의 사범은 ${SCHOOLS[id].from} 사람이 아니면 잘 받지 않는다. 몸을 더 만들어 오라고 했다.`);
     // 59단계: 유파 설명은 처음 한 번만. 다음부터는 이름과 스승만 (한 삶에 열 번 넘게 같은 긴 글이 나왔다)
     const known = seen(g, 'sword:join') > 0;
-    if (known) return `${['다시 스승들을 떠올려 본다.', '이 고장에서 검을 가르치는 곳은 그대로다.', '도장 문패들을 하나씩 다시 지나쳐 보았다.'][seen(g, 'sword:join') % 3]} ${ms.map((m) => `${scName(m)}의 ${m.who} ${m.name}`).join(', ')}.` + (no.length ? ` ${no.join(' ')}` : '') + (rankOf(g) >= 0 ? ` 지금은 ${rankName(g)}이다. 유파를 옮기면 등급은 처음부터다.` : '');
+    if (known) return `${['다시 스승들을 떠올려 본다.', '이 고장에서 검을 가르치는 곳은 그대로다.', '도장 문패들을 하나씩 다시 지나쳐 보았다.'][seen(g, 'sword:join') % 3]} ${ms.map((m) => `${scName(m)}의 ${m.who} ${m.name}`).join(', ')}.` + (no.length ? ` ${no.join(' ')}` : '') + (rankOf(g) >= 0 ? ` 지금은 ${J(rankName(g), '이다/다')}. 유파를 옮기면 등급은 처음부터다.` : '');
     return '검을 가르쳐 줄 만한 사람들을 떠올려 본다.\n\n' + ms.map((m) => `${scName(m)}: ${m.who} ${m.name}. ${m.house ? `우리 집안이 세운 유파다. 뿌리는 ${SCHOOLS[m.school].name}.` : SCHOOLS[m.school].desc}`).join('\n\n')
-      + (no.length ? `\n\n${no.join(' ')}` : '') + (rankOf(g) >= 0 ? `\n\n지금은 ${rankName(g)}이다. 유파를 옮기면 등급은 처음부터다.` : '');
+      + (no.length ? `\n\n${no.join(' ')}` : '') + (rankOf(g) >= 0 ? `\n\n지금은 ${J(rankName(g), '이다/다')}. 유파를 옮기면 등급은 처음부터다.` : '');
   },
   choices: [0, 1, 2, 3, 4, 5].map((i) => ({
     label: (g) => { const m = joinable(g)[i]; return m ? `${scName(m)} (${m.who} ${m.name})` : ''; },

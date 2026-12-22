@@ -561,7 +561,7 @@ defineScene('sib_trade', {
   text: (g, s) => {
     const par = byId(g, s.parent); const p = sibP(g, s);
     const pw = par.sex === 'm' ? '아버지' : '어머니';
-    return `${pw}의 손이 예전 같지 않다. ${jobWord(par.job) ?? '집안'} 일을 누가 이을지 이야기할 때가 되었다. ${J(ws(g, p), '은/는')} 어릴 때부터 그 일을 거들었다. ${pw}가 나와 ${p.name}을 번갈아 본다.`;
+    return `${pw}의 손이 예전 같지 않다. ${jobWord(par.job) ?? '집안'} 일을 누가 이을지 이야기할 때가 되었다. ${J(ws(g, p), '은/는')} 어릴 때부터 그 일을 거들었다. ${pw}가 나와 ${J(p.name, '을/를')} 번갈아 본다.`;
   },
   choices: (g, s) => [{ label: '내가 잇겠다고 한다', key: 'me' }, { label: `${sibP(g, s)?.name ?? '형제'}에게 맡기자고 한다`, key: 'sib' }, { label: '둘이 같이 꾸리자고 한다', key: 'both' }],
   resolve(g, rng, s, key) {
@@ -628,7 +628,7 @@ defineScene('sib_orphan', {
   need: (g, s) => s.kids.some((id) => byId(g, id)?.alive),
   text: (g, s) => {
     const p = byId(g, s.sib); const kids = s.kids.map((id) => byId(g, id)).filter((k) => k?.alive);
-    const left = kids.length > 1 ? `${kids.map((k) => k.name).join(', ')}, 아이 ${NUM[Math.min(kids.length, 8)]}이 남았다` : `${J(kids[0].name, '이/가')} 혼자 남았다`;
+    const left = kids.length > 1 ? `${kids.map((k) => k.name).join(', ')}, 아이 ${J(NUM[Math.min(kids.length, 8)], '이/가')} 남았다` : `${J(kids[0].name, '이/가')} 혼자 남았다`;
     return `${p ? `${sibWord(g, p)} ${p.name}` : '형제'}의 장례가 끝났다. ${left}. 맡아 줄 사람이 없다. 친척 어른들이 서로 눈치만 본다. ${kids.length > 1 ? '아이들이' : '아이가'} 나를 보고 있다.`;
   },
   choices: (g) => {

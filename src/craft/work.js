@@ -197,7 +197,7 @@ HOOKS.afterMonth.push((g, rng) => {
     if (!c.famed[t] && gradeOf(skillOf(g, t)) >= 3 && fameOf(g, t) >= 60) {
       c.famed[t] = g.date.year;
       life.renown += 8;
-      chron(g, `${g.player.name}, 이름난 ${TRADES[t].maker}로 왕국에 알려지다.`, 80);
+      chron(g, `${g.player.name}, 이름난 ${J(TRADES[t].maker, '으로/로')} 왕국에 알려지다.`, 80);
       g.news.unshift({ text: `먼 고장에서도 ${J(TRADES[t].maker, '을/를')} 찾을 때 내 이름을 댄다고 한다.`, rel: 100 });
     }
   }

@@ -189,7 +189,7 @@ defineScene('arts_done', {
     w.esteem = clamp(w.esteem + 6, 0, 100); w.copies += K.book ? 1 : 0;
     placeFame(g, 3); addArtFame(g, 2);
     if (w.theme === 'faith') { const f = faithState(g); f.devotion = clamp(f.devotion + 3, 0, 100); }
-    deed(g, 'generous', 5, `${g.player.name}${J(g.player.name, '이/가').slice(g.player.name.length)} 지은 ${K.name}을 값없이 내놓았다고 한다.`);
+    deed(g, 'generous', 5, `${g.player.name}${J(g.player.name, '이/가').slice(g.player.name.length)} 지은 ${J(K.name, '을/를')} 값없이 내놓았다고 한다.`);
     return K.book ? `${LIBRARIES[here(g)] ? `${LIBRARIES[here(g)]} 사서가 ${Q(w.title, '을/를')} 서가에 꽂았다. 언젠가 누군가 꺼내 읽을 것이다.` : '이웃들이 돌려 가며 읽었다. 책이 돌아왔을 때 모서리가 닳아 있었다.'}` : `${placeName(here(g))} ${d.kind === 'sculpture' ? '광장 한쪽에 돌을 세웠다' : '성당 회랑에 그림을 걸었다'}. 지나가던 사람들이 걸음을 멈추었다.`;
   },
 });
@@ -277,7 +277,7 @@ defineScene('arts_ban', {
   text: (g, s) => {
     const w = workById(g, s.id);
     return s.by === 'church'
-      ? `흰 망토를 두른 심문관이 ${Q(w.title, '을/를')} 탁자에 내려놓았다. "이 ${KINDS[w.kind].name}은 성광의 가르침을 더럽힌다. 지은 자가 스스로 거두어 불사르면 자비가 있을 것이다."`
+      ? `흰 망토를 두른 심문관이 ${Q(w.title, '을/를')} 탁자에 내려놓았다. "이 ${J(KINDS[w.kind].name, '은/는')} 성광의 가르침을 더럽힌다. 지은 자가 스스로 거두어 불사르면 자비가 있을 것이다."`
       : `왕실 서기관이 금령을 읽었다. "${Q(w.title)}, 임금과 나라를 욕보인 글로 정한다. 사본을 모두 거두어 바치라." 서기관 뒤에 근위병 넷이 서 있었다.`;
   },
   choices: (g, s) => [

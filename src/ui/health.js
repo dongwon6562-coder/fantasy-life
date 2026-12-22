@@ -27,7 +27,7 @@ export function renderHealthNow(game) {
     <h2>병과 의술${s.here.length ? ' <small>이 고장에 병이 돈다</small>' : ''}</h2>
     ${s.here.length ? `<div class="ct-tags">${s.here.map((o) => `<span class="ct-tag ${obCls(o.sevWord)}">${esc(o.name)} · ${esc(o.sevWord)}${o.left > 0 ? ` · ${o.left}달 더` : ''}</span>`).join('')}</div>` : ''}
     ${sickList(s)}
-    ${untreated ? '<p class="note">할 일의 \'치료 구하기\'로 누구에게 맡길지 언제든 다시 정할 수 있다. 내가 앓을 땐 \'몸조리하기\'도 있다.</p>' : ''}
+    ${untreated ? `<p class="note">${esc(s.hint)}</p>` : ''}
   </section>`;
 }
 

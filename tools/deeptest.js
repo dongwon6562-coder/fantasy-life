@@ -113,8 +113,10 @@ if (!seen.scenes.deep_descend) fail('descend scene never shown');
 
 // 3) 유물
 {
+  // 62단계(도우미3): 별 지도를 판 바로 그달에 집 매물(hs_offer)이 떠서 집을 사 버리면 번 돈이 가려진다. 처음부터 내 집에 살게 한다
   const g = adult(82001, 'merchant');
   placeAt(g, 'gorge');
+  L(g).houses.push('gorge'); L(g).home = 'own';
   g.player.money = 500;
   const d = D(g);
   d.relics = [{ id: 'lava_axe', known: false }, { id: 'heartstone', known: true }, { id: 'spore_crown', known: true }, { id: 'lamp', known: true }];

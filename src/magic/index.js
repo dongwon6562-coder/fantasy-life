@@ -8,6 +8,7 @@ import './spells.js';
 import './exam.js';
 import './events.js';
 import './deep.js';
+import './moments.js'; // 62단계: 깨어남·서클 큰 순간, 스승 없는 아이의 magic_play
 import './path.js'; // 61단계 도우미3: 마법을 배우는 길 (스승 찾기·마탑 입문·헌책 마법서·독학·서클 문턱·정체 풀기)
 
 export { SPELLS, SCHOOLS, SCHOOL_IDS, schoolName, USE_NAME, spellById, spellOf, knownSpells, madeSpells, learnable, magicState, knows } from './spells.js';

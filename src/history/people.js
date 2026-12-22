@@ -87,9 +87,9 @@ function yearOf(g, rng, n, say, record) {
   if (rng.chance(risk)) {
     const cause = n.age > 62 && rng.chance(0.6) ? '노환으로'
       : n.kind === 'adventurer' ? rng.pick(['미궁 깊은 곳에서', '마물 토벌 중에', '호위하던 상단이 습격당해'])
-      : n.kind === 'knight' ? (war ? rng.pick(['전장에서', '요새 공방전에서']) : '마상 시합 사고로')
+      : n.kind === 'knight' ? (war ? rng.pick(['전장에서', '요새 공방전에서']) : '마상 시합에서 떨어진 상처로')
       : n.kind === 'outlaw' ? rng.pick(['교수대에서 생을 마쳤다', '뒷골목 칼부림에서'])
-      : rng.pick(['열병으로', '마차 사고로']);
+      : rng.pick(['열병으로', '마차 사고를 당해']);
     die(g, rng, n, cause, say, record);
     return;
   }

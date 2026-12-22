@@ -10,18 +10,20 @@ import { HOOKS } from '../hooks.js';
 import { J } from '../narrative/text.js';
 import { A, mi, grown, spouseOf, kidsOf, friendOf, ageOf, ownRng } from './state.js';
 import { L } from '../adventure/core.js';
-import { PLACES } from '../places.js';
+import { PLACES, bornIn } from '../places.js';
 import { playerAge } from '../game.js';
+import { isTown } from '../narrative/setting.js';
 
 const TRAIN = /^(train_body|meditate|study|sword_|magic_|spell_study|sw_form|sp_chant|school_study|law_study|research|harfen_dojo|leocast_dojo|harfen_library|leocast_library)/;
 const TRADE = /^(trade_|open_shop|shop_manage|estate_|household_|house_|credit_|era_shop|company_manage|inn_manage)|_(sell|market|shop)$/;
 const WORK = /^(work|day_labor|help_home|inn_|farm_|nature_|herd_(work|tend)|harbor_|cloth_|mine_|fo_|builder_|carrier_|hunter_go|cuisine_|brew_|apo_|herbs|voc_|af_|sv_|ut_|works_labor|poor_labor|frontier_work|cloister_(work|labor)|ld_work|sc_(copy|job)|mj_tutor|tower_(craft|duty)|shipyard|sea_deck|wilds_hunt|watch_gate|order_duty|beast_care)/;
-const JAIL = /^(jail_|bondage_)/;
-export const catOf = (id, name) => (!id ? (name === '잠자리' ? 'lodge' : null) : id === 'rest' ? 'rest' : id === 'visit' ? 'visit' : JAIL.test(id) ? 'jail' : TRADE.test(id) ? 'trade' : TRAIN.test(id) ? 'train' : WORK.test(id) ? 'work' : null);
+const JAIL = /^jail_/;
+const BOND = /^bondage_/;
+export const catOf = (id, name) => (!id ? (name === '잠자리' ? 'lodge' : null) : id === 'rest' ? 'rest' : id === 'visit' ? 'visit' : JAIL.test(id) ? 'jail' : BOND.test(id) ? 'bond' : TRADE.test(id) ? 'trade' : TRAIN.test(id) ? 'train' : WORK.test(id) ? 'work' : null);
 // 일·장사·단련 (53단계 몫, 재는 도구가 따로 센다)
 export const WORK_CATS = new Set(['work', 'trade', 'train']);
 
-// 달마다 철의 풍경 (한 달에 둘)
+// 달마다 철의 풍경 (한 달에 둘). 도시·항구에서는 MONTH_CITY에서 같은 달 것을 고른다(62단계: 왕도에서 '보리 이삭'이 패던 일)
 const MONTH = [
   null,
   ['손끝이 얼어 입김으로 녹여 가며 했다', '처마 고드름이 하나씩 떨어지는 소리가 났다'],
@@ -35,6 +37,21 @@ const MONTH = [
   ['아침저녁으로 선선해졌다', '들판이 누렇게 익어 갔다'],
   ['감나무 가지가 휘었다', '장작 패는 소리가 집집마다 들렸다'],
   ['서리가 내려 풀잎이 하얬다', '해가 짧아져 일을 서둘렀다'],
+  ['첫눈이 흩날렸다', '해 질 녘이면 굴뚝마다 연기가 올랐다'],
+];
+const MONTH_CITY = [
+  null,
+  ['손끝이 얼어 입김으로 녹여 가며 했다', '지붕 고드름이 골목으로 떨어지는 소리가 났다'],
+  ['아침마다 물통에 살얼음이 끼었다', '눈 녹은 물이 돌길 틈을 따라 흘렀다'],
+  ['볕 드는 담 밑에 빨래가 하나둘 널렸다', '바람 끝이 조금 순해졌다'],
+  ['창가 화분에 싹이 돋았다', '봄비가 사흘 내려 골목이 질척거렸다'],
+  ['해가 길어져 저녁 먹고도 훤했다', '장터에 햇나물 바구니가 나왔다'],
+  ['장맛비가 지붕을 두드렸다', '비가 그치자 하수구 냄새가 올라왔다'],
+  ['한낮엔 그늘 한 뼘이 아쉬웠다', '데워진 돌길이 밤까지 식지 않았다'],
+  ['땀이 마를 새가 없었다', '저녁 소나기에 다들 처마 밑으로 뛰었다'],
+  ['아침저녁으로 선선해졌다', '햇곡식을 실은 수레가 줄지어 들어왔다'],
+  ['장터에 사과와 밤이 쌓였다', '장작 장수가 골목을 돌며 외쳤다'],
+  ['아침 지붕들이 서리로 하얬다', '해가 짧아져 일을 서둘렀다'],
   ['첫눈이 흩날렸다', '해 질 녘이면 굴뚝마다 연기가 올랐다'],
 ];
 // 갈래별 손에 익은 일 한 마디
@@ -69,6 +86,11 @@ Object.assign(HAND, {
     '바깥 종소리를 세며 날을 셌다', '누군가 벽 너머로 두드려 말을 걸었다', '짚단을 뒤집어 깔았다. 냄새는 그대로다',
     '손바닥 굳은살을 손톱으로 뜯었다', '꿈에서 고향 길을 걸었다',
   ],
+  bond: [
+    '주인집 부엌에서 식은 죽을 받아먹었다', '같이 묶인 사람 하나가 밤새 고향 말로 중얼거렸다', '발목에 앉은 쇠 자국을 헝겊으로 감았다',
+    '감독이 바뀌었다. 새 감독은 말보다 채찍이 빠르다', '셈해 보니 여기 온 지도 꽤 되었다', '잠자리 짚을 뒤집어 깔았다. 냄새는 그대로다',
+    '누군가 달아났다가 이틀 만에 붙잡혀 왔다', '꿈에서 고향 길을 걸었다', '손바닥 굳은살을 손톱으로 뜯었다', '주인집 아이가 몰래 빵 한 쪽을 두고 갔다',
+  ],
   visit: [
     '돌아오는 길에 노을이 길었다', '헤어질 때 다음 장날을 약속했다', '그 집 개가 이제 나를 보고 짖지 않는다',
     '찻잔이 식을 때까지 이야기가 끝나지 않았다', '옛날 이야기가 나오자 둘 다 말이 많아졌다', '대문 앞에서 한참을 더 서서 이야기했다',
@@ -80,11 +102,19 @@ Object.assign(HAND, {
   ],
 });
 // 옥 안의 철
+// 차례는 seasonIdx를 따른다: 봄·여름·가을·겨울 (전에는 겨울이 맨 앞이라 옥 안의 철이 한 철씩 어긋났다)
 const JAIL_MONTH = [
-  ['돌벽에 성에가 끼었다', '입김이 하얗게 피었다', '짚을 한 줌 더 달라고 빌었다'],
   ['창살 틈으로 들어온 바람이 조금 순해졌다', '어디선가 꽃 냄새가 실려 왔다', '벽 틈에 풀 한 포기가 돋았다'],
   ['옥 안이 찜통 같았다', '모기가 밤새 귀 옆에서 울었다', '물 한 바가지가 귀했다'],
   ['바깥에서 낙엽 쓰는 소리가 들렸다', '밤이 길어졌다', '창살에 서리가 앉았다'],
+  ['돌벽에 성에가 끼었다', '입김이 하얗게 피었다', '짚을 한 줌 더 달라고 빌었다'],
+];
+// 묶인 몸의 철 (봄·여름·가을·겨울)
+const BOND_MONTH = [
+  ['언 땅이 풀려 일이 늘었다', '담 너머로 꽃 핀 가지가 보였다', '비를 맞으며 짐을 날랐다'],
+  ['해가 길어 일도 길었다', '땀에 젖은 옷이 마를 새가 없었다', '물통 앞에 줄을 서서 한 모금씩 마셨다'],
+  ['주인집 곳간이 차는 것을 지켜보았다', '찬 바람에 헌 옷 솔기가 벌어졌다', '밤이 길어져 잠은 조금 더 잤다'],
+  ['헛간 틈으로 눈이 들이쳤다', '언 손을 가축 등에 대고 녹였다', '짚 속에 몸을 묻고 잤다'],
 ];
 // 나이에 따른 한 마디
 const AGE = {
@@ -97,7 +127,8 @@ const ageBand = (g) => { const y = playerAge(g); return y < 30 ? 'young' : y < 5
 function placeLine(g, rng) {
   const nm = PLACES[L(g).place]?.name;
   if (!nm) return null;
-  return rng.pick([`${nm} 골목 냄새가 이제 몸에 뱄다`, `${nm} 장터 소리가 멀리서 들렸다`, `${nm}에 온 지도 꽤 되었다`, `${nm} 하늘에 새 떼가 지나갔다`, `${nm} 사람들 말투가 이제 귀에 익었다`]);
+  const born = bornIn(g) === L(g).place;
+  return rng.pick([`${nm} 골목 냄새가 이제 몸에 뱄다`, `${nm} 장터 소리가 멀리서 들렸다`, born ? `${nm}에서 나고 자란 날들이 문득 떠올랐다` : `${nm}에 온 지도 꽤 되었다`, `${nm} 하늘에 새 떼가 지나갔다`, `${nm} 사람들 말투가 이제 귀에 익었다`]);
 }
 
 // 곁 사람 한 마디 (이름이 들어가 해마다 달라진다)
@@ -172,15 +203,17 @@ export function tailFor(g, rng, cat, a) {
   if (WORK_CATS.has(cat)) {
     // 올해의 일터 사정: 철마다 한 번
     const story = yearStory(g, a, cat), tk = `${cat}${si}`;
-    if (story && !a.year.told[tk]) { a.year.told[tk] = 1; return end(story.beats[si]); }
+    // 겨울 마디는 한 해를 맺는 말이라 12월에만 (1·2월에 '한 해를 돌아보니'가 먼저 나오던 일)
+    if (story && (si !== 3 || m === 12) && !a.year.told[tk]) { a.year.told[tk] = 1; return end(story.beats[si]); }
     if (a.phase === 'crisis' && CRISIS[a.kind] && !a.year.told[`c${mi(g)}`]) { a.year.told[`c${mi(g)}`] = 1; return end(rng.pick(CRISIS[a.kind])); }
   }
-  const mon = end(rng.pick(cat === 'jail' ? JAIL_MONTH[si] : MONTH[m]));
+  const mon = end(rng.pick(cat === 'jail' ? JAIL_MONTH[si] : cat === 'bond' ? BOND_MONTH[si] : isTown(g) ? MONTH_CITY[m] : MONTH[m]));
   const r = rng.next();
   let second = null;
-  if (cat !== 'jail' && r < 0.3) second = nearLine(g, rng);
+  const shut = cat === 'jail' || cat === 'bond';
+  if (!shut && r < 0.3) second = nearLine(g, rng);
   else if (r < 0.45) second = rng.pick(AGE[ageBand(g)]);
-  else if (cat !== 'jail' && r < 0.6) second = placeLine(g, rng);
+  else if (!shut && r < 0.6) second = placeLine(g, rng);
   return `${mon} ${end(second ?? rng.pick(HAND[cat]))}`;
 }
 

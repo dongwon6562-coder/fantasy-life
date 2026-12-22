@@ -107,7 +107,7 @@ export function addAlumni(g, rng, n, cls, place, job) {
     const fate = rng.chance(0.38) ? 'rise' : rng.chance(0.4) ? 'fall' : 'plain';
     const rival = i === 0 && n >= 2 && rng.chance(0.5);
     if (rival) p.affection = -6;
-    remember(g, p, `${placeName(place)}에서 ${cls}을 함께 했다`, rival ? -1 : 1, { tag: 'school', recall: `${cls} 동기였던 일` });
+    remember(g, p, `${placeName(place)}에서 ${J(cls, '을/를')} 함께 했다`, rival ? -1 : 1, { tag: 'school', recall: `${cls} 동기였던 일` });
     S.alumni.push({ id: p.id, cls, year: g.date.year, place, fate, fateAt: mi(g) + rng.int(24, 150), status: null, rival, helped: false, pleaded: false, with: g.player.name });
     made.push(p);
   }
@@ -161,7 +161,7 @@ function passed(g, rng, s, top) {
     note(g, `${A.name}에 ${scholar ? '장학생으로 ' : ''}들어갔다.`);
     chron(g, `${nm}, ${A.name}에 ${scholar ? '장학생으로 ' : ''}들어가다.`, 40);
     slog(g, `${A.name} 입학${scholar ? ' (장학생)' : ''}.`);
-    return `${A.name}의 문이 열렸다.${scholar ? ' 장학생이다. 수업료는 학원이 댄다. 대신 성적이 떨어지면 장학금도 끊긴다.' : ` 첫해 수업료 은화 ${A.fee}닢을 냈다.`} 기숙사 방을 같이 쓸 ${mates.map((p) => p.name).join(', ')}와 인사를 나누었다.${A.noble && !scholar ? '' : A.noble ? ' 비단옷 사이에서 내 옷만 무명이었다.' : ''}`;
+    return `${A.name}의 문이 열렸다.${scholar ? ' 장학생이다. 수업료는 학원이 댄다. 대신 성적이 떨어지면 장학금도 끊긴다.' : ` 첫해 수업료 은화 ${A.fee}닢을 냈다.`} 기숙사 방을 같이 쓸 ${J(mates.map((p) => p.name).join(', '), '과/와')} 인사를 나누었다.${A.noble && !scholar ? '' : A.noble ? ' 비단옷 사이에서 내 옷만 무명이었다.' : ''}`;
   }
   if (s.kind === 'knight') {
     const k = knightFac(g);
@@ -188,7 +188,7 @@ function passed(g, rng, s, top) {
       const c = courtState(g);
       c.standing = clamp(c.standing + (top ? 20 : 12), 0, 100);
       if (!disgraced(g) && c.office < (top ? 1 : 0)) queueScene(g, 'school_appoint', { place: pl, level: top ? 1 : 0 }, { first: true });
-      return `${top ? '방의 맨 위에 내 이름이 있었다. 장원이다.' : '방의 가운데쯤에 내 이름이 있었다.'} 같은 해 붙은 ${who}와 술잔을 부딪쳤다. 궁정 사람들이 내 이름을 한 번은 들어 보았을 것이다.`;
+      return `${top ? '방의 맨 위에 내 이름이 있었다. 장원이다.' : '방의 가운데쯤에 내 이름이 있었다.'} 같은 해 붙은 ${J(who, '과/와')} 술잔을 부딪쳤다. 궁정 사람들이 내 이름을 한 번은 들어 보았을 것이다.`;
     }
     g.player.money += top ? 30 : 20;
     return `${top ? '제국 관리 명부의 첫 줄에 내 이름이 적혔다.' : '제국 관리 명부에 내 이름이 적혔다.'} 첫해 녹봉으로 은화 ${top ? 30 : 20}닢을 받았다. 같은 해 붙은 ${who}와는 앞으로 서류로 자주 만날 것이다.`;

@@ -10,6 +10,7 @@ import { deed } from '../repute/index.js';
 import { raceOf } from '../races/index.js';
 import { PLACES } from '../places.js';
 import { LANDS } from './data.js';
+import { seasonOf, feastSeen, feastMark } from '../fit.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const S = (g) => (g.lands ??= { pop: {}, pass: {}, seen: [], customAt: {}, worked: {}, log: [], newsAt: -99 });
@@ -48,7 +49,7 @@ ACTIONS.push({
     if (w.skill) gainSkill(g, w.skill, 0.4);
     const s = S(g); s.worked[here(g)] = (s.worked[here(g)] ?? 0) + 1;
     if (s.worked[here(g)] === 12) { renown(g, 2); llog(g, `${d.name}에서 ${J(w.name, '으로/로')} 한 해를 났다. 이제 그 고장 사람들이 나를 안다.`); }
-    return `${w.name}. ${rng.pick(w.text)} 은화 ${pay}닢을 받았다.`;
+    return `${w.name}. ${rng.pick(w.bySeason?.[seasonOf(g.date.month)] ?? w.text)} 은화 ${pay}닢을 받았다.`;
   },
 });
 
@@ -72,8 +73,13 @@ HOOKS.afterMonth.push((g, rng) => {
   if (!g.lands || !able(g) || age(g) < 10 || L(g).queue.length) return;
   const id = here(g), s = S(g);
   if (!s.seen.includes(id) || (s.customAt[id] ?? -1) >= g.date.year || sceneQueued(g, 'ld_custom')) return;
-  if (!rng.chance(0.18)) return;
+  // 철이 정해진 풍습은 그 철에만 (62단계: 5월에 수확제가 열리던 것). 석 달뿐이라 그만큼 잘 뜬다
+  const cs = LANDS[id]?.custom.season;
+  if (feastSeen(g, LANDS[id]?.custom.title ?? '')) return;
+  if (cs && !cs.includes(seasonOf(g.date.month))) return;
+  if (!rng.chance(cs ? 0.4 : 0.18)) return;
   s.customAt[id] = g.date.year;
+  feastMark(g, LANDS[id].custom.title);
   queueScene(g, 'ld_custom', { id });
 });
 defineScene('ld_custom', {

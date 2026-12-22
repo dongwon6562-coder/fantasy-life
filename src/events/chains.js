@@ -9,10 +9,17 @@ import {
   spendFamily, stress, tire, like, note, injure, check, nm, byId, living, ageYears, isFamily, siblings,
   chain, startChain, nextStep, endChain, chainAt, chainDone, monthIndex,
 } from './core.js';
+import { seasonOf } from '../fit.js';
 
 const war = (g) => !!realm(g)?.balhart.war;
 const free = (g) => Object.keys(g.chains ?? {}).length < 3; // 줄기가 너무 많이 겹치지 않게
 const C = (g, id) => chain(g, id)?.data ?? {};
+// 부모의 병: 어느 철에 앓아도 그 철의 말로 (62단계. 전에는 한여름에도 '얼음이 녹던 아침'이었다)
+const HOLD = { spring: '이 봄만 넘기면 삽니다.', summer: '더위가 가실 때까지 버티면 삽니다.', autumn: '첫눈이 올 때까지 버티면 삽니다.', winter: '봄까지 버티면 삽니다.' };
+const WAKE = { spring: '얼음이 다 녹은 아침', summer: '밤새 퍼붓던 비가 그친 아침', autumn: '첫서리가 내린 아침', winter: '눈이 소복이 쌓인 아침' };
+const LAST = { spring: '창밖에서 봄비가 내리기 시작했다.', summer: '창밖에서는 풀벌레가 밤새 울었다.', autumn: '창밖에서 마른 잎이 하나씩 떨어졌다.', winter: '창밖에는 소리 없이 눈이 내렸다.' };
+// 의원은 에른에서는 하르펜에, 다른 고장에서는 그 고장에 있다
+const docOf = (g) => ((g.life?.place ?? 'ern') === 'ern' ? { who: '하르펜 의원', go: '수레에 눕혀 하르펜까지 사흘을 걸었다.' } : { who: '이름난 의원', go: '업고 부축해 의원 집 앞에서 한나절을 기다렸다.' });
 
 EVENTS.push(
   // ======================================================================
@@ -24,10 +31,10 @@ EVENTS.push(
     chance: () => 0.008, weight: 70,
     prepare: (g, rng) => ({ id: rng.pick([father(g), mother(g)].filter((p) => alive(p) && ageYears(p) >= 28)).id }),
     title: '멎지 않는 기침',
-    text: (g, c) => `${byId(g, c.id).name}의 기침이 한 달째 멎지 않는다. 오늘 아침 손수건에 붉은 것이 묻어 있었다. 본인은 별것 아니라며 밭에 나갔다.`,
+    text: (g, c) => `${byId(g, c.id).name}의 기침이 한 달째 멎지 않는다. 오늘 아침 손수건에 붉은 것이 묻어 있었다. 본인은 별것 아니라며 일하러 나갔다.`,
     choices: [
       { label: '약초사를 데려온다', run: (g, rng, c) => { spendFamily(g, 5); startChain(g, 'illness', 1, 2, { id: c.id, care: 1 }); like(byId(g, c.id), 5); return '약초사가 가슴에 귀를 대 보고는 얼굴을 찌푸렸다. "폐에 물이 찼소. 따뜻하게 하고 쉬어야 하오. 일은 안 되오."'; } },
-      { label: '억지로라도 쉬게 한다', run: (g, rng, c) => { tire(g, 10); startChain(g, 'illness', 1, 2, { id: c.id, care: 1 }); like(byId(g, c.id), 8); return '밭일을 대신 나갔다. 투덜대던 목소리가 사흘째부터 조용해졌다. 그게 더 무서웠다.'; } },
+      { label: '억지로라도 쉬게 한다', run: (g, rng, c) => { tire(g, 10); startChain(g, 'illness', 1, 2, { id: c.id, care: 1 }); like(byId(g, c.id), 8); return '일을 대신 나갔다. 투덜대던 목소리가 사흘째부터 조용해졌다. 그게 더 무서웠다.'; } },
       { label: '본인 말대로 지켜본다', run: (g, rng, c) => { startChain(g, 'illness', 1, 2, { id: c.id, care: 0 }); return '별것 아니라고 했다. 믿고 싶었다.'; } },
     ],
   },
@@ -35,9 +42,9 @@ EVENTS.push(
     id: 'chain_illness_turn', weight: 94, cooldown: 0,
     cond: (g) => chainAt(g, 'illness', 1),
     title: '깊어지는 병',
-    text: (g) => `${J(nm(byId(g, C(g, 'illness').id)), '이/가')} 자리에서 일어나지 못한다. 밤마다 기침 소리가 벽을 타고 들린다. 하르펜 의원에게 보이려면 은화 스무 닢이 든다고 한다.`,
+    text: (g) => `${J(nm(byId(g, C(g, 'illness').id)), '이/가')} 자리에서 일어나지 못한다. 밤마다 기침 소리가 벽을 타고 들린다. ${docOf(g).who}에게 보이려면 은화 스무 닢이 든다고 한다.`,
     choices: [
-      { label: '하르펜 의원에게 데려간다', show: (g) => g.player.familyMoney + money(g) >= 20, run: (g) => { const need = 20; const fromMe = Math.min(money(g), need); spend(g, fromMe); spendFamily(g, need - fromMe); nextStep(g, 'illness', 2, 2, { care: C(g, 'illness').care + 2 }); tire(g, 10); return '수레에 눕혀 하르펜까지 이틀을 걸었다. 의원은 마석 가루를 섞은 비싼 약을 지어 주었다. "봄까지 버티면 삽니다."'; } },
+      { label: (g) => `${docOf(g).who}에게 데려간다`, show: (g) => g.player.familyMoney + money(g) >= 20, run: (g) => { const need = 20; const fromMe = Math.min(money(g), need); spend(g, fromMe); spendFamily(g, need - fromMe); nextStep(g, 'illness', 2, 2, { care: C(g, 'illness').care + 2 }); tire(g, 10); return `${docOf(g).go} 의원은 마석 가루를 섞은 비싼 약을 지어 주었다. "${HOLD[seasonOf(g.date.month)]}"`; } },
       { label: '밤새 곁을 지킨다', run: (g) => { tire(g, 25); stress(g, 15); nextStep(g, 'illness', 2, 2, { care: C(g, 'illness').care + 1 }); like(byId(g, C(g, 'illness').id), 15); return '뜨거운 수건을 갈고, 묽은 수프를 떠먹였다. 새벽이면 잠깐 눈을 붙였다. 앓는 사람이 내 손을 쥐고 놓지 않았다.'; } },
       { label: '사제에게 성광의 치유를 부탁한다', run: (g, rng) => { const p = findJob(g, 'priest'); like(p, 4); spendFamily(g, 3); const blessed = rng.chance(0.35); nextStep(g, 'illness', 2, 2, { care: C(g, 'illness').care + (blessed ? 2 : 0) }); return blessed ? '사제의 손에서 희미한 빛이 흘러나왔다. 신성력이었다. 기침이 그날 밤만은 잦아들었다.' : '사제는 성수를 뿌리고 기도문을 외웠다. 기침은 그대로였다.'; } },
     ],
@@ -46,10 +53,10 @@ EVENTS.push(
     id: 'chain_illness_end', weight: 94, cooldown: 0,
     cond: (g) => chainAt(g, 'illness', 2),
     prepare: (g, rng) => { const d = C(g, 'illness'); const p = byId(g, d.id); const odds = 0.2 + d.care * 0.18 + ((p?.health ?? 70) - 70) * 0.005 - (g.world.famine ? 0.1 : 0); return { survive: rng.chance(Math.min(0.92, odds)) }; },
-    title: '봄',
-    text: (g, c) => { const p = byId(g, C(g, 'illness').id); return c.survive ? `얼음이 녹던 아침, ${J(nm(p), '이/가')} 혼자 일어나 창문을 열었다. 얼굴은 반쪽이 되었지만 눈빛이 돌아왔다. "배고프구나."` : `${nm(p)}의 숨이 점점 얕아진다. 가족이 침대 곁에 모였다. 사제가 마지막 기도를 준비하고 있다. 마른 손이 나를 찾는다.`; },
+    title: '병상의 끝',
+    text: (g, c) => { const p = byId(g, C(g, 'illness').id); return c.survive ? `${WAKE[seasonOf(g.date.month)]}, ${J(nm(p), '이/가')} 혼자 일어나 창문을 열었다. 얼굴은 반쪽이 되었지만 눈빛이 돌아왔다. "배고프구나."` : `${nm(p)}의 숨이 점점 얕아진다. 가족이 침대 곁에 모였다. 사제가 마지막 기도를 준비하고 있다. 마른 손이 나를 찾는다.`; },
     choices: [
-      { label: '손을 잡는다', run: (g, rng, c) => { const p = byId(g, C(g, 'illness').id); endChain(g, 'illness', c.survive ? 'recovered' : 'died'); if (!p) { stress(g, 10); return '봄이 왔다. 앓던 사람의 자리는 이미 비어 있었다.'; } if (c.survive) { like(p, 15); p.health = Math.max(40, (p.health ?? 60) - 15); note(g, p, '폐병을 앓았으나 이겨 냈다.'); stress(g, -20); return '그날 저녁 식탁엔 오랜만에 고기 수프가 올랐다. 다들 말없이 먹었다. 말하면 울 것 같아서.'; } kill(g, p, '폐병'); stress(g, 40); gainStat(g, 'wil', 1.5); return `"...잘 커라." 그것이 마지막 말이었다. 창밖에서 봄비가 내리기 시작했다. ${J(p.name, '은/는')} 예배당 뒤 언덕에 묻혔다.`; } },
+      { label: '손을 잡는다', run: (g, rng, c) => { const p = byId(g, C(g, 'illness').id); endChain(g, 'illness', c.survive ? 'recovered' : 'died'); if (!p) { stress(g, 10); return '문을 열었을 때 앓던 사람의 자리는 이미 비어 있었다.'; } if (c.survive) { like(p, 15); p.health = Math.max(40, (p.health ?? 60) - 15); note(g, p, '폐병을 앓았으나 이겨 냈다.'); stress(g, -20); return '그날 저녁 식탁엔 오랜만에 고기 수프가 올랐다. 다들 말없이 먹었다. 말하면 울 것 같아서.'; } kill(g, p, '폐병'); stress(g, 40); gainStat(g, 'wil', 1.5); return `"...잘 커라." 그것이 마지막 말이었다. ${LAST[seasonOf(g.date.month)]} ${J(p.name, '은/는')} 예배당 뒤 언덕에 묻혔다.`; } },
     ],
   },
 

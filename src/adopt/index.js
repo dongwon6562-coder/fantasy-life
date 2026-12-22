@@ -127,7 +127,7 @@ defineScene('ad_basket', {
     g.people.push(mo);
     if (key === 'take') {
       takeIn(g, rng, baby, 'basket', { token: s.token, birth: mo.id });
-      note(g, `문간의 갓난아이 ${J(baby.name, '을/를')} ${kidWord(baby)}로 거두었다.`); log(g, `문간에 놓인 ${J(baby.name, '을/를')} 거두었다.`);
+      note(g, `문간의 갓난아이 ${J(baby.name, '을/를')} ${J(kidWord(baby), '으로/로')} 거두었다.`); log(g, `문간에 놓인 ${J(baby.name, '을/를')} 거두었다.`);
       chron(g, `${g.player.name}, 문간에 놓인 갓난아이를 거두어 이름을 ${baby.name}${hasBatchim(baby.name) ? '이라' : '라'} 짓다.`, 40);
       deed(g, 'kind', 2, '문간에 버려진 아이를 거두었다'); stress(g, -4);
       return `아이를 안고 들어왔다. 따뜻한 우유를 헝겊에 적셔 물렸다. 이름은 ${J(baby.name, '으로/로')} 했다. ${J(s.token, '은/는')} 상자에 넣어 높은 선반에 올려 두었다. 언젠가 이 아이가 물을 날을 위해.`;

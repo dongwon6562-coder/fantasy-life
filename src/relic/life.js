@@ -252,7 +252,7 @@ EVENTS.push({
     { label: '값을 받고 돌려준다', run: (g, rng, c) => {
       if (claimed(g) !== c.id) return '그 유물은 이미 내 손에 없다.';
       const h = RELICS[c.id].home, price = Math.round(offerPrice(c.id, h) * 0.7);
-      moveRelic(g, c.id, h, { news: `${J(relicName(c.id), '이/가')} ${HOLDERS[h].where}로 돌아갔다.`, heard: true });
+      moveRelic(g, c.id, h, { news: `${J(relicName(c.id), '이/가')} ${J(HOLDERS[h].where, '으로/로')} 돌아갔다.`, heard: true });
       g.player.money += price; RS(g).me.sold += 1;
       return `은화 ${price}닢을 받고 유물을 넘겼다. 그들은 고맙다는 말 대신 영수증을 남겼다.`;
     } },

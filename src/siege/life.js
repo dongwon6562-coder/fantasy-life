@@ -94,7 +94,7 @@ const oNeed = (g, s) => { const S = siegeById(g, s.id); return !!S && !S.out && 
 defineScene('sg_gate', {
   need: sNeed,
   title: () => '성문이 닫혔다',
-  text: (g, s) => { const S = siegeById(g, s.id); return `종이 쉬지 않고 울렸다. ${armyOf(S.by)}이 온다는 말에 들판의 사람들이 수레를 끌고 성 안으로 몰려들고, 해 질 녘 ${S.name} 성문이 닫혔다. 이튿날 아침 성벽 너머 들판에 천막이 하얗게 섰다. ${weaponsOf(g, S.by)[0]}를 짜 맞추는 망치 소리가 성 안까지 들린다.${age(g) < 14 ? ' 어른들은 괜찮다고 하는데, 아무도 웃지 않는다.' : ''}`; },
+  text: (g, s) => { const S = siegeById(g, s.id); return `종이 쉬지 않고 울렸다. ${armyOf(S.by)}이 온다는 말에 들판의 사람들이 수레를 끌고 성 안으로 몰려들고, 해 질 녘 ${S.name} 성문이 닫혔다. 이튿날 아침 성벽 너머 들판에 천막이 하얗게 섰다. ${J(weaponsOf(g, S.by)[0], '을/를')} 짜 맞추는 망치 소리가 성 안까지 들린다.${age(g) < 14 ? ' 어른들은 괜찮다고 하는데, 아무도 웃지 않는다.' : ''}`; },
   choices: (g) => [
     ...(age(g) >= 14 ? [{ label: '성벽 지키는 사람들 명단에 이름을 올린다', key: 'wall' }] : [{ label: '어른들을 도와 물통을 나른다', key: 'help' }]),
     ...(age(g) >= 16 ? [{ label: '곡식 몇 자루를 집 마루 밑에 감춘다', key: 'hoard' }] : []),
@@ -270,7 +270,7 @@ ACTIONS.push({
 defineScene('sg_wall', {
   need: sNeed,
   title: () => '성벽의 밤',
-  text: (g, s) => { const S = siegeById(g, s.id); const w = weaponsOf(g, S.by); return `자정 무렵 ${w[0]}가 성벽을 두드리기 시작했다. ${w.includes('화석 불단지') ? '불붙은 단지가 지붕 위로 날아와 깨진다. ' : ''}${S.walls < 40 ? '무너진 자리 너머로 사다리 끝이 보인다. ' : ''}망루 대장이 소리친다. "물! 돌! 아니면 창!"`; },
+  text: (g, s) => { const S = siegeById(g, s.id); const w = weaponsOf(g, S.by); return `자정 무렵 ${J(w[0], '이/가')} 성벽을 두드리기 시작했다. ${w.includes('화석 불단지') ? '불붙은 단지가 지붕 위로 날아와 깨진다. ' : ''}${S.walls < 40 ? '무너진 자리 너머로 사다리 끝이 보인다. ' : ''}망루 대장이 소리친다. "물! 돌! 아니면 창!"`; },
   choices: (g, s) => [
     { label: '불을 끄러 지붕으로 뛴다', key: 'fire' },
     { label: '무너진 자리에 돌과 흙을 지고 나른다', key: 'mend' },
@@ -420,7 +420,7 @@ ACTIONS.push({
 defineScene('sg_envoy', {
   need: oNeed,
   title: () => '사절을 따라',
-  text: (g, s) => { const S = siegeById(g, s.id); return `진지 장교가 나를 불렀다. 성 안에 보낼 사절에 말 잘하는 사람 하나가 필요하다고 한다. 내건 조건은 ${S.envoy}이다. 성문 앞까지 흰 깃발을 들고 걸어가야 한다. 성벽 위 궁수들이 조건을 듣기 전에 쏠 수도 있다.`; },
+  text: (g, s) => { const S = siegeById(g, s.id); return `진지 장교가 나를 불렀다. 성 안에 보낼 사절에 말 잘하는 사람 하나가 필요하다고 한다. 내건 조건은 ${J(S.envoy, '이다/다')}. 성문 앞까지 흰 깃발을 들고 걸어가야 한다. 성벽 위 궁수들이 조건을 듣기 전에 쏠 수도 있다.`; },
   choices: () => [
     { label: '깃발을 들고 앞장선다', key: 'go' },
     { label: '조건을 조금 너그럽게 고치자고 장교에게 말한다', key: 'soft' },

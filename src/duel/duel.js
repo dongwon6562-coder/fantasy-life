@@ -273,7 +273,7 @@ function exchange(g, rng, mine) {
     const heal = sc ? SCHOOLS[sc]?.waitHeal ?? 0 : 0;
     if (heal) d.hp = Math.min(d.hp0, d.hp + heal);
     if (theirs === 'feint' || theirs === 'guard' || theirs === 'wait') line = `거리를 두고 숨을 골랐다. ${josa(F, '도', '도')} 섣불리 들어오지 않았다. 상대의 버릇이 조금 보인다.`;
-    else { const t = taken(theirs, 0.5); d.hp -= t; line = `물러서며 간을 보았다. ${F}의 ${MOVES[theirs].name}이 몸을 스쳤지만 깊지 않았다. 대신 상대의 호흡을 읽었다.`; }
+    else { const t = taken(theirs, 0.5); d.hp -= t; line = `물러서며 간을 보았다. ${F}의 ${J(MOVES[theirs].name, '이/가')} 몸을 스쳤지만 깊지 않았다. 대신 상대의 호흡을 읽었다.`; }
     d.fmom = Math.min(3, d.fmom + (theirs === 'heavy' || theirs === 'quick' ? 1 : 0)); d.mom = Math.max(-3, d.mom - (theirs === 'heavy' ? 1 : 0));
   } else if (theirs === 'wait') {
     const t = dealt(mine, 0.7); d.fhp -= t; d.mom = Math.min(3, d.mom + 1);
@@ -296,7 +296,7 @@ function exchange(g, rng, mine) {
   } else {
     // 서로 맞는다
     d.fhp -= dealt(mine, 0.6); d.hp -= taken(theirs, 0.6);
-    line = `서로의 칼이 동시에 살을 스쳤다. ${MOVES[mine].name}과 ${MOVES[theirs].name}의 맞바꿈.`;
+    line = `서로의 칼이 동시에 살을 스쳤다. ${J(MOVES[mine].name, '과/와')} ${MOVES[theirs].name}의 맞바꿈.`;
   }
   if (d.magicDuel && (beats(mine, theirs) || beats(theirs, mine))) line = magicLine(rng, mine, theirs, F, beats(mine, theirs));
   if (d.tellTrue === false && theirs !== mine) line += ' 아까의 낌새는 미끼였다.';
@@ -417,7 +417,7 @@ function loseLine(rng, mine, theirs, F) {
     'feint>magic': `속임수를 쓰는 동안 ${F}의 주문이 완성되었다.`,
     'heavy>magic': `달려드는 길목에서 ${F}의 주문이 터졌다.`,
   }[`${mine}>${theirs}`];
-  return t ?? `${F}의 ${MOVES[theirs].name}이 들어왔다.`;
+  return t ?? `${F}의 ${J(MOVES[theirs].name, '이/가')} 들어왔다.`;
 }
 
 // ---------- 끝 ----------

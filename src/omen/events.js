@@ -10,7 +10,7 @@ import { LEONIA } from '../crisis/core.js';
 import { faithState } from '../faith/index.js';
 import { deed } from '../repute/index.js';
 import { fallSick } from '../health/life.js';
-import { OS, SIGNS, PROPHECIES, clamp, mi, olog, pending } from './state.js';
+import { OS, SIGNS, inMonths, PROPHECIES, clamp, mi, olog, pending } from './state.js';
 import { chosenOfMine } from './life.js';
 
 const here = (g) => L(g).place;
@@ -90,9 +90,9 @@ EVENTS.push({
   // 59단계 도우미3: 한 삶에 일고여덟 번, 늘 같은 꼬리 글이 붙던 것. 여러 번 본 사람은 덜 나서고(0.35→0.2), 꼬리 글은 몇 번째인지 따라,
   // 전에 똑같은 징조(같은 이름)를 본 적 있으면 소문 글 대신 '또 그것'이라는 짧은 글로
   chance: (g) => ((g.evSeen?.omen_witness ?? 0) >= 3 ? 0.2 : 0.35),
-  cond: (g) => free(g) && pending(g).some((s) => !s.read && mi(g) - s.start <= 3),
+  cond: (g) => free(g) && pending(g).some((s) => !s.read && mi(g) - s.start <= 3 && inMonths(SIGNS[s.kind]?.texts.find((t) => t[0] === s.short), g.date.month)),
   prepare: (g) => {
-    const O = OS(g), sid = pending(g).find((s) => !s.read && mi(g) - s.start <= 3)?.id ?? 0, s = O.signs.find((x) => x.id === sid);
+    const O = OS(g), sid = pending(g).find((s) => !s.read && mi(g) - s.start <= 3 && inMonths(SIGNS[s.kind]?.texts.find((t) => t[0] === s.short), g.date.month))?.id ?? 0, s = O.signs.find((x) => x.id === sid);
     const wit = (O.witnessed ??= {}), key = s?.short ?? '?', before = wit[key] ?? 0;
     wit[key] = before + 1;
     return { sid, before, n: (g.evSeen?.omen_witness ?? 0) + 1 };
@@ -184,7 +184,7 @@ EVENTS.push({
     const ch = chosenOfMine(g).find((x) => x.p.id === c.pid);
     const who = ch ? whoOf(g, ch) : '나';
     const by = { cult: '그림자가 옅은 사내 셋', zealot: '교단의 표식을 목에 건 광신도들', rival: '성광국 말씨를 쓰는 사람들' }[c.by];
-    return `밤중에 개가 짖다 말았다. ${by}이 집 둘레를 돌고 있었다. ${PROPHECIES[c.pro].name} 속 사람을 찾는 것이다. ${who === '나' ? '나를' : `${J(who, '을/를')}`} 데려가려는 것인지, 없애려는 것인지는 알 수 없다.`;
+    return `밤중에 개가 짖다 말았다. ${J(by, '이/가')} 집 둘레를 돌고 있었다. ${PROPHECIES[c.pro].name} 속 사람을 찾는 것이다. ${who === '나' ? '나를' : `${J(who, '을/를')}`} 데려가려는 것인지, 없애려는 것인지는 알 수 없다.`;
   },
   choices: [
     {

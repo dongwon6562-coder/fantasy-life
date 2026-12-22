@@ -105,7 +105,7 @@ export const DK_FAMILIES = [
     ],
     check: (g, s) => (s.rank ?? 4) <= 2 || (g.player.skills.sword ?? 0) >= 22,
     burdenScene: {
-      title: '해협 너머로', text: (c) => `가르베스의 전령이 뼈 언덕에 왔다. 올봄 해협 너머 사람 땅 북쪽 마을들을 친다. 이름을 얻은 젊은 전사는 다 나오라고. ${J(c.fa, '은/는')} 내 칼을 말없이 갈아 두었다.`,
+      title: '해협 너머로', text: (c) => `가르베스의 전령이 뼈 언덕에 왔다. 이달 안에 해협 너머 사람 땅 북쪽 마을들을 친다. 이름을 얻은 젊은 전사는 다 나오라고. ${J(c.fa, '은/는')} 내 칼을 말없이 갈아 두었다.`,
       choices: [
         { label: '나가서 앞줄에 선다', key: 'go', test: (g) => (g.player.skills.sword ?? 0) + g.player.stats.str + g.player.stats.wil / 2, dc: 70, ok: { fx: { renown: 4, rank: -1, favor: 15, aff: { father: 10 } }, out: () => '해협 건너 첫 마을 성벽에서 사람 경비병과 맞섰다. 둘 다 살아서 물러났다. 돌아오는 배에서 백인장이 내 이름을 불렀다. 그 이름이 뼈 언덕에 먼저 닿아 있었다.' }, bad: { fx: { stress: 16, injury: '해협 습격에서 다친 어깨' }, out: () => '배에서 내리기도 전에 사람 쪽 화살비가 쏟아졌다. 반쯤 돌아왔다. 나는 돌아온 쪽이었다. 뼈 언덕은 그해 겨울 조용했다.' } },
         { label: '나가되 마을은 태우지 않는다', key: 'spare', fx: { favor: -5, stat: { wil: 0.5 }, aff: { veteran: 10 }, stress: 8, flag: 'dg_spared' }, out: (c) => `마을 창고만 열고 집에는 불을 대지 않았다. 함께 간 전사 하나가 가르베스에게 일렀다. ${c.t.veteran} 할아버지가 나를 불렀다. "나도 그랬다. 그래서 팔 하나로 끝났지."` },

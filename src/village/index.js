@@ -397,7 +397,7 @@ defineScene('village_election', {
         note(g, `${placeName(pl)}의 ${J(HEAD(pl), '이/가')} 되었다.`);
         log(g, `${J(HEAD(pl), '으로/로')} 뽑혔다.`);
         for (const p of cs) if (has(p, 'ambitious') || has(p, 'cruel')) addGrudge(g, p, 20, `${HEAD(pl)} 자리를 빼앗겼다`);
-        return `손이 하나둘 올라갔다. 세어 보니 내 쪽이 많았다. 이제 내가 ${placeName(pl)}의 ${HEAD(pl)}이다. 송사도, 세금도, 다리도, 다 내 일이다.`;
+        return `손이 하나둘 올라갔다. 세어 보니 내 쪽이 많았다. 이제 내가 ${placeName(pl)}의 ${J(HEAD(pl), '이다/다')}. 송사도, 세금도, 다리도, 다 내 일이다.`;
       }
       addBelong(g, -2);
       const w = cs[0];

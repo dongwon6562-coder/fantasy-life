@@ -127,7 +127,7 @@ defineScene('army_promote', {
     a.service.rank = s.to;
     L(g).renown += s.to;
     if (s.to >= 3) logArmy(g, `왕국군 ${RANKS[s.to]}에 올랐다.`, 60);
-    else note(g, `왕국군 ${RANKS[s.to]}이 되었다.`);
+    else note(g, `왕국군 ${J(RANKS[s.to], '이/가')} 되었다.`);
     return ['', '고참병의 붉은 끈을 팔에 맸다.', '십인장의 막대기를 받았다. 이제 내가 정강이를 때리는 쪽이다. 때리지 않기로 했다.', '백인장의 투구를 썼다. 백 명이 나를 보고 있었다.', '천인장의 깃발이 내 막사 앞에 섰다.'][s.to];
   },
 });
@@ -250,7 +250,7 @@ export function desert(g, how) {
   a.deserted = { year: g.date.year, at: mi(g), caught: false, unit };
   if (L(g).job?.id === 'soldier') leaveJob(g);
   stress(g, 12);
-  logArmy(g, how === 'battle' ? `${unit}에서 싸움 한가운데 달아났다.` : `${unit}을 버리고 달아났다. 이제 탈영병이다.`, 30);
+  logArmy(g, how === 'battle' ? `${unit}에서 싸움 한가운데 달아났다.` : `${J(unit, '을/를')} 버리고 달아났다. 이제 탈영병이다.`, 30);
 }
 function discharge(g, text, veteran = true) {
   const a = A(g);

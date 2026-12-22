@@ -3,6 +3,7 @@
 // - 장면(scene): 고를 것이 있는 행동(일자리, 이사, 의뢰, 미궁…)을 사건 창으로 보여 주는 장치.
 //   사건 창(game.pendingEvent)과 resolveEvent를 그대로 쓰므로 화면 코드를 고칠 필요가 없다.
 import { fixParents } from '../narrative/parents.js';
+import { fixSetting } from '../narrative/setting.js';
 import { misfit } from '../fit.js';
 import { HOOKS } from '../hooks.js';
 import { EVENTS, AFTER_RESOLVE } from '../events.js';
@@ -115,7 +116,7 @@ function tryShow(g, s, { force = false } = {}) {
   if (force && life.scene && life.scene !== s) life.queue.unshift(life.scene);
   s.choices = choices;
   life.scene = s;
-  g.pendingEvent = { id: SCENE_ID, title, text: fixParents(g, text), choices: choices.map((c) => fixParents(g, c.label)) };
+  g.pendingEvent = { id: SCENE_ID, title: fixSetting(g, title), text: fixSetting(g, fixParents(g, text)), choices: choices.map((c) => fixSetting(g, fixParents(g, c.label))) };
   if (def.extra) { try { Object.assign(g.pendingEvent, def.extra(g, s) ?? {}); } catch (e) { if (SCENE_STRICT.on) throw e; } } // 화면에 얹을 덧붙임 (예: 돌아온 일의 '그때 그 일' 꼬리표)
   return 'ok';
 }

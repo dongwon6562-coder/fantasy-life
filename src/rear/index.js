@@ -183,7 +183,7 @@ function pay(g, n) {
 const ACAD = 'solaris';
 const schoolFee = () => Math.round((ACADEMIES[ACAD]?.fee ?? 12) * 2);
 defineScene('rear_appr', {
-  title: (g, s) => `${byId(g, s.id)?.name ?? '아이'}를 어디에 맡길까`,
+  title: (g, s) => `${J(byId(g, s.id)?.name ?? '아이', '을/를')} 어디에 맡길까`,
   need: (g, s) => { const p = byId(g, s.id); return !!p?.alive && ready(g) && !kr(g, s.id).appr && !kr(g, s.id).school; },
   text: (g, s) => {
     const p = byId(g, s.id), kin = kinRec(g, s.id);

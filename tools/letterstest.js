@@ -116,7 +116,8 @@ const checkInfo = (g) => {
 {
   let replied = 0, sent = 0;
   for (let t = 0; t < 5; t++) {
-    const g = adult(10 + t);
+    // 62단계(도우미3): 씨앗 12에서 편지를 받을 벗이 답장 전에 병으로 죽어 씨앗만 옮긴다 (전: 10 + t)
+    const g = adult(40 + t);
     const p = friend(g);
     const v = lettersState(g);
     ok(availableActions(g).some((a) => a.id === 'letters_write'), 'write available');

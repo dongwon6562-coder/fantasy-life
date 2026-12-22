@@ -66,7 +66,7 @@ export function nameChosen(g, pro, p, by, { queue = true } = {}) {
 /* ---------- 장면: 예언 속 사람으로 지목되다 ---------- */
 const NAMED_TEXT = {
   seer: (g, who, child, pro) => `세레니아에서 왔다는 별 보는 노인이 문을 두드렸다. 노인은 ${child ? `${J(who, '을/를')} 오래 들여다보더니` : '내 얼굴을 오래 들여다보더니'} 손가락으로 ${child ? '그 아이가' : '내가'} 태어난 해를 짚었다. "${pro === 'star' ? '꼬리별의 해' : '고리가 풀린 해'}. 그 해에 난 아이를 찾아 열두 고장을 돌았소."`,
-  temple: (g, who, child, pro) => `교단의 사제 둘이 찾아왔다. 하나는 젊고 하나는 늙었다. "${PROPHECIES[pro].name}을 아시오?" 늙은 사제가 ${child ? J(who, '을/를') : '나를'} 보며 예언의 글귀를 읊었다. 젊은 사제는 그 사이 무언가를 장부에 적었다. 대성당에서 이 ${child ? '아이' : '사람'}를 지켜보겠다고 했다.`,
+  temple: (g, who, child, pro) => `교단의 사제 둘이 찾아왔다. 하나는 젊고 하나는 늙었다. "${J(PROPHECIES[pro].name, '을/를')} 아시오?" 늙은 사제가 ${child ? J(who, '을/를') : '나를'} 보며 예언의 글귀를 읊었다. 젊은 사제는 그 사이 무언가를 장부에 적었다. 대성당에서 이 ${child ? '아이를' : '사람을'} 지켜보겠다고 했다.`,
   cult: (g, who, child) => `검은 옷의 사내가 문간에 섰다. 해가 중천인데 그림자가 이상하게 옅었다. "마지막 실을 잡을 이를 찾았소." 사내의 눈이 ${child ? `${who}에게` : '나에게'} 머물렀다. "잡는 손이 묶을지 끊을지는 아직 모르지만, 새벽은 기다릴 줄 아오."`,
 };
 defineScene('omen_named', {
@@ -116,7 +116,7 @@ defineScene('omen_named', {
     O.me.used += 1;
     L(g).notoriety = (L(g).notoriety ?? 0) + 2;
     deed(g, 'honest', -4, `${J(g.player.name, '이/가')} 예언을 팔아 돈을 모은다는 말이 돈다.`);
-    note(g, `${child ? who : '나'}, ${PROPHECIES[s.pro].name}을 앞세워 사람을 모으다.`);
+    note(g, `${child ? who : '나'}, ${J(PROPHECIES[s.pro].name, '을/를')} 앞세워 사람을 모으다.`);
     return `${child ? `${J(who, '을/를')} 문간에 앉혀 두었다.` : '문간에 앉았다.'} 사람들이 왔다. 손을 대 보고, 빵을 두고, 은화를 두고 갔다. 한 달에 은화 ${gift}닢이 모였다. 믿음은 값이 나간다. 그 값을 언젠가 치를지도 모른다.`;
   },
 });
@@ -136,7 +136,7 @@ ACTIONS.push({
     const s = pending(g).find((x) => !x.read);
     if (!s) {
       const pro = rng.pick(Object.keys(PROPHECIES));
-      return `요즘 도는 징조는 다 풀어 보았다. 대신 ${PROPHECIES[pro].from}을 다시 읽었다. ${PROPHECIES[pro].words} 몇 번을 읽어도 뜻이 하나로 모이지 않는다.`;
+      return `요즘 도는 징조는 다 풀어 보았다. 대신 ${J(PROPHECIES[pro].from, '을/를')} 다시 읽었다. ${PROPHECIES[pro].words} 몇 번을 읽어도 뜻이 하나로 모이지 않는다.`;
     }
     s.read = true;
     const skill = O.lore / 120 + g.player.stats.int / 400 + (g.player.skills.letters ?? 0) / 400;

@@ -227,7 +227,7 @@ HOOKS.afterMonth.push((g, rng) => {
         const gone = [];
         if (c.guards) { gone.push(`호위 ${c.guards}명`); c.guards = 0; }
         if (c.porters) { gone.push(`짐꾼 ${c.porters}명`); c.porters = 0; }
-        if (gone.length) { note(g, `삯을 두 달 못 주자 ${gone.join('과 ')}이 떠났다.`); logTrade(g, `삯이 밀려 ${gone.join(', ')}이 떠났다.`); }
+        if (gone.length) { note(g, `삯을 두 달 못 주자 ${J(gone.join('과 '), '이/가')} 떠났다.`); logTrade(g, `삯이 밀려 ${J(gone.join(', '), '이/가')} 떠났다.`); }
         t.unpaid = 0;
       }
     }

@@ -144,7 +144,7 @@ EVENTS.push({
   title: '검은 물건',
   text: (g, c) => { const r = RELICS[c.id], S = DG(g); return S.relics[c.id].at === 'drift' ? `장물아비가 뒷골목에서 보자기를 풀었다. "물건 좀 볼 줄 아는 사람 같아서." ${J(r.name, '이/가')} 놓여 있다. ${r.power}는 말이 따라붙는 물건이다. 값은 은화 40닢을 부른다.` : `${onRoad(g) ? '길가 무너진 돌무덤' : '오래된 집 마루 밑'}에서 검은 천에 싸인 것이 나왔다. 풀어 보니 ${r.name}. 쥐지도 않았는데 손바닥이 서늘하다. ${r.power}고들 한다. ${r.cost}고도 한다.`; },
   choices: [
-    { label: '손에 넣는다', run: (g, rng, c) => { const S = DG(g), r = S.relics[c.id]; if (r.at === 'drift') { if (money(g) < 40) return '은화가 모자랐다. 장물아비는 보자기를 다시 묶었다.'; g.player.money -= 40; } moveRelic(g, c.id, 'me', here(g)); S.voice = clamp(S.voice + 5, 0, 100); dlog(g, `${RELICS[c.id].name}을 손에 넣었다.`); return `${J(RELICS[c.id].name, '을/를')} 품에 넣었다. 그날 밤 꿈이 길었다.`; } },
+    { label: '손에 넣는다', run: (g, rng, c) => { const S = DG(g), r = S.relics[c.id]; if (r.at === 'drift') { if (money(g) < 40) return '은화가 모자랐다. 장물아비는 보자기를 다시 묶었다.'; g.player.money -= 40; } moveRelic(g, c.id, 'me', here(g)); S.voice = clamp(S.voice + 5, 0, 100); dlog(g, `${J(RELICS[c.id].name, '을/를')} 손에 넣었다.`); return `${J(RELICS[c.id].name, '을/를')} 품에 넣었다. 그날 밤 꿈이 길었다.`; } },
     { label: '교단에 알린다', run: (g, rng, c) => { moveRelic(g, c.id, 'church', 'solaris'); DG(g).me.guard += 1; deed(g, 'loyal', 2, '마신의 유물을 교단에 알렸다'); return '사제가 성수를 들고 와서 물건을 쇠상자에 넣어 갔다. 이름을 묻더니 장부에 적었다. 좋은 쪽 장부이길 빈다.'; } },
     { label: '못 본 걸로 한다', run: () => '천을 다시 덮고 돌아섰다. 며칠 동안 그 자리가 생각났다.' },
   ],
@@ -240,7 +240,7 @@ ACTIONS.push({
 defineScene('dg_order', {
   need: (g) => !!DG(g).order,
   title: () => '일곱 의자 모임',
-  text: (g) => { const o = DG(g).order; return `촛불 일곱, 의자 일곱. 일곱째 의자는 언제나 비어 있다. 나는 ${ORDER_RANKS[o.rank]}다. ${o.rank >= 2 ? '노파가 요즘 자꾸 일곱째 의자를 쳐다보다 나를 본다.' : '사람들은 서로 이름을 부르지 않는다.'}`; },
+  text: (g) => { const o = DG(g).order; return `촛불 일곱, 의자 일곱. 일곱째 의자는 언제나 비어 있다. 나는 ${J(ORDER_RANKS[o.rank], '이다/다')}. ${o.rank >= 2 ? '노파가 요즘 자꾸 일곱째 의자를 쳐다보다 나를 본다.' : '사람들은 서로 이름을 부르지 않는다.'}`; },
   choices: (g) => {
     const o = DG(g).order, out = [{ label: '유물을 찾으러 나선다', key: 'seek' }, { label: '낡은 명부를 읽는다', key: 'read' }, { label: '쫓기는 형제를 숨겨 준다', key: 'shelter' }];
     if (o.rank >= 1) out.push({ label: '빈 의자 앞의 의식에 선다', key: 'rite' });
@@ -250,7 +250,7 @@ defineScene('dg_order', {
   resolve(g, rng, s, key) {
     const S = DG(g), o = S.order;
     if (!o) return '지하실은 비어 있었다.';
-    const rankUp = () => { const nr = o.tasks >= 10 && S.bond >= 1 ? 2 : o.tasks >= 4 ? 1 : 0; if (nr > o.rank) { o.rank = nr; dlog(g, `사도회의 ${ORDER_RANKS[nr]}가 되었다.`); return ` 노파가 나를 ${ORDER_RANKS[nr]}라 불렀다.`; } return ''; };
+    const rankUp = () => { const nr = o.tasks >= 10 && S.bond >= 1 ? 2 : o.tasks >= 4 ? 1 : 0; if (nr > o.rank) { o.rank = nr; dlog(g, `사도회의 ${J(ORDER_RANKS[nr], '이/가')} 되었다.`); return ` 노파가 나를 ${ORDER_RANKS[nr]}라 불렀다.`; } return ''; };
     const caught = () => { if (rng.chance(0.08)) { suspect(g, 15); return ' 돌아오는 길에 누가 뒤를 밟는 것 같았다.'; } return ''; };
     if (key === 'seek') {
       o.tasks += 1; S.me.tasks += 1; S.me.brk += 1;
@@ -305,7 +305,7 @@ ACTIONS.push({
 defineScene('dg_watch', {
   need: (g) => !!DG(g).watch,
   title: () => '파수꾼의 일',
-  text: (g) => { const w = DG(g).watch; return `나는 감시탑의 ${WATCH_RANKS[w.rank]}다. ${wedgeHere(g) ? '이 고장에는 쐐기가 있다. 지키는 사람들이 나를 알아보고 고개를 끄덕인다.' : '이 고장에 쐐기는 없지만 할 일은 있다.'}`; },
+  text: (g) => { const w = DG(g).watch; return `나는 감시탑의 ${J(WATCH_RANKS[w.rank], '이다/다')}. ${wedgeHere(g) ? '이 고장에는 쐐기가 있다. 지키는 사람들이 나를 알아보고 고개를 끄덕인다.' : '이 고장에 쐐기는 없지만 할 일은 있다.'}`; },
   choices: (g) => {
     const out = [];
     if (wedgeHere(g)) out.push({ label: '쐐기 곁에서 밤을 새운다', key: 'guard' });
@@ -315,7 +315,7 @@ defineScene('dg_watch', {
   resolve(g, rng, s, key) {
     const S = DG(g), w = S.watch;
     if (!w) return '등잔 쇠붙이가 차갑다.';
-    const rankUp = () => { const nr = w.tasks >= 10 ? 2 : w.tasks >= 4 ? 1 : 0; if (nr > w.rank) { w.rank = nr; dlog(g, `파수꾼의 ${WATCH_RANKS[nr]}가 되었다.`); return ` 이제 ${WATCH_RANKS[nr]}라 불린다.`; } return ''; };
+    const rankUp = () => { const nr = w.tasks >= 10 ? 2 : w.tasks >= 4 ? 1 : 0; if (nr > w.rank) { w.rank = nr; dlog(g, `파수꾼의 ${J(WATCH_RANKS[nr], '이/가')} 되었다.`); return ` 이제 ${WATCH_RANKS[nr]}라 불린다.`; } return ''; };
     if (key === 'guard') { w.tasks += 1; S.me.guard += 1; sealPush(g, 0.3); g.player.fatigue = Math.min(100, (g.player.fatigue ?? 0) + 15); return `쐐기 곁에서 밤을 새웠다. 새벽 무렵 바닥 밑에서 무언가 긁는 소리가 났다가 멎었다. 등잔불은 꺼지지 않았다.${rankUp()}`; }
     if (key === 'hunt') {
       w.tasks += 1; S.me.guard += 1;

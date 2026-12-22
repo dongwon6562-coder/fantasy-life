@@ -500,7 +500,7 @@ export const KINDRED = [
       (c) => `${J(c.t.humanfriend, '이/가')} 들판에서 연을 날렸다. 연줄이 끊어져 숲 쪽으로 날아갔다. 그 애는 숲 경계에서 멈췄다. 나만 넘어가서 주워 왔다.`,
     ],
     scenes: [
-      { id: 'hb_feast', age: [5, 8], title: '두 잔치',
+      { id: 'hb_feast', age: [5, 8], season: ['autumn'], title: '두 잔치',
         text: (c) => `같은 날 숲 안에서는 달맞이 잔치가, 들판 마을에서는 추수 잔치가 열렸다. 어머니는 숲으로, 아버지는 들판으로 간다. "너는 어디로 갈래?"`,
         choices: [
           { label: '숲 잔치에 간다', fx: { skill: { magic: 1 }, stat: { sen: 0.4 }, aff: { mother: 6, elfcousin: 4 } }, out: (c) => `엘프들은 정중했다. 아무도 내게 잔을 건네지 않았다. ${c.t.elfcousin} 사촌만 몰래 꿀떡을 나눠 주었다.` },

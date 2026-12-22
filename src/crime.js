@@ -224,7 +224,7 @@ function victimSuspects(g, rng, victim, crime, chance) {
   rel(victim);
   victim.known = true;
   victim.affection -= 15;
-  remember(g, victim, `${CRIMES[crime].name}을 당했다`, -1, { tag: 'victim', recall: `네가 내게 한 짓` });
+  remember(g, victim, `${J(CRIMES[crime].name, '을/를')} 당했다`, -1, { tag: 'victim', recall: `네가 내게 한 짓` });
   if (victim.affection <= -40) victim.bond = victim.bond === 'spouse' ? 'spouse' : 'enemy';
   if (has(victim, 'timid') || rng.chance(0.4)) return T.VICTIM.silent(victim);
   reportCrime(g, crime, here(g), { mult: 0.7 });

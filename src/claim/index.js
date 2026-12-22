@@ -425,7 +425,7 @@ defineScene('claim_crown', {
       b.status = 'crowned'; b.backing = 100;
       g.player.money += 200;
       L(g).renown = (L(g).renown ?? 0) + 40;
-      chron(g, `${g.player.name}, ${old}을 몰아내고 ${short(b.realm)}의 옥좌에 앉다. 끊겼던 ${h}의 이름이 돌아오다.`, 100);
+      chron(g, `${g.player.name}, ${J(old, '을/를')} 몰아내고 ${short(b.realm)}의 옥좌에 앉다. 끊겼던 ${h}의 이름이 돌아오다.`, 100);
       log(g, `${short(b.realm)}의 왕관을 썼다.`); past(g, `${short(b.realm)}의 왕관을 씀`);
       return `성문은 안에서 열렸다. ${old}${jo(old, '은/는')} 밤새 달아났다. 대관식 날 아침, 할머니의 상자에서 나온 녹슨 반지를 끼고 옥좌에 앉았다. 왕관은 생각보다 무거웠다. 그 무게는 이제 내 자식들 몫이기도 하다.`;
     }

@@ -47,8 +47,8 @@ defineScene('army_muster', {
   text: (g, s) => {
     const peace = s.war.kind === 'peace';
     return peace
-      ? `${(ARMIES[s.war.key] ?? ARMIES.bandits).name}이 고갯길 마을들을 덮쳤다는 전갈이 왔다. ${A(g).service.unit}에 토벌 명령이 떨어졌다. 한두 달이면 돌아올 것이다.`
-      : `북이 세 번 울렸다. ${A(g).service.unit}은 ${J(s.war.name, '으로/로')} 간다. 막사마다 사람들이 말없이 짐을 꾸렸다. 누군가 유서를 쓰는 소리가 들렸다. 몇 달은 돌아오지 못할 것이다.`;
+      ? `${J((ARMIES[s.war.key] ?? ARMIES.bandits).name, '이/가')} 고갯길 마을들을 덮쳤다는 전갈이 왔다. ${A(g).service.unit}에 토벌 명령이 떨어졌다. 한두 달이면 돌아올 것이다.`
+      : `북이 세 번 울렸다. ${J(A(g).service.unit, '은/는')} ${J(s.war.name, '으로/로')} 간다. 막사마다 사람들이 말없이 짐을 꾸렸다. 누군가 유서를 쓰는 소리가 들렸다. 몇 달은 돌아오지 못할 것이다.`;
   },
   choices: (g) => [{ label: '대열에 선다', key: 'go' }, { label: '밤을 틈타 병영을 빠져나간다', key: 'desert' }],
   resolve(g, rng, s, key) {

@@ -33,7 +33,7 @@ registerJob('miner', {
     const s = site(g, life.job.site);
     if (s.awoke) { stress(g, 3); return `${s.name}의 갱도는 막혀 있다. ${DEEP[s.awoke.kind].name} 이야기 때문에 아무도 들어가지 않는다. 오늘 품삯은 없다.`; }
     if (s.strike) { if (!sceneQueued(g, 'mine_picket')) queueScene(g, 'mine_picket', { site: life.job.site }, { first: true }); return `${s.name} 입구에 광부들이 팔짱을 끼고 서 있다. 파업이다.`; }
-    if (s.closed > 0) { tired(g, 6); return `${s.name}은 무너진 갱도를 치우느라 닫혀 있다. 하루 종일 돌을 날랐다. 품삯은 반만 나왔다.`; }
+    if (s.closed > 0) { tired(g, 6); return `${J(s.name, '은/는')} 무너진 갱도를 치우느라 닫혀 있다. 하루 종일 돌을 날랐다. 품삯은 반만 나왔다.`; }
     const M = MS(g);
     M.me.shifts += 1; M.me.lore = clamp(M.me.lore + 0.4, 0, 100);
     return doWork(g, rng, WORK.miner, { tire: 18, wageMul: s.wageMul * (s.ore === 'silver' || s.ore === 'manastone' ? 1.15 : 1) });
@@ -163,7 +163,7 @@ defineScene('mine_manage', {
     g.player.money += v;
     delete S.sites[s.site];
     S.me.sold += 1;
-    mlog(g, `${m.name}을 은화 ${v}닢에 팔았다.`);
+    mlog(g, `${J(m.name, '을/를')} 은화 ${v}닢에 팔았다.`);
     chron(g, `${g.player.name}, 광산 ${J(m.name, '을/를')} 팔다.`, 20);
     return `${m.name}의 광업권을 은화 ${v}닢에 넘겼다. 새 주인이 광부들 앞에서 연설을 했다. 광부들은 새 주인의 말보다 품삯이 언제 나오는지를 물었다.`;
   },
@@ -219,7 +219,7 @@ defineScene('mine_deep', {
     if (!m?.awoke) return '이미 누군가 갱도를 메웠다.';
     const kind = m.awoke.kind, name = DEEP[kind].name;
     if (key === 'leave') return '입구에 널빤지를 대고 경고문을 붙였다. 글을 읽을 줄 아는 광부는 없다. 그래도 아무도 들어가지 않을 것이다.';
-    const sealIt = (text) => { m.awoke = null; m.depth = Math.max(1, m.depth - 1); m.closed = 2; m.stir = 0; S.me.sealed += 1; mlog(g, `${m.name}: ${name}을 막았다.`); return text; };
+    const sealIt = (text) => { m.awoke = null; m.depth = Math.max(1, m.depth - 1); m.closed = 2; m.stir = 0; S.me.sealed += 1; mlog(g, `${m.name}: ${J(name, '을/를')} 막았다.`); return text; };
     if (key === 'dwarves') {
       if (!spend(g, 60)) return '석공들을 부를 돈이 모자랐다.';
       S.dwarf = clamp(S.dwarf + (m.owner === 'me' ? -5 : 5), -100, 100);
@@ -339,8 +339,8 @@ EVENTS.push({
   choices: [
     { label: '돈으로 입을 막는다 (은화 40닢)', show: (g) => canSpend(g, 40), run: (g, rng, c) => { const m = site(g, c.site); if (!m) return '광산은 이미 내 것이 아니었다.'; if (!spend(g, 40)) return '돈이 모자랐다.'; const was = m.legal; m.legal = true; m.found = false; m.since = mi(g); return was ? '은화 마흔 닢이 든 주머니를 건넸다. 상대는 무게를 가늠하고 돌아갔다. 내년에도 올 것이다.' : '은화 마흔 닢이 든 주머니를 건넸다. 양피지 한 장이 돌아왔다. 이제 이 광산은 서류 위에서도 내 것이다.'; } },
     { label: '재판으로 다툰다', show: (g, c) => site(g, c.site)?.legal, run: (g, rng, c) => { const m = site(g, c.site); if (!m) return '광산은 이미 내 것이 아니었다.'; m.since = mi(g); if (check(rng, st(g, 'int') + (g.player.skills.letters ?? 0) / 2 + st(g, 'cha') / 3, 50)) return '광업권 문서와 측량 기록을 들고 재판정에 섰다. 재판관은 내 손을 들어 주었다. 상대는 다음 달 다른 골짜기로 갔다.'; m.vein = clamp(m.vein - 25, 0, 100); return '재판에서 졌다. 광맥의 동쪽 줄기를 넘겨주라는 판결이 났다. 광산은 남았지만 가늘어졌다.'; } },
-    { label: '광부들을 모아 막아선다', run: (g, rng, c) => { const m = site(g, c.site); if (!m) return '광산은 이미 내 것이 아니었다.'; m.since = mi(g); if (check(rng, playerPower(g) + m.miners, 45)) { deed(g, 'brave', 4, `${J(g.player.name, '이/가')} 광산을 빼앗으러 온 사람들을 쫓아냈다더라`, m.near); return '곡괭이를 든 광부들이 내 뒤에 섰다. 상대는 수를 세어 보더니 돌아갔다. 다음에는 더 많이 올 것이다.'; } injure(g, '광산 다툼에서 입은 상처', 3); const S = MS(g); delete S.sites[c.site]; mlog(g, `${m.name}을 빼앗겼다.`); chron(g, `${g.player.name}, 광산 ${J(m.name, '을/를')} 빼앗기다.`, 25); return `싸움은 짧았다. 상대가 더 많았다. ${m.name}의 입구에 남의 깃발이 섰다.`; } },
-    { label: '광산을 넘겨준다', run: (g, rng, c) => { const m = site(g, c.site); if (!m) return '광산은 이미 내 것이 아니었다.'; delete MS(g).sites[c.site]; mlog(g, `${m.name}을 넘겨주었다.`); return `${m.name}의 열쇠를 넘겼다. 광부들이 나를 보았다. 그들은 새 주인 밑에서도 같은 갱도에 들어갈 것이다.`; } },
+    { label: '광부들을 모아 막아선다', run: (g, rng, c) => { const m = site(g, c.site); if (!m) return '광산은 이미 내 것이 아니었다.'; m.since = mi(g); if (check(rng, playerPower(g) + m.miners, 45)) { deed(g, 'brave', 4, `${J(g.player.name, '이/가')} 광산을 빼앗으러 온 사람들을 쫓아냈다더라`, m.near); return '곡괭이를 든 광부들이 내 뒤에 섰다. 상대는 수를 세어 보더니 돌아갔다. 다음에는 더 많이 올 것이다.'; } injure(g, '광산 다툼에서 입은 상처', 3); const S = MS(g); delete S.sites[c.site]; mlog(g, `${J(m.name, '을/를')} 빼앗겼다.`); chron(g, `${g.player.name}, 광산 ${J(m.name, '을/를')} 빼앗기다.`, 25); return `싸움은 짧았다. 상대가 더 많았다. ${m.name}의 입구에 남의 깃발이 섰다.`; } },
+    { label: '광산을 넘겨준다', run: (g, rng, c) => { const m = site(g, c.site); if (!m) return '광산은 이미 내 것이 아니었다.'; delete MS(g).sites[c.site]; mlog(g, `${J(m.name, '을/를')} 넘겨주었다.`); return `${m.name}의 열쇠를 넘겼다. 광부들이 나를 보았다. 그들은 새 주인 밑에서도 같은 갱도에 들어갈 것이다.`; } },
   ],
 });
 EVENTS.push({

@@ -147,7 +147,7 @@ function richTick(g, rng) {
     if (s.old.length > 14) s.old.shift();
     if (fate === 'ruined') chron(g, `${on} 가문, 빚에 몰려 땅과 작위를 잃다.`, 50);
   }
-  chron(g, `${placeName(pl)}에서 ${T.RICH_TRADES[r.trade]}로 돈을 번 ${J(r.name, '이/가')} 옛 귀족만큼 부유해지다.`, 50);
+  chron(g, `${placeName(pl)}에서 ${J(T.RICH_TRADES[r.trade], '으로/로')} 돈을 번 ${J(r.name, '이/가')} 옛 귀족만큼 부유해지다.`, 50);
   // 오래된 부자는 기운다
   for (const x of activeRich(s)) if (g.date.year - x.y > 30 && rng.chance(0.15)) x.gone = true;
   if (rng.chance(0.5)) line(g, 'rich', pickFresh(g, rng, 'rich', T.RICH_LINE)(ctxW(g, rng, pl)));
@@ -472,7 +472,7 @@ defineScene('na_hands', {
   title: () => '남는 손',
   text: (g, s) => (s.boss
     ? `${J(T.VTOOL[s.tool], '을/를')} 들이고 나니 올해는 일꾼 둘이 남는다. 둘 다 몇 해째 우리 밭에서 일한 사람이다. 장터 어귀에는 벌써 일거리 없는 사람들이 서 있다. 장부를 펴 보면 답은 하나다.`
-    : `올해 추수 품팔이 자리가 없다. ${J(T.VTOOL[s.tool], '을/를')} 들인 집들은 사람을 덜 부른다. 장터 어귀에 같은 처지의 사람이 열둘. 하르펜에 가면 일이 있다는 말이 돈다.`),
+    : `${g.date.month >= 8 && g.date.month <= 10 ? '올해 추수 품팔이' : '올해는 밭일 품팔이'} 자리가 없다. ${J(T.VTOOL[s.tool], '을/를')} 들인 집들은 사람을 덜 부른다. 장터 어귀에 같은 처지의 사람이 열둘. ${(g.life?.place ?? 'ern') === 'harfen' ? '왕도' : '하르펜'}에 가면 일이 있다는 말이 돈다.`),
   choices: (g, s) => (s.boss
     ? [{ label: '둘을 내보낸다', key: 'cut' }, { label: '그대로 둔다. 품삯은 내가 진다', key: 'keep' }, { label: '다른 집 일을 알아봐 준다', key: 'find' }]
     : [{ label: '하르펜으로 가서 일을 찾는다', key: 'go' }, { label: '새 연장 들인 집에 머리를 숙인다', key: 'bow' }, { label: '마을 회의에 따진다', key: 'speak' }]),
@@ -539,7 +539,7 @@ function playerTick(g, rng, o) {
     if (x && rng.chance(0.1)) return q('na_society', { sid: x.id, name: x.name, idea: x.idea });
   }
   if (o.hands && VILLAGES.includes(pl) && (s.holdout[pl] ?? 0) >= 20 && nextTool(g, pl) && (!done.village || mi(g) - done.village >= 48) && rng.chance(0.08)) return q('na_village', { pl, tool: nextTool(g, pl) });
-  if (o.hands && VILLAGES.includes(pl) && (s.hands[pl] ?? 0) >= 20 && age >= 18 && (!done.hands || mi(g) - done.hands >= 60) && rng.chance(0.07)) {
+  if (o.hands && VILLAGES.includes(pl) && (s.hands[pl] ?? 0) >= 20 && age >= 18 && g.date.month >= 3 && g.date.month <= 10 && (!done.hands || mi(g) - done.hands >= 60) && rng.chance(0.07)) {
     const boss = (g.player.skills.farming ?? 0) >= 25 && g.player.money >= 80 || !!g.farm?.fields;
     return q('na_hands', { pl, tool: toolIdOf(g, pl), boss });
   }

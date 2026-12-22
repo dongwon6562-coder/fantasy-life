@@ -315,7 +315,7 @@ defineScene('found_law', {
     if (k === 'strict') { d.order = clamp(d.order + 15, 0, 100); d.morale = clamp(d.morale - 8, 0, 100); r.stab = clamp(r.stab + 3, 0, 100); }
     if (k === 'free') { d.morale = clamp(d.morale + 12, 0, 100); r.legit = clamp(r.legit - 5, 0, 100); const ch = r.council.chancellor; if (ch?.kind === 'noble') ch.loyal = clamp(ch.loyal - 12, 0, 100); }
     if (k === 'custom') { d.morale = clamp(d.morale + 6, 0, 100); r.stab = clamp(r.stab + 4, 0, 100); r.legit = clamp(r.legit + 2, 0, 100); }
-    log(g, `${LAWS[k].short}으로 나라를 다스리기로 했다.`);
+    log(g, `${J(LAWS[k].short, '으로/로')} 나라를 다스리기로 했다.`);
     return LAWS[k].text;
   },
 });
@@ -404,8 +404,8 @@ defineScene('found_envoy', {
   title: (g, s) => `${short(s.n)}의 사절`,
   text: (g, s) => {
     const r = R(g);
-    if (s.st === 'yes') return `${short(s.n)}의 사절이 비단에 싼 서신을 내밀었다. ${fullName(r)}을 한 나라로 대하겠다는 글이다. ${r.master && r.master !== s.n ? `${short(r.master)}의 적은 곧 그들의 벗이라는 셈일 것이다.` : '공짜는 아닐 것이다. 그래도 처음으로 남이 내 나라를 나라라고 불렀다.'}`;
-    if (s.st === 'tribute') return `${short(s.n)}의 사절이 의자에 앉기도 전에 말했다. 해마다 은화 60닢을 보내면 ${fullName(r)}을 나라로 쳐 주겠다고. 지금 은화 150닢을 먼저 내라고. 거절하면 그들의 장부에 우리는 반란군으로 남는다.`;
+    if (s.st === 'yes') return `${short(s.n)}의 사절이 비단에 싼 서신을 내밀었다. ${J(fullName(r), '을/를')} 한 나라로 대하겠다는 글이다. ${r.master && r.master !== s.n ? `${short(r.master)}의 적은 곧 그들의 벗이라는 셈일 것이다.` : '공짜는 아닐 것이다. 그래도 처음으로 남이 내 나라를 나라라고 불렀다.'}`;
+    if (s.st === 'tribute') return `${short(s.n)}의 사절이 의자에 앉기도 전에 말했다. 해마다 은화 60닢을 보내면 ${J(fullName(r), '을/를')} 나라로 쳐 주겠다고. 지금 은화 150닢을 먼저 내라고. 거절하면 그들의 장부에 우리는 반란군으로 남는다.`;
     return `${short(s.n)}의 사절은 앉지 않았다. "그대들이 나라라고 부르는 것을 우리 왕은 모른다." 문 앞에서 돌아서며 덧붙였다. "국경을 넘는 자는 도적으로 다룰 것이오."`;
   },
   choices: (g, s) => {
@@ -519,7 +519,7 @@ defineScene('found_fall', {
     if (!r) return '이미 끝난 일이다.';
     return s.why === 'war'
       ? `${short(s.n)}의 군대가 ${J(placeName(r.capital), '을/를')} 에워쌌다. 성벽 위 병사는 절반이 남았고 우물물은 줄어든다. 원수 ${J(r.council.marshal?.name ?? '노병', '이/가')} 말했다. "오늘 정하셔야 합니다."`
-      : `${placeName(r.capital)} 거리에 내 깃발을 찢어 밟는 사람들이 나왔다. 세금 장부가 불탔고, 재무관이 피를 흘리며 궁으로 달려왔다. 신하들 눈빛이 예전 같지 않다. ${fullName(r)}이 흔들린다.`;
+      : `${placeName(r.capital)} 거리에 내 깃발을 찢어 밟는 사람들이 나왔다. 세금 장부가 불탔고, 재무관이 피를 흘리며 궁으로 달려왔다. 신하들 눈빛이 예전 같지 않다. ${J(fullName(r), '이/가')} 흔들린다.`;
   },
   choices: (g, s) => {
     const r = R(g); if (!r) return [{ label: '고개를 돌린다', key: 'x' }];

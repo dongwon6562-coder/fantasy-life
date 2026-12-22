@@ -121,7 +121,7 @@ function lesson(g, rng, kind) {
   const st = gainStat(g, sc?.stat ?? 'agi', 0.4);
   const ctx = { ...t, pl: here(g) };
   const line = capped ? turn(g, `sw:${kind}:capped`, kind === 'hall' ? HALL_CAPPED : VET_CAPPED)(ctx) : turn(g, `sw:${kind}`, kind === 'hall' ? HALL_LINES : VET_LINES)(ctx);
-  const head = first ? (kind === 'hall' ? `${pname(here(g))} 도장 문을 처음 두드렸다. ${t.name}이라는 사범이 내 손바닥을 보고 들어오라고 했다. ` : `${pname(here(g))}에는 칼을 쓸 줄 아는 노인이 하나 있다. 젊어서 국경 전쟁에 나갔던 ${t.name}. 술 한 병을 들고 찾아갔다. `) : '';
+  const head = first ? (kind === 'hall' ? `${pname(here(g))} 도장 문을 처음 두드렸다. ${J(t.name, '이라는/라는')} 사범이 내 손바닥을 보고 들어오라고 했다. ` : `${pname(here(g))}에는 칼을 쓸 줄 아는 노인이 하나 있다. 젊어서 국경 전쟁에 나갔던 ${t.name}. 술 한 병을 들고 찾아갔다. `) : '';
   return `${head}${line}${first ? enroll(g, t) : ''} (검술 +${k.toFixed(1)}${st > 0.04 ? `, 몸 +${st.toFixed(1)}` : ''})`;
 }
 ACTIONS.push(
